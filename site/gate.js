@@ -11,9 +11,39 @@ const PASSWORD_SHA256 = '8e487d96c0b2219bc416fe548e6f79a9cb1c990ddd6243f6c969e9b
   const hide = document.createElement('style');
   hide.textContent = 'body>*:not(#gate){display:none!important}';
   document.head.appendChild(hide);
-  async function sha(s) {
-    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  // Pure JS SHA-256 so it also works on plain http://, where crypto.subtle is missing.
+  function sha(str) {
+    const K = [], H = [];
+    let n = 2;
+    for (let c = 0; c < 64; n++) {
+      let p = true;
+      for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; }
+      if (!p) continue;
+      if (c < 8) H[c] = (Math.pow(n, 1 / 2) * 4294967296) | 0;
+      K[c++] = (Math.pow(n, 1 / 3) * 4294967296) | 0;
+    }
+    const b = [...new TextEncoder().encode(str)], len = b.length * 8;
+    b.push(0x80);
+    while (b.length % 64 !== 56) b.push(0);
+    for (let i = 7; i >= 0; i--) b.push(i > 3 ? 0 : (len >>> (i * 8)) & 255);
+    const r = (x, k) => (x >>> k) | (x << (32 - k));
+    for (let o = 0; o < b.length; o += 64) {
+      const w = [];
+      for (let i = 0; i < 16; i++) w[i] = (b[o + i * 4] << 24) | (b[o + i * 4 + 1] << 16) | (b[o + i * 4 + 2] << 8) | b[o + i * 4 + 3];
+      for (let i = 16; i < 64; i++) {
+        const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let [a, bb, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      [a, bb, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
+    }
+    return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
   }
   document.addEventListener('DOMContentLoaded', () => {
     const f = document.createElement('form');
@@ -25,9 +55,9 @@ const PASSWORD_SHA256 = '8e487d96c0b2219bc416fe548e6f79a9cb1c990ddd6243f6c969e9b
       '<button type="submit">Enter</button><p id="gate-err" role="alert" style="margin:0;color:#d9482b"></p>';
     document.body.prepend(f);
     f.querySelector('input').focus();
-    f.addEventListener('submit', async e => {
+    f.addEventListener('submit', e => {
       e.preventDefault();
-      const h = await sha(f.querySelector('input').value);
+      const h = sha(f.querySelector('input').value);
       if (h === PASSWORD_SHA256) { localStorage.setItem(KEY, h); f.remove(); hide.remove(); }
       else f.querySelector('#gate-err').textContent = 'Wrong password.';
     });
