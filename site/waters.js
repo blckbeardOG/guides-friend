@@ -19,12 +19,14 @@ export const FLIES = {
     'Midges, BWOs, winter stoneflies; nymphs deep and slow',
     'Quill Gordon, Blue Quill, Hendrickson, March Brown, caddis; Yellow Sally late spring',
     'Light Cahill, Yellow Sally, terrestrials; fish early, small streams stay cooler',
-    'BWOs, October caddis; streamers for pre-spawn browns'] },
+    'BWOs, October caddis; streamers for pre-spawn browns'],
+    tip: 'Blue Ridge Trout Unlimited favorites, no seasons given: Blue Winged Olive, Yallerhammer, Zebra Midge, RS2 Emerger, Pat\'s Rubber Legs, Blackburn Tellico Nymph, Bionic Ant, Pine Squirrel Zonker, Hot Head and Perdi-Worm Euro nymphs.' },
   dh: { name: 'Delayed Harvest stocked water', s: [
     "Eggs, Mop flies, Squirmy Worms, Pat's Rubber Legs, Woolly Buggers",
     'Same, then nymph-and-dry rigs as hatches start',
     'Opens to harvest in June; fish freestone patterns early in the day',
-    'Stocking starts Oct 1; bright attractors and Woolly Buggers'] },
+    'Stocking starts Oct 1; bright attractors and Woolly Buggers'],
+    tip: 'Stocked trout: start with big, bright flies, search slower pools and deeper runs, and go tiny with tippet. In fall, twitch the fly and avoid spawning beds. Carry a thermometer, since NC water temperature swings are large.' },
   warm: { name: 'River smallmouth', s: [
     'Slow, deep crayfish and baitfish patterns on sinking lines',
     'Clousers and crayfish as water warms; pre-spawn fish on slower flats',
@@ -38,8 +40,8 @@ export const WATERS = [
   { id: 'watauga', n: 'Watauga River', a: 'Watauga Co., NC · Shulls Mill to Valle Crucis', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest from NC 1557 to Hwy 105, and NC 1114 to NC 194. Water between is largely private.', v: 0, lat: 36.21, lon: -81.78, usgs: '03479000', gname: 'near Sugar Grove', st: NCSTOCK },
   { id: 'elkriver', n: 'Elk River', a: 'Avery Co., NC · Banner Elk', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest section.', v: 1, lat: 36.16, lon: -81.88, st: NCSTOCK },
   { id: 'boonefork', n: 'Boone Fork and Parkway streams', a: 'Price Lake area, Blue Ridge Parkway', k: 'trout', f: ['free'], reg: 'Wild trout water inside the Parkway; NPS rules apply.', v: 1, lat: 36.12, lon: -81.70 },
-  { id: 'wilson', n: 'Wilson Creek', a: 'Caldwell and Avery Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest section plus wild water upstream. Hurricane Helene damage; check access status.', v: 1, lat: 35.98, lon: -81.76, link: { t: 'Gauge at Adako', u: 'https://www.americanwhitewater.org/content/Gauge2/detail/id/274389' }, st: NCSTOCK },
-  { id: 'helton', n: 'Helton and Big Horse Creeks', a: 'Ashe Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest sections.', v: 1, lat: 36.55, lon: -81.55, st: NCSTOCK },
+  { id: 'wilson', n: 'Wilson Creek', a: 'Caldwell and Avery Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Wild water, Delayed Harvest and Hatchery Supported sections on game land (Blue Ridge Trout Unlimited). Hurricane Helene damage; check access status.', v: 0, lat: 35.98, lon: -81.76, link: { t: 'Gauge at Adako', u: 'https://www.americanwhitewater.org/content/Gauge2/detail/id/274389' }, usgs: '02140991', gname: 'Johns River at Arneys Store (nearby river, not on Wilson Creek)', gproxy: 'Johns River at Arneys Store', st: NCSTOCK },
+  { id: 'helton', n: 'Helton and Big Horse Creeks', a: 'Ashe Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest. Big Horse Creek fishes all season. Stocked March to May and October to December (Blue Ridge Trout Unlimited). Helton Creek runs through Helton Creek Campground, open seasonally.', v: 0, lat: 36.55, lon: -81.55, st: NCSTOCK },
   { id: 'sfnew', n: 'South Fork New River', a: 'Ashe Co., NC · near Jefferson', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth, redbreast and musky.', v: 0, lat: 36.42, lon: -81.40, usgs: '03161000', gname: 'near Jefferson' },
   { id: 'new', n: 'New River', a: 'Alleghany Co., NC into Grayson Co., VA', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth and musky.', v: 0, lat: 36.64, lon: -80.98, usgs: '03164000', gname: 'near Galax' },
   { id: 'newwilson', n: 'New River: Mouth of Wilson', a: 'Grayson Co., VA · SR 93 bridge and public boat landing', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth, rock bass, redbreast and musky. Virginia has special bass and musky limits from Fields Dam downstream; check whether they cover this stretch.', v: 1, lat: 36.5865, lon: -81.3141, usgs: '03164000', gname: 'near Galax (downstream, no gauge at Mouth of Wilson)' },
@@ -47,7 +49,8 @@ export const WATERS = [
   { id: 'elkcreek', n: 'Elk Creek', a: 'Wilkes Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest section.', v: 1, lat: 36.07, lon: -81.42, usgs: '02111180', gname: 'at Elkville (verify)', st: NCSTOCK },
   { id: 'reddies', n: 'Reddies River', a: 'Wilkes Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest section.', v: 1, lat: 36.22, lon: -81.20, usgs: '02111500', gname: 'at North Wilkesboro (verify)', st: NCSTOCK },
   { id: 'roaring', n: 'East Prong Roaring River', a: 'Stone Mountain State Park, NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest in the park, wild water upstream.', v: 1, lat: 36.39, lon: -81.04, st: NCSTOCK },
-  { id: 'mitchell', n: 'Mitchell River', a: 'Surry Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest on about three miles of river north of Kapps Mill, with wild trout downstream (Blue Ridge Trout Unlimited). Delayed Harvest rules apply on that section. The 2018 Kapps Mill dam failure lowered water for about a mile upstream.', v: 0, lat: 36.40, lon: -80.82, link: { t: 'Blue Ridge TU Mitchell River page', u: 'https://www.blueridgetu.org/mitchell-river.html' }, st: NCSTOCK },
+  { id: 'mitchell', n: 'Mitchell River', a: 'Surry Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest on about three miles of river north of Kapps Mill, with wild trout downstream (Blue Ridge Trout Unlimited). Delayed Harvest rules apply on that section. The 2018 Kapps Mill dam failure lowered water for about a mile upstream.', v: 0, lat: 36.40, lon: -80.82, link: { t: 'Blue Ridge TU Mitchell River page', u: 'https://www.blueridgetu.org/mitchell-river.html' }, usgs: '02112250', gname: 'Yadkin River at Elkin (nearest gauge, not on the Mitchell)', gproxy: 'Yadkin River at Elkin', st: NCSTOCK },
+  { id: 'ararat', n: 'Ararat River', a: 'Mount Airy, Surry Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest, spring and fall. Stocked with rainbow, brown and some brook trout March to May and October to December (Blue Ridge Trout Unlimited).', v: 0, lat: 36.485, lon: -80.64, link: { t: 'Blue Ridge TU local streams', u: 'https://www.blueridgetu.org/local-streams.html' }, st: NCSTOCK },
   { id: 'bigreed', n: 'Big Reed Island and Rock Castle Creeks', a: 'Carroll and Patrick Co., VA', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water.', v: 1, lat: 36.72, lon: -80.55, st: VASTOCK },
   { id: 'updan', n: 'Upper Dan River', a: 'Patrick Co., VA · Pinnacles and Talbott', k: 'trout', f: ['free'], reg: 'Virginia stocked water with special regulation sections.', v: 1, lat: 36.63, lon: -80.38, st: VASTOCK },
   { id: 'lowdan', n: 'Lower Dan River', a: 'Stokes Co., NC · near Francisco and Hanging Rock', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth and redbreast.', v: 0, lat: 36.48, lon: -80.27, usgs: '02068500', gname: 'near Francisco' },
@@ -142,4 +145,11 @@ export const ACCESS = {
       { n: 'Stairs 4', lat: null, q: 'Grover Cockerham Road, Dobson, NC', note: 'Grover Cockerham Road, beyond the gate.' },
     ],
   },
+};
+
+ACCESS.wilson = {
+  src: { t: 'Blue Ridge Trout Unlimited', u: 'https://www.blueridgetu.org/local-streams.html' },
+  pts: [
+    { n: 'Brown Mountain Beach Road (SR 1337)', lat: null, q: 'Brown Mountain Beach Road, Collettsville, NC', note: 'From I-40 west to Morganton, NC 18/181 north, then right on SR 1337.' },
+  ],
 };

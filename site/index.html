@@ -92,7 +92,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 </section>
 </main>
 <footer>
-<p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Data refreshes about every 30 minutes. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. Always check the current regulations digest before you fish.</p>
+<p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Data refreshes about every 30 minutes. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://www.ncwildlife.org/Portals/0/Fishing/documents/Trout%20Handling%20Advice.pdf">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
 </footer>
 <script type="module">
 import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS} from './waters.js';
@@ -118,7 +118,7 @@ ${dots}`;
 }
 function live(w){
 const c=C[w.id]||{},items=[];
-if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs</b><span>Flow · ${ago(c.flow.time)}${c.flow.stale?' (old)':''}</span></div>`);
+if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${ago(c.flow.time)}${c.flow.stale?' (old)':''}</span></div>`);
 if(c.height)items.push(`<div><b>${c.height.value.toFixed(2)} ft</b><span>Gauge height</span></div>`);
 if(c.temp)items.push(`<div><b>${fT(c.temp.value)}°F</b><span>Water temp</span></div>`);
 if(c.flow2)items.push(`<div><b>${Math.round(c.flow2.value)} cfs</b><span>${esc(w.gname2||'Second gauge')}</span></div>`);
@@ -143,7 +143,7 @@ return `<details><summary>Public access (${A.pts.length})</summary>${rows}<p cla
 function card(w){
 const wx='https://forecast.weather.gov/MapClick.php?lat='+w.lat+'&lon='+w.lon;
 const links=[`<a href="https://www.google.com/maps/search/?api=1&query=${w.lat},${w.lon}">Google Maps</a>`,`<a href="https://maps.apple.com/?ll=${w.lat},${w.lon}&q=${encodeURIComponent(w.n)}">Apple Maps</a>`,w.usgs&&`<a href="${usgs(w.usgs)}">USGS gauge ${esc(w.usgs)} ${esc(w.gname||'')}</a>`,w.link&&`<a href="${w.link.u}">${esc(w.link.t)}</a>`,`<a href="${wx}">Full NWS forecast</a>`,w.st&&`<a href="${w.st}">Stocking schedule</a>`].filter(Boolean).join('');
-const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}</b>${esc(FLIES[k].s[si])}</div>`).join('');
+const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}</b>${esc(FLIES[k].s[si])}${FLIES[k].tip?`<br><span class="note">${esc(FLIES[k].tip)}</span>`:''}</div>`).join('');
 const year=w.f.map(k=>`<details><summary>All seasons: ${FLIES[k].name}</summary><div class="yr">${SEASONS.map((s,i)=>`<div>${s}</div><div>${esc(FLIES[k].s[i])}</div>`).join('')}</div></details>`).join('');
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
 <h2 data-id="${w.id}">${esc(w.n)}</h2>
