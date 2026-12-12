@@ -1,0 +1,25 @@
+name: Discover USGS gauges
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/discover.mjs
+      - .github/workflows/discover.yml
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: List gauges by HUC-8 and check supplied IDs
+        env:
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+          CHECK: '03161000,03479000,02138500,02140510,02111000,02111500,02112360,02113850,02113000,02112250,02115360,02116500,02118000,02068500,02070500,02070000,02074000,02074500,02096960,02100500,02071000'
+        run: node scripts/discover.mjs
