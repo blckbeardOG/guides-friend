@@ -75,10 +75,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .sp{margin:2px 0 8px;font-size:15px}
 .warn{color:var(--acc);font-weight:600;font-size:15px}
 .upd{display:block;margin-top:6px;font-size:14px;color:#b9c6c1}
+.totop{margin:12px 0 0;text-align:right;font-weight:600}
+#totop-btn{position:fixed;right:16px;bottom:16px;z-index:5;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;padding:10px 16px;border-radius:24px;box-shadow:0 2px 8px #0004;opacity:0;pointer-events:none;transition:opacity .2s}
+#totop-btn.show{opacity:1;pointer-events:auto}
 </style>
 </head>
 <body>
-<header><div class="in">
+<header id="top"><div class="in">
 <h1>Fishermans Friend</h1>
 <p>Live flows, water temperature, weather, regulations, stocking and this season's flies for every water from Boone and the Parkway to Martinsville.</p>
 <span class="season" id="season">Season</span>
@@ -102,6 +105,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <footer>
 <p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Data refreshes about every 30 minutes. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC regulations: <a href="https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations">warmwater</a> and mountain trout by county (<a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m">A to M</a>, <a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-n-z">N to Z</a>). NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://www.ncwildlife.org/Portals/0/Fishing/documents/Trout%20Handling%20Advice.pdf">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
 </footer>
+<a href="#top" id="totop-btn" aria-label="Back to top">↑ Top</a>
 <script type="module">
 import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES} from './waters.js';
 const usgs=id=>'https://waterdata.usgs.gov/monitoring-location/USGS-'+id+'/';
@@ -178,6 +182,7 @@ ${w.phone?`<p class="note"><b>${esc(w.phone)}</b></p>`:''}
 ${launches(w)}
 ${access(w)}
 ${flies}${year}
+<p class="totop"><a href="#top">Back to top ↑</a></p>
 </article>`;
 }
 function render(){drawMap();document.getElementById('list').innerHTML=W.filter(hit).map(card).join('')||'<p class="note">No waters match.</p>'}
@@ -198,6 +203,10 @@ try{const r=await fetch('data/conditions.json?t='+Date.now());if(!r.ok)throw 0;c
 catch(e){u.textContent='Live conditions are not available right now. Gauge and forecast links still work.'}
 }
 load();setInterval(load,10*6e4);
+</script>
+<script>
+addEventListener('scroll',()=>document.getElementById('totop-btn').classList.toggle('show',scrollY>600),{passive:true});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="#top"]');if(!a)return;e.preventDefault();scrollTo({top:0,behavior:'smooth'})});
 </script>
 </body>
 </html>
