@@ -54,6 +54,7 @@ main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) 
 .chip{font-size:13px;font-weight:600;padding:1px 9px;border-radius:12px;border:1px solid var(--line);color:var(--mute)}
 .regbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-weight:600;font-size:15px}
 .regbar select{width:auto;padding:6px 10px;min-height:40px}
+.states{display:inline-flex;gap:6px}
 .tagbar{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
 .tagbar button{min-height:36px;font-size:14px;padding:0 12px;border-radius:18px}
 .alerts{background:light-dark(#fff4e5,#2e2414);border:1px solid var(--warm);border-radius:8px;padding:10px 14px;margin-bottom:12px}
@@ -142,6 +143,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <button id="f-all" aria-pressed="true">All waters</button>
 <button id="f-trout" aria-pressed="false">Trout</button>
 <button id="f-warm" aria-pressed="false">Warmwater</button>
+<span class="states" role="group" aria-label="Filter by state"><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></span>
 <input id="q" type="search" placeholder="Search waters" aria-label="Search waters" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
 </div>
 <div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
@@ -162,7 +164,9 @@ const usgs=id=>'https://waterdata.usgs.gov/monitoring-location/USGS-'+id+'/';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
 document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
-let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{}},tag=null,PW=null,reg='';
+let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{}},tag=null,PW=null,reg='',state='';
+// State from the area line: Virginia waters say VA; the rest are in NC (Price Lake's area line names only the Parkway).
+const stateOf=w=>/\bVA\b|Virginia/.test(w.a)?'VA':'NC';
 // Trout regulation and stocking types: NC classes (CLASSES) and Virginia categories (VACLASS).
 const REGT=[['HS','Hatchery Supported (NC)'],['DH','Delayed Harvest'],['WT','Wild Trout'],['CR','Catch and Release'],['SR','Special Regulation'],['A','Category A (VA)'],['B','Category B (VA)'],['C','Category C (VA)'],['FF','Fee Fishing (VA)']];
 function regOf(w){const r=new Set([...(CLASSES[w.id]||[]),...(VACLASS[w.id]||[])]);if(D.wild[w.id])r.add('WT');return[...r]}
@@ -195,7 +199,7 @@ const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);re
 const fT=c=>Math.round(c*9/5+32);
 const X=lon=>(lon+82.15)/3.85*600+20,Y=lat=>(37.62-lat)/3.0*520+20;
 let simple=localStorage.getItem('ff-map')=='simple';
-let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!tag||tagsOf(w).includes(tag))&&(!reg||regOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
+let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||regOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
 // A reading counts as current only if it is under 24 hours old. Older ones are shown as history, never as current.
 const fresh=r=>r&&r.value!=null&&r.time&&Date.now()-new Date(r.time)<864e5?r:null;
 const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
@@ -290,6 +294,7 @@ function render(){drawMap();document.getElementById('list').innerHTML=W.filter(h
 function pick(id){sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!regOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
+document.querySelector('.states').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;state=b.dataset.s;document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x==b));render()});
 document.getElementById('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();render()});
 function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch(e){}document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);render();if(!simple)LM.invalidateSize()}
 document.getElementById('m-topo').addEventListener('click',()=>setMap('topo'));
