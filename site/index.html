@@ -27,6 +27,11 @@ main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) 
 .mapbox{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:12px;align-self:start}
 @media(max-width:860px){.mapbox{position:static}}
 #map{height:540px;border-radius:6px;z-index:0}
+#oldmap{display:block;width:100%;height:auto}
+.mapswitch{display:flex;gap:6px;margin-bottom:8px}
+.mapswitch button{min-height:36px;font-size:14px;padding:0 14px;border-radius:18px}
+.mapbox.simple #map,.mapbox.simple #layers,.mapbox.simple .legend b,.mapbox.simple .lineleg{display:none}
+.mapbox:not(.simple) #oldmap{display:none}
 @media(max-width:860px){#map{height:420px}}
 .layers{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;padding:8px 4px 0}
 .layers label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
@@ -107,13 +112,15 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 </div></header>
 <main>
 <section class="mapbox" aria-label="Map of waters">
+<div class="mapswitch" role="group" aria-label="Map style"><button id="m-topo" aria-pressed="true">Topo map</button><button id="m-simple" aria-pressed="false">Simple map</button></div>
+<svg id="oldmap" viewBox="0 0 640 380" role="img" aria-label="Schematic map of waters from Boone, NC to Martinsville, VA"></svg>
 <div id="map" role="region" aria-label="Map of waters from Boone, NC to Martinsville, VA"></div>
 <div class="layers" id="layers">
 <label><input type="checkbox" id="l-streams" checked>Trout streams</label>
 <label><input type="checkbox" id="l-forest" checked>National Forest land</label>
 <label id="l-parkway-box" hidden><input type="checkbox" id="l-parkway" checked>Blue Ridge Parkway</label>
 </div>
-<div class="legend"><span><i style="background:var(--water)"></i>Trout</span><span><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span><b style="background:#1d4f9c"></b>Wild</span><span><b style="background:#1f7a3a"></b>Stocked</span><span><b style="background:#111"></b>Delayed Harvest</span><span><b style="background:#c4262e"></b>Catch and release or special</span><span>Stream lines and pins are approximate</span></div>
+<div class="legend"><span><i style="background:var(--water)"></i>Trout</span><span><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span class="lineleg"><b style="background:#1d4f9c"></b>Wild</span><span class="lineleg"><b style="background:#1f7a3a"></b>Stocked</span><span class="lineleg"><b style="background:#111"></b>Delayed Harvest</span><span class="lineleg"><b style="background:#c4262e"></b>Catch and release or special</span><span>Stream lines and pins are approximate</span></div>
 </section>
 <section>
 <div class="filters" role="group" aria-label="Filter waters">
@@ -162,6 +169,7 @@ function stocked(w){if(!STK||!STOCKMATCH[w.id])return'';const h=(STK.hits||{})[w
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 const fT=c=>Math.round(c*9/5+32);
 const X=lon=>(lon+82.05)/3.1*600+20,Y=lat=>(36.95-lat)/1.3*340+20;
+let simple=localStorage.getItem('ff-map')=='simple';
 let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!tag||tagsOf(w).includes(tag))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
 function cfs(w){const c=C[w.id];return c&&c.flow&&c.flow.value!=null?Math.round(c.flow.value):null}
 // Real map: USGS topo basemap, trout stream lines, National Forest land, water pins.
@@ -174,7 +182,19 @@ function streamPopup(p){const vaStock=p.s=='VA'&&p.c=='HS'?'Stocked trout water'
 async function layer(id,url,opts){try{const r=await fetch(url);if(!r.ok)return null;const j=await r.json();OV[id]=L.geoJSON(j,opts);if(document.getElementById('l-'+id).checked)OV[id].addTo(LM);OV[id].bringToBack&&id=='forest'&&OV[id].bringToBack();return j}catch(e){return null}}
 const pins={};
 for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',()=>pick(w.id)).bindTooltip(esc(w.n))}
-function drawMap(){for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w);m.setTooltipContent(esc(w.n)+(q!=null?' · '+q+' cfs':''))}}
+// Old schematic map, kept as the "Simple map" option.
+function drawOld(){
+const st=Y(36.56),pw=[[36.10,-81.75],[36.20,-81.45],[36.33,-81.20],[36.46,-80.95],[36.58,-80.70],[36.70,-80.45],[36.80,-80.25]].map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ');
+const dots=W.map(w=>{const x=X(w.lon),y=Y(w.lat),right=x<480,q=cfs(w),t=w.n+(q!=null?' · '+q+' cfs':'');return `<g class="dot${sel==w.id?' on':''}" data-id="${w.id}" tabindex="0" role="button" aria-label="${esc(t)}" style="${hit(w)?'':'opacity:.2'}"><title>${esc(t)}</title><circle cx="${x}" cy="${y}" r="${sel==w.id?9:7}" fill="${w.k=='warm'?'var(--warm)':'var(--water)'}"/>${sel==w.id?`<text x="${right?x+13:x-13}" y="${y+4}" text-anchor="${right?'start':'end'}">${esc(t)}</text>`:''}</g>`}).join('');
+document.getElementById('oldmap').innerHTML=`<rect width="640" height="380" rx="6" fill="var(--land)"/>
+<line x1="0" y1="${st}" x2="640" y2="${st}" stroke="var(--mute)" stroke-dasharray="6 5" stroke-width="1.5"/>
+<text x="628" y="${st-8}" text-anchor="end" fill="var(--mute)" font-size="13" font-weight="600">VIRGINIA</text><text x="628" y="${st+18}" text-anchor="end" fill="var(--mute)" font-size="13" font-weight="600">NORTH CAROLINA</text>
+<polyline points="${pw}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-opacity=".45" stroke-linecap="round"/>
+<text x="${X(-81.25)}" y="${Y(36.29)}" fill="var(--acc)" font-size="12" font-weight="600" transform="rotate(-27 ${X(-81.25)} ${Y(36.29)})">Blue Ridge Parkway</text>
+${[['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Winston-Salem',36.10,-80.24],['Danville',36.585,-79.395]].map(t=>`<g><rect x="${X(t[2])-3}" y="${Y(t[1])-3}" width="6" height="6" fill="var(--ink)"/><text x="${X(t[2])}" y="${Y(t[1])+18}" text-anchor="middle" font-size="12" fill="var(--mute)" font-style="italic">${t[0]}</text></g>`).join('')}
+${dots}`;
+}
+function drawMap(){if(simple){drawOld();return}for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w);m.setTooltipContent(esc(w.n)+(q!=null?' · '+q+' cfs':''))}}
 ['streams','forest','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{const o=OV[id];if(!o)return;e.target.checked?o.addTo(LM):o.remove()}));
 function live(w){
 const c=C[w.id]||{},items=[];
@@ -238,6 +258,13 @@ function pick(id){sel=id;const w=W.find(x=>x.id==id);if(w&&tag&&!tagsOf(w).inclu
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
 document.getElementById('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();render()});
+function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch(e){}document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);render();if(!simple)LM.invalidateSize()}
+document.getElementById('m-topo').addEventListener('click',()=>setMap('topo'));
+document.getElementById('m-simple').addEventListener('click',()=>setMap('simple'));
+document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);
+const om=document.getElementById('oldmap');
+om.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(g.dataset.id)});
+om.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(g.dataset.id)}});
 const tb=document.getElementById('tagbar');
 tb.innerHTML=TAGS.map(([k,n])=>`<button data-tag="${k}" aria-pressed="false">${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
