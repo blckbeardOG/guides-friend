@@ -29,7 +29,7 @@ for (const sec of ['nc_stock_match', 'va_stock_match'])
 for (const [id, r] of Object.entries(d.ranges || {})) if (r.ideal && !(r.ideal[0] < r.ideal[1] && r.ideal[1] <= r.high)) errors.push(`ranges.${id}: expected ideal low < ideal high <= high`);
 for (const [id, f] of Object.entries(d.floats || {})) if (f.max != null && f.min >= f.max) errors.push(`floats.${id}: min must be below max`);
 for (const id of Object.keys(d.floats || {})) { const w = d.waters.find(x => x.id === id); if (w && !w.usgs) errors.push(`floats.${id}: water has no usgs gauge to compare with`); }
-for (const id of Object.keys(d.ranges || {})) { const w = d.waters.find(x => x.id === id); if (w && !w.usgs) errors.push(`ranges.${id}: water has no usgs gauge to compare with`); }
+for (const id of Object.keys(d.ranges || {})) { const w = d.waters.find(x => x.id === id); if (w && !w.usgs && !w.gnote) errors.push(`ranges.${id}: water has no usgs gauge to compare with (set gnote to explain)`); }
 
 if (errors.length) { console.error(errors.map(e => '✗ ' + e).join('\n')); console.error(`\n${errors.length} problem(s) in site/data/waters.json`); process.exit(1); }
 console.log(`✓ waters.json is valid: ${ids.size} waters, schema v${d.schema_version}`);

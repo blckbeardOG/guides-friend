@@ -196,7 +196,10 @@ const fT=c=>Math.round(c*9/5+32);
 const X=lon=>(lon+82.15)/3.85*600+20,Y=lat=>(37.62-lat)/3.0*520+20;
 let simple=localStorage.getItem('ff-map')=='simple';
 let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!tag||tagsOf(w).includes(tag))&&(!reg||regOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
-function cfs(w){const c=C[w.id];return c&&c.flow&&c.flow.value!=null?Math.round(c.flow.value):null}
+// A reading counts as current only if it is under 24 hours old. Older ones are shown as history, never as current.
+const fresh=r=>r&&r.value!=null&&r.time&&Date.now()-new Date(r.time)<864e5?r:null;
+const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+function cfs(w){const c=C[w.id],f=c&&fresh(c.flow);return f?Math.round(f.value):null}
 // Real map: USGS topo basemap, trout stream lines, National Forest land, water pins.
 const LM=L.map('map',{scrollWheelZoom:false}).fitBounds([[34.65,-82.05],[37.55,-78.45]]);
 // 100 mile radius around Winston-Salem, the area this site covers.
@@ -225,8 +228,10 @@ ${dots}`;
 function drawMap(){if(simple){drawOld();return}for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w);m.setTooltipContent(esc(w.n)+(q!=null?' · '+q+' cfs':''))}}
 ['streams','forest','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{const o=OV[id];if(!o)return;e.target.checked?o.addTo(LM):o.remove()}));
 function live(w){
-const c=C[w.id]||{},items=[];
-if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${ago(c.flow.time)}${c.flow.stale?' (old)':''}</span></div>`);
+const c0=C[w.id]||{},items=[],c={...c0,flow:fresh(c0.flow),height:fresh(c0.height),temp:fresh(c0.temp),flow2:fresh(c0.flow2),xg:(c0.xg||[]).map(x=>({...x,flow:fresh(x.flow)}))};
+const gone=['flow','height','temp'].map(k=>c0[k]).find(r=>r&&r.time&&!fresh(r));
+if(!c.flow&&!c.height&&gone)items.push(`<div><b>No current reading</b><span>Gauge last reported ${esc(day(gone.time))} (${ago(gone.time)})</span></div>`);
+if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${ago(c.flow.time)}${c.flow.stale?' (last good reading)':''}</span></div>`);
 if(c.height)items.push(`<div><b>${c.height.value.toFixed(2)} ft</b><span>Gauge height</span></div>`);
 if(c.temp)items.push(`<div><b>${fT(c.temp.value)}°F</b><span>Water temp</span></div>`);
 (c.xg||[]).forEach(x=>{if(x.flow)items.push(`<div><b>${Math.round(x.flow.value)} cfs</b><span>${esc(x.label)}</span></div>`)});
@@ -270,7 +275,7 @@ return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
 ${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${wildLine(w)}
 ${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
 ${live(w)}
-${w.usgs||w.link?'':'<p class="note">No live gauge on this water yet.</p>'}
+${w.gnote?`<p class="note">${esc(w.gnote)}</p>`:w.usgs||w.link?'':'<p class="note">No live gauge on this water yet.</p>'}
 <div>${esc(w.reg)} ${w.v?'<span class="verify">Verify</span>':''}</div>
 ${w.approx?'<p class="note">Map pin is approximate.</p>':''}
 ${w.phone?`<p class="note"><b>${esc(w.phone)}</b></p>`:''}
@@ -315,7 +320,7 @@ layer('parkway','data/parkway.geojson',{style:{color:'#d9482b',weight:1.5,fillCo
 function alerts(p){const a=(p&&p.alerts)||[];document.getElementById('alerts').innerHTML=a.length?`<details class="alerts"><summary>Blue Ridge Parkway: ${a.length} current NPS alert${a.length>1?'s':''}</summary><ul>${a.map(x=>`<li><b>${esc(x.category||'Alert')}:</b> ${x.url?`<a href="${esc(x.url)}">${esc(x.title)}</a>`:esc(x.title)}${x.description?'<br><span class="note">'+esc(x.description)+'</span>':''}</li>`).join('')}</ul><p class="note">Source: <a href="https://www.nps.gov/blri/planyourvisit/conditions.htm">National Park Service</a>.</p></details>`:''}
 async function load(){
 const u=document.getElementById('upd');
-try{const r=await fetch('data/conditions.json?t='+Date.now());if(!r.ok)throw 0;const d=await r.json();C=d.waters||{};STK=d.stocking||null;alerts(d.parkway);u.textContent='Live conditions updated '+ago(d.updated);render()}
+try{const r=await fetch('data/conditions.json?t='+Date.now());if(!r.ok)throw 0;const d=await r.json();C=d.waters||{};STK=d.stocking||null;alerts(d.parkway);u.textContent='Live conditions updated '+ago(d.updated)+(fresh({value:0,time:d.updated})?'':'. These are not current; readings over 24 hours old are hidden.');render()}
 catch(e){u.textContent='Live conditions are not available right now. Gauge and forecast links still work.'}
 }
 load();setInterval(load,10*6e4);

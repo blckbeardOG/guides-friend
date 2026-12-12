@@ -34,7 +34,7 @@ Workflows: `deploy.yml` (push, every 30 min, manual), `check.yml` (Mondays, manu
 ## Adding or changing a water
 
 1. Edit `site/data/waters.json`. Field meanings are in `waters.schema.json`; provenance per section goes in `notes`.
-2. Water fields: `id`, `n` name, `a` area line, `k` `trout`|`warm`, `f` fly keys, `reg` regulation text, `v` 1 = show Verify, `lat`/`lon` pin, optional `usgs` gauge (+ `gname`), `st` stocking page, `sp`, `link`, `xg` extra gauges.
+2. Water fields: `id`, `n` name, `a` area line, `k` `trout`|`warm`, `f` fly keys, `reg` regulation text, `v` 1 = show Verify, `lat`/`lon` pin, optional `usgs` gauge (+ `gname`; `gproxy` when the gauge is not at this water; `gnote` for gauge history or why there is none), `st` stocking page, `sp`, `link`, `xg` extra gauges.
 3. Per-water extras are maps keyed by water id: `ranges`, `floats`, `launches`, `access`, `nc_classes`/`va_classes`, `nc_stock_match`/`va_stock_match` (regex stored as `{pattern, flags}`).
 4. Check a new gauge actually reports now: `https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=USGS-<id>` (many old stations stopped years ago).
 5. `npm ci && npm run validate`.
@@ -44,7 +44,7 @@ Workflows: `deploy.yml` (push, every 30 min, manual), `check.yml` (Mondays, manu
 The app reads the same two public files the page reads:
 
 - `https://fishing.wbmitchell.com/data/waters.json`: static reference data, versioned by `schema_version`. Bump it (and the schema) when a field is renamed or removed; adding optional fields is fine without a bump.
-- `https://fishing.wbmitchell.com/data/conditions.json`: `{ updated, waters: { <id>: { flow, height, temp, flow2, xg, weather } }, stocking: { fetched, since, source, hits: { <id>: [{ date, county, stream, cls }] }, va: { fetched, since, source } }, parkway: { alerts } }`. Each reading is `{ value, unit, time, stale? }`; `stale: true` means this run failed and the last good value was kept.
+- `https://fishing.wbmitchell.com/data/conditions.json`: `{ updated, waters: { <id>: { flow, height, temp, flow2, xg, weather } }, stocking: { fetched, since, source, hits: { <id>: [{ date, county, stream, cls }] }, va: { fetched, since, source } }, parkway: { alerts } }`. Each reading is `{ value, unit, time, site, stale? }` (`site` is the USGS gauge number). `stale: true` means the reading is more than 24 hours old, or this run failed and the last good value was kept. Clients should check `time` too and never present a reading over 24 hours old as current.
 
 ## Secrets
 
