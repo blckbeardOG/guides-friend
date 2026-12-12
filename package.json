@@ -1,0 +1,6 @@
+{
+  "name": "guides-friend",
+  "private": true,
+  "type": "module",
+  "scripts": { "update": "node scripts/update.mjs" }
+}
