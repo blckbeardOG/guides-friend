@@ -127,7 +127,7 @@ function parseStockings(html) {
   return recs;
 }
 const oldStock = prev.stocking || {};
-out.stocking = { fetched: oldStock.fetched || null, source: NCSTOCK_URL, hits: oldStock.hits || {} };
+out.stocking = { fetched: oldStock.fetched || null, since: oldStock.since || new Date().toISOString().slice(0, 10), source: NCSTOCK_URL, hits: oldStock.hits || {} };
 if (!oldStock.fetched || Date.now() - Date.parse(oldStock.fetched) > 6 * 3600e3) {
   try {
     const r = await fetch(NCSTOCK_URL, { headers: { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' }, signal: AbortSignal.timeout(30000) });
@@ -136,7 +136,7 @@ if (!oldStock.fetched || Date.now() - Date.parse(oldStock.fetched) > 6 * 3600e3)
       out.stocking.fetched = new Date().toISOString();
       console.log(`NC stocking page: ${recs.length} rows.`);
       for (const [id, m] of Object.entries(STOCKMATCH)) {
-        const hits = recs.filter(x => x.county.toLowerCase() === m.county.toLowerCase() && m.stream.test(x.stream));
+        const hits = recs.filter(x => [].concat(m.county).some(c => c.toLowerCase() === x.county.toLowerCase()) && m.stream.test(x.stream));
         const all = [...(out.stocking.hits[id] || []), ...hits];
         const seen = new Set();
         out.stocking.hits[id] = all.filter(x => { const k = x.date + x.stream; if (seen.has(k)) return false; seen.add(k); return true; })
