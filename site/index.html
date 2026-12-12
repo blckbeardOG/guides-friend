@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <meta name="robots" content="noindex">
 <script src="gate.js?v=4"></script>
-<meta name="description" content="Live river flows, water temperature, weather, regulations, stocking and seasonal flies for fly fishing from Boone and the Blue Ridge Parkway to Martinsville, VA.">
+<meta name="description" content="Live river flows, water temperature, weather, regulations, stocking and seasonal flies for fly fishing within 100 miles of Winston-Salem, NC, including the Blue Ridge Parkway and southwest Virginia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -106,15 +106,15 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <body>
 <header id="top"><div class="in">
 <h1>Fishermans Friend</h1>
-<p>Live flows, water temperature, weather, regulations, stocking and this season's flies for every water from Boone and the Parkway to Martinsville.</p>
+<p>Live flows, water temperature, weather, regulations, stocking and this season's flies for every water within 100 miles of Winston-Salem, from the Blue Ridge in North Carolina to southwest Virginia and Roanoke.</p>
 <span class="season" id="season">Season</span>
 <span class="upd" id="upd">Loading live conditions…</span>
 </div></header>
 <main>
 <section class="mapbox" aria-label="Map of waters">
 <div class="mapswitch" role="group" aria-label="Map style"><button id="m-topo" aria-pressed="true">Topo map</button><button id="m-simple" aria-pressed="false">Simple map</button></div>
-<svg id="oldmap" viewBox="0 0 640 380" role="img" aria-label="Schematic map of waters from Boone, NC to Martinsville, VA"></svg>
-<div id="map" role="region" aria-label="Map of waters from Boone, NC to Martinsville, VA"></div>
+<svg id="oldmap" viewBox="0 0 640 560" role="img" aria-label="Schematic map of waters from Boone, NC to Martinsville, VA"></svg>
+<div id="map" role="region" aria-label="Map of waters within 100 miles of Winston-Salem"></div>
 <div class="layers" id="layers">
 <label><input type="checkbox" id="l-streams" checked>Trout streams</label>
 <label><input type="checkbox" id="l-forest" checked>National Forest land</label>
@@ -168,12 +168,14 @@ function signs(w){const c=CLASSES[w.id];if(!c)return'';return`<div class="signs"
 function stocked(w){if(!STK||!STOCKMATCH[w.id])return'';const h=(STK.hits||{})[w.id]||[];const last=h[0];if(!last)return'';const days=Math.floor((Date.now()-Date.parse(last.date+'T12:00:00'))/864e5);const when=new Date(last.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});if(days>21)return`<p class="note">Last listed NCWRC stocking: ${when}. <a href="${STK.source}">Schedule</a></p>`;return`<p class="stocked">Recently stocked: ${when} (${esc(last.cls)}). Source: <a href="${STK.source}">NCWRC daily trout stockings</a></p>`}
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 const fT=c=>Math.round(c*9/5+32);
-const X=lon=>(lon+82.05)/3.1*600+20,Y=lat=>(36.95-lat)/1.3*340+20;
+const X=lon=>(lon+82.15)/3.85*600+20,Y=lat=>(37.62-lat)/3.0*520+20;
 let simple=localStorage.getItem('ff-map')=='simple';
 let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!tag||tagsOf(w).includes(tag))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
 function cfs(w){const c=C[w.id];return c&&c.flow&&c.flow.value!=null?Math.round(c.flow.value):null}
 // Real map: USGS topo basemap, trout stream lines, National Forest land, water pins.
-const LM=L.map('map',{scrollWheelZoom:false}).fitBounds([[35.7,-82.0],[36.95,-79.7]]);
+const LM=L.map('map',{scrollWheelZoom:false}).fitBounds([[34.65,-82.05],[37.55,-78.45]]);
+// 100 mile radius around Winston-Salem, the area this site covers.
+L.circle([36.0999,-80.2442],{radius:160934,color:'#d9482b',weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(LM);
 L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'}).addTo(LM);
 const SC={HS:'#1f7a3a',DH:'#111111',WT:'#1d4f9c',CR:'#c4262e',SR:'#c4262e',FF:'#7b3fa0'};
 const SN={HS:'Stocked (Hatchery Supported)',DH:'Delayed Harvest',WT:'Wild trout',CR:'Catch and release',SR:'Special regulation',FF:'Fee fishing area'};
@@ -184,14 +186,15 @@ const pins={};
 for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',()=>pick(w.id)).bindTooltip(esc(w.n))}
 // Old schematic map, kept as the "Simple map" option.
 function drawOld(){
-const st=Y(36.56),pw=[[36.10,-81.75],[36.20,-81.45],[36.33,-81.20],[36.46,-80.95],[36.58,-80.70],[36.70,-80.45],[36.80,-80.25]].map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ');
+const st=Y(36.56),pw=[[36.10,-81.75],[36.20,-81.45],[36.33,-81.20],[36.46,-80.95],[36.58,-80.70],[36.70,-80.45],[36.80,-80.25],[36.98,-80.10],[37.17,-80.02],[37.30,-79.85]].map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ');
 const dots=W.map(w=>{const x=X(w.lon),y=Y(w.lat),right=x<480,q=cfs(w),t=w.n+(q!=null?' · '+q+' cfs':'');return `<g class="dot${sel==w.id?' on':''}" data-id="${w.id}" tabindex="0" role="button" aria-label="${esc(t)}" style="${hit(w)?'':'opacity:.2'}"><title>${esc(t)}</title><circle cx="${x}" cy="${y}" r="${sel==w.id?9:7}" fill="${w.k=='warm'?'var(--warm)':'var(--water)'}"/>${sel==w.id?`<text x="${right?x+13:x-13}" y="${y+4}" text-anchor="${right?'start':'end'}">${esc(t)}</text>`:''}</g>`}).join('');
-document.getElementById('oldmap').innerHTML=`<rect width="640" height="380" rx="6" fill="var(--land)"/>
+document.getElementById('oldmap').innerHTML=`<rect width="640" height="560" rx="6" fill="var(--land)"/>
+<ellipse cx="${X(-80.2442)}" cy="${Y(36.0999)}" rx="${X(-80.2442+1.797)-X(-80.2442)}" ry="${Y(36.0999)-Y(36.0999+1.455)}" fill="none" stroke="var(--acc)" stroke-dasharray="6 6" stroke-opacity=".6"/>
 <line x1="0" y1="${st}" x2="640" y2="${st}" stroke="var(--mute)" stroke-dasharray="6 5" stroke-width="1.5"/>
 <text x="628" y="${st-8}" text-anchor="end" fill="var(--mute)" font-size="13" font-weight="600">VIRGINIA</text><text x="628" y="${st+18}" text-anchor="end" fill="var(--mute)" font-size="13" font-weight="600">NORTH CAROLINA</text>
 <polyline points="${pw}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-opacity=".45" stroke-linecap="round"/>
 <text x="${X(-81.25)}" y="${Y(36.29)}" fill="var(--acc)" font-size="12" font-weight="600" transform="rotate(-27 ${X(-81.25)} ${Y(36.29)})">Blue Ridge Parkway</text>
-${[['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Winston-Salem',36.10,-80.24],['Danville',36.585,-79.395]].map(t=>`<g><rect x="${X(t[2])-3}" y="${Y(t[1])-3}" width="6" height="6" fill="var(--ink)"/><text x="${X(t[2])}" y="${Y(t[1])+18}" text-anchor="middle" font-size="12" fill="var(--mute)" font-style="italic">${t[0]}</text></g>`).join('')}
+${[['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Winston-Salem',36.10,-80.24],['Danville',36.585,-79.395],['Roanoke',37.27,-79.94],['Blacksburg',37.23,-80.41],['Marion',36.83,-81.51],['Greensboro',36.07,-79.79],['Raleigh',35.78,-78.64],['Charlotte',35.23,-80.84],['Morganton',35.75,-81.68]].map(t=>`<g><rect x="${X(t[2])-3}" y="${Y(t[1])-3}" width="6" height="6" fill="var(--ink)"/><text x="${X(t[2])}" y="${Y(t[1])+18}" text-anchor="middle" font-size="12" fill="var(--mute)" font-style="italic">${t[0]}</text></g>`).join('')}
 ${dots}`;
 }
 function drawMap(){if(simple){drawOld();return}for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w);m.setTooltipContent(esc(w.n)+(q!=null?' · '+q+' cfs':''))}}
