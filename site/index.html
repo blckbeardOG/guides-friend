@@ -66,6 +66,10 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .lk{display:flex;gap:12px;align-items:flex-start}.lk a{font-weight:600}
 .ease{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:4px;color:#fff;background:var(--mute)}
 .e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
+.rng{margin:8px 0}.rng p{margin:4px 0;font-size:15px}
+.bar{position:relative;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.bar i{display:block;height:100%}.bar .l{background:#8aa0ad}.bar .g{background:#2e8b57}.bar .a{background:var(--warm)}.bar .r{background:var(--acc)}
+.bar b{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--card)}
 .sp{margin:2px 0 8px;font-size:15px}
 .warn{color:var(--acc);font-weight:600;font-size:15px}
 .upd{display:block;margin-top:6px;font-size:14px;color:#b9c6c1}
@@ -97,7 +101,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Data refreshes about every 30 minutes. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC regulations: <a href="https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations">warmwater</a> and mountain trout by county (<a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m">A to M</a>, <a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-n-z">N to Z</a>). NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://www.ncwildlife.org/Portals/0/Fishing/documents/Trout%20Handling%20Advice.pdf">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
 </footer>
 <script type="module">
-import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS} from './waters.js';
+import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES} from './waters.js';
 const usgs=id=>'https://waterdata.usgs.gov/monitoring-location/USGS-'+id+'/';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
@@ -127,14 +131,24 @@ if(c.temp)items.push(`<div><b>${fT(c.temp.value)}°F</b><span>Water temp</span><
 (c.xg||[]).forEach(x=>{if(x.flow)items.push(`<div><b>${Math.round(x.flow.value)} cfs</b><span>${esc(x.label)}</span></div>`)});
 if(c.flow2)items.push(`<div><b>${Math.round(c.flow2.value)} cfs</b><span>${esc(w.gname2||'Second gauge')}</span></div>`);
 let warn='';
-if(w.range&&c.flow){const v=c.flow.value;warn=v<w.range[0]?'Low for this water':v>w.range[1]?'High, likely blown out':'In the fishable range'}
 if(w.k=='trout'&&c.temp&&fT(c.temp.value)>=68)warn='Water at '+fT(c.temp.value)+'°F: too warm to fight trout safely';
+const R=RANGES[w.id];let rng='';
+if(R){const ft=R.unit=='ft',rd=ft?c.height:c.flow,u=ft?' ft':' cfs',f=x=>ft?x.toFixed(1):x.toLocaleString();
+const max=R.high*1.35,pc=x=>Math.max(0,Math.min(100,x/max*100)),seg=(a,b,cl)=>`<i class="${cl}" style="width:${pc(b)-pc(a)}%"></i>`;
+let st='',cl='';
+if(rd){const v=rd.value;
+if(v<R.ideal[0]){st='Low. Below the fishable range.';cl='low'}
+else if(v<=R.ideal[1]){st=R.wade?(v<=R.wade?'In the fishable range. Easy wading.':'In the fishable range. Wading gets harder above '+f(R.wade)+u+'.'):'In the fishable range.';cl='ok'}
+else if(v<=R.high){st='Above the ideal range. Fishable with care.';cl='mid'}
+else{st='High, likely blown out.';cl='high'}
+rng=`<div class="rng ${cl}"><div class="bar">${seg(0,R.ideal[0],'l')}${seg(R.ideal[0],R.ideal[1],'g')}${seg(R.ideal[1],R.high,'a')}${seg(R.high,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Fishable ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}.</p><p class="note">${esc(R.note)} Local estimate, not official.</p></div>`}
+else rng=`<p class="note">Fishable ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}. ${esc(R.note)}</p>`}
 const fl=FLOATS[w.id];let raft='';
 if(fl&&c.flow){const v=c.flow.value,e=fl.est?' (est.)':'';
 const r=v<fl.min?['low','Too low for rafts. Expect scraping below '+fl.min.toLocaleString()+' cfs.']:fl.max&&v>fl.max?['high','Above '+fl.max.toLocaleString()+' cfs. Experienced boaters only.']:v<fl.big?['mid','Small rafts and inflatables float. Larger rafts may scrape until about '+fl.big.toLocaleString()+' cfs'+e+'.']:['ok','Small and large rafts float.'];
 raft=`<p class="raft ${r[0]}"><b>Rafts</b> ${esc(r[1])}<br><span class="note">Basis: ${esc(fl.from)}. <a href="${fl.src}">Source</a>. Large raft level is an estimate where marked.</span></p>`}
 const wx=c.weather&&c.weather.periods?`<div class="wx">${c.weather.periods.map(p=>`<div><b>${esc(p.name)}</b>${esc(p.temp)}°${esc(p.unit)} · ${esc(p.short)}${p.rain?' · '+esc(p.rain)+'% rain':''}<br><span class="note">${esc(p.wind)}</span></div>`).join('')}</div>`:'';
-return (items.length?`<div class="live">${items.join('')}</div>`:'')+(warn?`<p class="warn">${esc(warn)}</p>`:'')+raft+wx;
+return (items.length?`<div class="live">${items.join('')}</div>`:'')+(warn?`<p class="warn">${esc(warn)}</p>`:'')+rng+raft+wx;
 }
 function launches(w){const L=LAUNCHES[w.id];if(!L)return'';
 const rows=L.map(l=>{const e=LAUNCH_EASE[l.t]||LAUNCH_EASE['?'],g='https://www.google.com/maps/search/?api=1&query='+(l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q)),ap=l.lat!=null?`<a href="https://maps.apple.com/?ll=${l.lat},${l.lon}&q=${encodeURIComponent(l.n)}">Apple Maps</a>`:'';

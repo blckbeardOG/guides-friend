@@ -177,3 +177,24 @@ ACCESS.wilson = {
     { n: 'Brown Mountain Beach Road (SR 1337)', lat: null, q: 'Brown Mountain Beach Road, Collettsville, NC', note: 'From I-40 west to Morganton, NC 18/181 north, then right on SR 1337.' },
   ],
 };
+
+// ---------------------------------------------------------------------------
+// Fishable ranges, by water id. Compared with the live reading at the water's gauge.
+//   ideal  [low, high] best wade or float range
+//   high   above this the water is high or blown out
+//   unit   'cfs' (default) or 'ft' (gauge height, for gauges used by height)
+//   wade   wadeable comfortably up to this flow
+//   note   short advice shown on the card
+// These are local estimates, not official numbers. Edit them as guides learn better.
+export const RANGES = {
+  watauga: { ideal: [60, 180], high: 300, wade: 120, note: 'Easy wading under 120 cfs. Strong winter and spring flows up to 200 cfs.' },
+  wilson: { unit: 'ft', ideal: [3.5, 4.3], high: 4.8, note: 'This gauge reports gauge height and water temperature rather than flow. The gorge water rises fast.' },
+  mitchell: { ideal: [50, 130], high: 220, note: 'Prime Delayed Harvest and wild trout wading water. Clears quickly after rain.' },
+  ararat: { ideal: [100, 250], high: 400, wade: 180, note: 'Good wading below 180 cfs. Fishable from the bank or a kayak up to about 280 cfs.' },
+  linville: { ideal: [70, 180], high: 300, wade: 140, note: 'Steep pocket water. Stay below 140 cfs for comfortable boulder hopping.' },
+  sfnew: { ideal: [200, 550], high: 850, wade: 320, note: 'Smallmouth, musky and Delayed Harvest trout. Wadeable under about 320 cfs. Ideal kayak or drift float between 300 and 550 cfs.' },
+  lowdan: { ideal: [80, 200], high: 320, note: 'Smallmouth and seasonal trout. Prime upper Dan wading and shallow-draft canoe water.' },
+  mayo: { ideal: [110, 280], high: 450, wade: 160, note: 'Smallmouth and Roanoke bass. Wade the shoals below 160 cfs. Ideal kayak float around 180 to 280 cfs.' },
+  yadkinenon: { ideal: [900, 2200], high: 3500, note: 'Smallmouth and spotted bass. A float river near Winston-Salem and Clemmons that turns muddy fast above 3,000 cfs.' },
+  yadkincollege: { ideal: [1100, 2800], high: 4500, note: 'Smallmouth, white bass and stripers. Bigger mainstem float water with strong winter and spring current.' },
+};

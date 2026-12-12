@@ -103,4 +103,6 @@ for (const w of WATERS) {
 await writeFile(OUT, JSON.stringify(out, null, 1));
 const n = Object.values(out.waters).filter(x => x.flow && !x.flow.stale).length;
 const g = WATERS.filter(w => w.usgs).length;
+const miss = WATERS.filter(w => w.usgs && !(out.waters[w.id].flow && !out.waters[w.id].flow.stale)).map(w => `${w.id} (${w.usgs})`);
+if (miss.length) console.log('No live flow for: ' + miss.join(', '));
 console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged waters have live flow.`);
