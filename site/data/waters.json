@@ -3,7 +3,7 @@
   "schema_version": 1,
   "about": "Static reference data for Fisherman's Friend - Piedmont Edition. Edit this file to add or change a water. Field meanings: waters.schema.json and CLAUDE.md. Live readings are in conditions.json.",
   "notes": {
-    "waters": "NC regulations from the current NC regulations digest (eregulations.com/northcarolina). Pins for mitchell, ararat, roaring, elkcreek, reddies, littleriver, bigelkin, littlefisher, meatcamp, mfnew and covecreek sit at the middle of the stocked section on the NCWRC Public Mountain Trout Waters streams layer (checked Dec 2026); that layer reflects the 2015-16 digest, so regulation text still comes from the current digest. Virginia trout waters and pins from the Virginia DWR stocked trout waters layer (services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters), pins at the middle of the stocked reach. Gauges are USGS stations on the same stream within about 6 km of the reach. v = 1 shows a Verify label. Where the stream's own gauge stopped reporting, gnote says so; a gauge elsewhere on the same river is labeled with gproxy. Checked against the USGS latest-continuous API Dec 12, 2026.",
+    "waters": "NC regulations from the current NC regulations digest (eregulations.com/northcarolina). Pins for mitchell, ararat, roaring, elkcreek, reddies, littleriver, bigelkin, littlefisher, meatcamp, mfnew and covecreek sit at the middle of the stocked section on the NCWRC Public Mountain Trout Waters streams layer (checked Dec 2026); that layer reflects the 2015-16 digest, so regulation text still comes from the current digest. Virginia trout waters and pins from the Virginia DWR stocked trout waters layer (services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters), pins at the middle of the stocked reach. Gauges are USGS stations on the same stream within about 6 km of the reach. v = 1 shows a Verify label. Where the stream's own gauge stopped reporting, gnote says so; a gauge elsewhere on the same river is labeled with gproxy. Checked against the USGS latest-continuous API Dec 12, 2026. Where no USGS gauge reports, fiman names an NC Emergency Management FIMAN gauge (mostly NCDOT stream gauges, height only) from spartagis.ncem.org FIMAN/GAGES_ALL, checked Dec 12, 2026.",
     "launches": "Virginia launch types and positions from the Virginia DWR boating access layer (services.dwr.virginia.gov/arcgis/rest/services/Public/BoatingAccessSites), checked Dec 2026. Smith River entries are the official Smith River Blueway access points, upstream to downstream; the Blueway publishes no launch types, so t is \"?\". Entries with lat null get a map search from q.",
     "floats": "Only waters with a published flow range. big is an estimate of 1.5 x min where est is true (shown as \"est.\" on the card). Each entry cites its source in src.",
     "access": "Walk-in public access points for wading. Each block cites its source in src.",
@@ -254,7 +254,10 @@
       "lat": 36.3856,
       "lon": -81.0661,
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
-      "gnote": "No current USGS gauge. Roaring River near Roaring River (USGS 02112120) stopped reporting in Oct 2014. No active USGS gauge was found on this stream."
+      "gnote": "No current USGS gauge. Roaring River near Roaring River (USGS 02112120) stopped reporting in Oct 2014. Gauge height comes from the NCDOT stream gauge on the East Prong at SR 1002, below the park, through NC Emergency Management FIMAN. That gauge reports height only, not flow.",
+      "fiman": "30631",
+      "fname": "East Prong Roaring River at SR 1002",
+      "gproxy": "at SR 1002, below the park"
     },
     {
       "id": "mitchell",
@@ -387,7 +390,10 @@
       "lat": 36.4,
       "lon": -81.02,
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
-      "gnote": "No current USGS gauge. Roaring River near Roaring River (USGS 02112120) stopped reporting in Oct 2014. No active USGS gauge was found on this stream."
+      "gnote": "No gauge on Stone Mountain Creek. Gauge height comes from the NCDOT stream gauge on the East Prong Roaring River at SR 1002, downstream of where Stone Mountain Creek joins, through NC Emergency Management FIMAN. It reports height only, not flow.",
+      "fiman": "30631",
+      "fname": "East Prong Roaring River at SR 1002",
+      "gproxy": "East Prong at SR 1002, below the confluence"
     },
     {
       "id": "updan",
@@ -562,7 +568,10 @@
       "lon": -80.6858,
       "sp": "Smallmouth bass.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
-      "gnote": "No current USGS gauge. Fisher River near Copeland (USGS 02113000) stopped reporting in Oct 2010. No active USGS gauge was found on this river."
+      "gnote": "No current USGS gauge. Fisher River near Copeland (USGS 02113000) stopped reporting in Oct 2010. Gauge height comes from the NCDOT stream gauge at SR 1100 (Turkey Ford Rd), upstream, through NC Emergency Management FIMAN. It reports height only, not flow.",
+      "fiman": "30616",
+      "fname": "Fisher River at SR 1100 (Turkey Ford Rd)",
+      "gproxy": "upstream at SR 1100"
     },
     {
       "id": "yadkinenon",

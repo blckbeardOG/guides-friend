@@ -89,8 +89,30 @@ async function reading(id, param) {
   if (param === '00060' && !Object.keys(got).some(k => k.startsWith(id + '|'))) return usgsOne(id, param);
   return null;
 }
+// NC Emergency Management FIMAN gauges (spartagis.ncem.org map service), for gauge height where no USGS gauge reports.
+// FIMAN stores HYDRO_ALL_DATE as Eastern wall-clock time labeled as UTC (checked Dec 12, 2026: a 2:40 PM EST
+// reading came back as 14:40Z). Convert it to a real UTC time.
+function easternAsUtc(ms) {
+  const d = new Date(ms);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(d).map(x => [x.type, x.value]));
+  const off = Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - ms;
+  return new Date(ms - off).toISOString();
+}
+const fimanIds = [...new Set(WATERS.map(w => w.fiman).filter(Boolean))];
+const fiman = {};
+if (fimanIds.length) {
+  const q = new URLSearchParams({ where: `SITE_ID IN (${fimanIds.map(i => `'${i}'`).join(',')})`, outFields: 'SITE_ID,HYDRO_ALL_STAGE,HYDRO_ALL_DATE,IN_SERVICE', returnGeometry: 'false', f: 'json' });
+  const r = await getJSON('https://spartagis.ncem.org/arcgis/rest/services/FIMAN/GAGES_ALL/MapServer/0/query?' + q);
+  for (const f of (r && r.features) || []) {
+    const a = f.attributes || {};
+    if (a.HYDRO_ALL_STAGE == null || !a.HYDRO_ALL_DATE) continue;
+    fiman[a.SITE_ID] = { value: Number(a.HYDRO_ALL_STAGE), unit: 'ft', time: easternAsUtc(a.HYDRO_ALL_DATE), site: 'FIMAN-' + a.SITE_ID, src: 'fiman' };
+  }
+  console.log(`FIMAN returned ${Object.keys(fiman).length} of ${fimanIds.length} gauges.`);
+}
 for (const w of WATERS) {
   const o = {};
+  if (w.fiman && !w.usgs) o.height = fiman[w.fiman] || null;
   if (w.usgs) {
     o.flow = await reading(w.usgs, '00060');
     o.height = await reading(w.usgs, '00065');
@@ -101,7 +123,7 @@ for (const w of WATERS) {
   o.weather = await weather(w, cache);
   // Keep the last good reading if a fetch failed this run, but only from the gauge the water uses now.
   const old = (prev.waters || {})[w.id] || {};
-  const site = { flow: w.usgs, height: w.usgs, temp: w.usgs, flow2: w.usgs2 };
+  const site = { flow: w.usgs, height: w.usgs || (w.fiman && 'FIMAN-' + w.fiman), temp: w.usgs, flow2: w.usgs2 };
   for (const k of ['flow', 'height', 'temp', 'flow2', 'weather']) {
     if (o[k] || !old[k]) continue;
     if (k !== 'weather' && (!site[k] || (old[k].site && old[k].site !== site[k]))) continue;
