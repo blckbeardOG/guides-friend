@@ -154,14 +154,21 @@ if (NPS) {
   const a = await getJSON('https://developer.nps.gov/api/v1/alerts?parkCode=blri&limit=50', h, 2);
   if (a && Array.isArray(a.data)) {
     out.parkway = { alerts: a.data.map(x => ({ title: x.title, category: x.category, description: x.description, url: x.url, updated: x.lastIndexedDate })) };
-    console.log(`NPS: ${out.parkway.alerts.length} Parkway alerts.`);
-  } else if (prev.parkway) out.parkway = { ...prev.parkway, stale: true };
+    console.log(`NPS: ${out.parkway.alerts.length} Parkway alerts (API total ${a.total}).`);
+  } else {
+    console.warn('NPS alerts: no data', JSON.stringify(a).slice(0, 200));
+    if (prev.parkway) out.parkway = { ...prev.parkway, stale: true };
+  }
   // Park boundary: reuse the copy on the live site if there is one, else fetch it from NPS.
   const PW = new URL('../site/data/parkway.geojson', import.meta.url);
   const base = process.env.PREV_URL ? process.env.PREV_URL.replace(/conditions\.json$/, 'parkway.geojson') : null;
   let pw = base ? await getJSON(base, UA, 1) : null;
   if (!pw) pw = await getJSON('https://developer.nps.gov/api/v1/mapdata/parkboundaries/BLRI', h, 2);
-  if (pw && (pw.type === 'Feature' || pw.type === 'FeatureCollection' || pw.geometry)) await writeFile(PW, JSON.stringify(pw));
+  if (pw && (pw.type === 'Feature' || pw.type === 'FeatureCollection' || pw.geometry)) {
+    const txt = JSON.stringify(pw);
+    await writeFile(PW, txt);
+    console.log(`NPS: Parkway boundary written (${pw.type}, ${Math.round(txt.length / 1024)} KB).`);
+  } else console.warn('NPS boundary: none', JSON.stringify(pw).slice(0, 200));
 }
 
 await writeFile(OUT, JSON.stringify(out, null, 1));
