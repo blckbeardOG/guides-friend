@@ -1,0 +1,70 @@
+{
+ "wild": {
+  "littlereed": {
+   "n": "Little Reed Island Ck., EF",
+   "cls": "III",
+   "sp": [
+    "brook"
+   ]
+  },
+  "smith": {
+   "n": "Smith River",
+   "cls": "II",
+   "sp": [
+    "brown"
+   ]
+  },
+  "foxva": {
+   "n": "Fox Creek",
+   "cls": "II",
+   "sp": [
+    "brook",
+    "rainbow"
+   ]
+  },
+  "heltonva": {
+   "n": "Helton Creek",
+   "cls": "II",
+   "sp": [
+    "brook",
+    "rainbow"
+   ]
+  },
+  "stewarts": {
+   "n": "Stewarts Creek",
+   "cls": "III",
+   "sp": [
+    "brook"
+   ]
+  },
+  "crooked": {
+   "n": "Crooked Creek, EF",
+   "cls": "III",
+   "sp": [
+    "brook",
+    "brown"
+   ]
+  },
+  "southmayo": {
+   "n": "South Mayo River",
+   "cls": "III",
+   "sp": [
+    "brook"
+   ]
+  },
+  "roundmeadow": {
+   "n": "Round Meadow Creek",
+   "cls": "III",
+   "sp": [
+    "brook",
+    "brown",
+    "rainbow"
+   ]
+  }
+ },
+ "forest": {
+  "boonefork": "National Forests in North Carolina",
+  "wilson": "National Forests in North Carolina",
+  "foxva": "George Washington and Jefferson National Forest"
+ }
+}

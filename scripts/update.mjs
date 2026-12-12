@@ -146,6 +146,24 @@ if (!oldStock.fetched || Date.now() - Date.parse(oldStock.fetched) > 6 * 3600e3)
   } catch (e) { console.warn('NC stocking page', e.message); }
 }
 
+// Blue Ridge Parkway (NPS) alerts and park boundary. Only runs when the NPS_API_KEY secret is set
+// (free key from https://www.nps.gov/subjects/developer/get-started.htm).
+const NPS = process.env.NPS_API_KEY;
+if (NPS) {
+  const h = { 'X-Api-Key': NPS, 'User-Agent': UA['User-Agent'] };
+  const a = await getJSON('https://developer.nps.gov/api/v1/alerts?parkCode=blri&limit=50', h, 2);
+  if (a && Array.isArray(a.data)) {
+    out.parkway = { alerts: a.data.map(x => ({ title: x.title, category: x.category, description: x.description, url: x.url, updated: x.lastIndexedDate })) };
+    console.log(`NPS: ${out.parkway.alerts.length} Parkway alerts.`);
+  } else if (prev.parkway) out.parkway = { ...prev.parkway, stale: true };
+  // Park boundary: reuse the copy on the live site if there is one, else fetch it from NPS.
+  const PW = new URL('../site/data/parkway.geojson', import.meta.url);
+  const base = process.env.PREV_URL ? process.env.PREV_URL.replace(/conditions\.json$/, 'parkway.geojson') : null;
+  let pw = base ? await getJSON(base, UA, 1) : null;
+  if (!pw) pw = await getJSON('https://developer.nps.gov/api/v1/mapdata/parkboundaries/BLRI', h, 2);
+  if (pw && (pw.type === 'Feature' || pw.type === 'FeatureCollection' || pw.geometry)) await writeFile(PW, JSON.stringify(pw));
+}
+
 await writeFile(OUT, JSON.stringify(out, null, 1));
 const n = Object.values(out.waters).filter(x => x.flow && !x.flow.stale).length;
 const g = WATERS.filter(w => w.usgs).length;
