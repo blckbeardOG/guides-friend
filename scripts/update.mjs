@@ -1,7 +1,7 @@
 // Fetches live river and weather data and writes site/data/conditions.json.
 // Runs on a schedule in GitHub Actions. Optional env: USGS_API_KEY.
 import { writeFile, readFile } from 'node:fs/promises';
-import { WATERS, STOCKMATCH } from '../site/waters.js';
+import { WATERS, STOCKMATCH, VASTOCKMATCH } from '../site/waters.js';
 
 const OUT = new URL('../site/data/conditions.json', import.meta.url);
 const UA = { 'User-Agent': 'GuidesFriend fishing conditions site', Accept: 'application/geo+json, application/json' };
@@ -146,6 +146,36 @@ if (!oldStock.fetched || Date.now() - Date.parse(oldStock.fetched) > 6 * 3600e3)
   } catch (e) { console.warn('NC stocking page', e.message); }
 }
 
+// Virginia trout stockings from the Virginia DWR stocking report (public page; recent stockings only),
+// fetched at most every 6 hours. Matched by county and waterbody; history carried forward like NC.
+const VASTOCK_URL = 'https://dwr.virginia.gov/fishing/trout-stocking-schedule/';
+const vaNorm = c => c.replace(/\s+County$/i, '').replace(/^City of\s+/i, '').replace(/\s+City$/i, '').trim().toLowerCase();
+out.stocking.va = { fetched: (oldStock.va || {}).fetched || null, since: (oldStock.va || {}).since || new Date().toISOString().slice(0, 10), source: VASTOCK_URL };
+if (!out.stocking.va.fetched || Date.now() - Date.parse(out.stocking.va.fetched) > 6 * 3600e3) {
+  try {
+    const r = await fetch(VASTOCK_URL, { headers: { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' }, signal: AbortSignal.timeout(30000) });
+    if (r.ok) {
+      const html = await r.text();
+      const recs = [];
+      for (const tr of html.match(/<tr[\s\S]*?<\/tr>/gi) || []) {
+        const cells = (tr.match(/<td[^>]*>[\s\S]*?<\/td>/gi) || []).map(clean);
+        const m = cells[0] && cells[0].match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/);
+        if (!m || cells.length < 4 || !MONTHS.includes(m[1].toLowerCase())) continue;
+        const date = `${m[3]}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+        recs.push({ date, county: cells[1], stream: cells[2], cls: 'Category ' + cells[3], st: 'VA' });
+      }
+      out.stocking.va.fetched = new Date().toISOString();
+      console.log(`VA stocking report: ${recs.length} rows.`);
+      for (const [id, m] of Object.entries(VASTOCKMATCH)) {
+        const hits = recs.filter(x => [].concat(m.county).some(c => c.toLowerCase() === vaNorm(x.county)) && m.stream.test(x.stream));
+        const seen = new Set();
+        out.stocking.hits[id] = [...(out.stocking.hits[id] || []), ...hits]
+          .filter(x => { const k = x.date + x.stream; if (seen.has(k)) return false; seen.add(k); return true; })
+          .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+      }
+    } else console.warn('VA stocking report', r.status);
+  } catch (e) { console.warn('VA stocking report', e.message); }
+}
 // Blue Ridge Parkway (NPS) alerts and park boundary. Only runs when the NPS_API_KEY secret is set
 // (free key from https://www.nps.gov/subjects/developer/get-started.htm).
 const NPS = process.env.NPS_API_KEY;

@@ -144,7 +144,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <a href="#top" id="totop-btn" aria-label="Back to top">↑ Top</a>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module">
-import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS} from './waters.js';
+import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS,VASTOCKMATCH} from './waters.js';
 const usgs=id=>'https://waterdata.usgs.gov/monitoring-location/USGS-'+id+'/';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
@@ -172,11 +172,12 @@ function wildLine(w){const d=D.wild[w.id];if(!d)return'';const sp=(d.sp||[]).joi
 // NC trout sign triangle in the official colors.
 function signs(w){const c=CLASSES[w.id];if(!c)return'';return`<div class="signs">${c.map(k=>{const s=NCSIGNS[k];return`<span class="sign" title="${s.name}"><svg viewBox="0 0 24 22" width="22" height="20" aria-hidden="true"><path d="M12 1.5 23 20.5H1Z" fill="${s.edge}" stroke="#555" stroke-width=".8"/><path d="M12 6.5 18.6 18H5.4Z" fill="${s.fill}"/></svg>${s.name}</span>`}).join('')}</div>`}
 // Recently stocked badge from the NCWRC Daily Trout Stockings table.
-function stocked(w){if(!STOCKMATCH[w.id])return'';const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-if(!STK)return'';const last=((STK.hits||{})[w.id]||[])[0];
-if(!last)return`<p class="note">Last stocked: none listed since tracking began${STK.since?' on '+fmt(STK.since):''}. <a href="${STK.source}">NCWRC stocking schedule</a></p>`;
+function stocked(w){const va=!!VASTOCKMATCH[w.id];if(!STOCKMATCH[w.id]&&!va)return'';const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+if(!STK)return'';const src=va?(STK.va||{}).source:STK.source,since=va?(STK.va||{}).since:STK.since,org=va?'Virginia DWR':'NCWRC';if(!src)return'';
+const last=((STK.hits||{})[w.id]||[])[0];
+if(!last)return`<p class="note">Last stocked: none listed since tracking began${since?' on '+fmt(since):''}. <a href="${src}">${org} stocking schedule</a></p>`;
 const days=Math.floor((Date.now()-Date.parse(last.date+'T12:00:00'))/864e5);
-return days<=21?`<p class="stocked">Recently stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: <a href="${STK.source}">NCWRC daily trout stockings</a></p>`:`<p class="note">Last stocked: ${fmt(last.date)} (${esc(last.cls)}). <a href="${STK.source}">NCWRC stocking schedule</a></p>`}
+return days<=21?`<p class="stocked">Recently stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: <a href="${src}">${org} stocking report</a></p>`:`<p class="note">Last stocked: ${fmt(last.date)} (${esc(last.cls)}). <a href="${src}">${org} stocking schedule</a></p>`}
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 const fT=c=>Math.round(c*9/5+32);
 const X=lon=>(lon+82.15)/3.85*600+20,Y=lat=>(37.62-lat)/3.0*520+20;
