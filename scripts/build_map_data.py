@@ -15,7 +15,7 @@ from pathlib import Path
 from shapely.geometry import shape, mapping, box, Point
 
 ROOT = Path(__file__).resolve().parent.parent
-BBOX = (-82.1, 35.6, -79.6, 37.0)
+BBOX = (-82.1, 34.6, -78.3, 37.6)  # covers 100 miles around Winston-Salem
 UA = {'User-Agent': 'FishermansFriend map builder'}
 
 def get(url, params):

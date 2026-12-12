@@ -60,11 +60,92 @@
     "brown",
     "rainbow"
    ]
+  },
+  "burksfork": {
+   "n": "Burks Fork",
+   "cls": "III",
+   "sp": [
+    "brook",
+    "brown"
+   ]
+  },
+  "laurelfloyd": {
+   "n": "Laurel Fork",
+   "cls": "II",
+   "sp": [
+    "brook",
+    "brown"
+   ]
+  },
+  "littleindian": {
+   "n": "Big Indian Creek",
+   "cls": "II",
+   "sp": [
+    "brook"
+   ]
+  },
+  "runnettbag": {
+   "n": "Runnett Bag Creek",
+   "cls": "II",
+   "sp": [
+    "brown",
+    "rainbow"
+   ]
+  },
+  "stonygiles": {
+   "n": "Stony Creek",
+   "cls": "III",
+   "sp": [
+    "brook",
+    "brown"
+   ]
+  },
+  "dismal": {
+   "n": "Dismal Creek",
+   "cls": "III",
+   "sp": [
+    "rainbow"
+   ]
+  },
+  "glade": {
+   "n": "Glade Creek",
+   "cls": "III",
+   "sp": [
+    "brown",
+    "rainbow"
+   ]
+  },
+  "sfholston": {
+   "n": "Holston River, SF",
+   "cls": "II",
+   "sp": [
+    "brown",
+    "rainbow"
+   ]
+  },
+  "whitetop": {
+   "n": "Whitetop Laurel Creek",
+   "cls": "I",
+   "sp": [
+    "brook",
+    "brown",
+    "rainbow"
+   ]
   }
  },
  "forest": {
   "boonefork": "National Forests in North Carolina",
   "wilson": "National Forests in North Carolina",
-  "foxva": "George Washington and Jefferson National Forest"
+  "foxva": "George Washington and Jefferson National Forest",
+  "lickcreek": "George Washington and Jefferson National Forest",
+  "stonygiles": "George Washington and Jefferson National Forest",
+  "dismal": "George Washington and Jefferson National Forest",
+  "craigcreek": "George Washington and Jefferson National Forest",
+  "mfholston": "George Washington and Jefferson National Forest",
+  "sfholston": "George Washington and Jefferson National Forest",
+  "whitetop": "George Washington and Jefferson National Forest",
+  "cripple": "George Washington and Jefferson National Forest",
+  "lostcove": "National Forests in North Carolina",
+  "uwharrie": "National Forests in North Carolina"
  }
 }
