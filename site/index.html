@@ -40,6 +40,8 @@ main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) 
 .legend b{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:4px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}
 .chip{font-size:13px;font-weight:600;padding:1px 9px;border-radius:12px;border:1px solid var(--line);color:var(--mute)}
+.regbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-weight:600;font-size:15px}
+.regbar select{width:auto;padding:6px 10px;min-height:40px}
 .tagbar{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
 .tagbar button{min-height:36px;font-size:14px;padding:0 12px;border-radius:18px}
 .alerts{background:light-dark(#fff4e5,#2e2414);border:1px solid var(--warm);border-radius:8px;padding:10px 14px;margin-bottom:12px}
@@ -130,6 +132,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <input id="q" type="search" placeholder="Search waters" aria-label="Search waters" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
 </div>
 <div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
+<div class="regbar"><label for="reg">Trout regulation</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a></div>
 <div id="alerts"></div>
 <div id="list"></div>
 </section>
@@ -141,12 +144,16 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <a href="#top" id="totop-btn" aria-label="Back to top">↑ Top</a>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module">
-import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH} from './waters.js';
+import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS} from './waters.js';
 const usgs=id=>'https://waterdata.usgs.gov/monitoring-location/USGS-'+id+'/';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
 document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
-let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{}},tag=null,PW=null;
+let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{}},tag=null,PW=null,reg='';
+// Trout regulation and stocking types: NC classes (CLASSES) and Virginia categories (VACLASS).
+const REGT=[['HS','Hatchery Supported (NC)'],['DH','Delayed Harvest'],['WT','Wild Trout'],['CR','Catch and Release'],['SR','Special Regulation'],['A','Category A (VA)'],['B','Category B (VA)'],['C','Category C (VA)'],['FF','Fee Fishing (VA)']];
+function regOf(w){const r=new Set([...(CLASSES[w.id]||[]),...(VACLASS[w.id]||[])]);if(D.wild[w.id])r.add('WT');return[...r]}
+function vaChips(w){const v=(VACLASS[w.id]||[]).filter(k=>['A','B','C','FF'].includes(k));return v.length?`<div class="tags">${v.map(k=>`<span class="chip" style="border-color:#1f6f8b;color:var(--ink)">${REGT.find(x=>x[0]==k)[1].replace(' (VA)','')} · VA</span>`).join('')}</div>`:''}
 // Tags per water. Wild: NC current digest (CLASSES) or Virginia DWR wild trout layer (data/derived.json).
 const PARKWAY_IDS=['boonefork'];
 const TAGS=[['wild','Wild trout'],['stocked','Stocked'],['dh','Delayed Harvest'],['warm','Warmwater'],['forest','National Forest'],['parkway','Parkway'],['float','Floatable']];
@@ -170,7 +177,7 @@ const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);re
 const fT=c=>Math.round(c*9/5+32);
 const X=lon=>(lon+82.15)/3.85*600+20,Y=lat=>(37.62-lat)/3.0*520+20;
 let simple=localStorage.getItem('ff-map')=='simple';
-let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!tag||tagsOf(w).includes(tag))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
+let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!tag||tagsOf(w).includes(tag))&&(!reg||regOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
 function cfs(w){const c=C[w.id];return c&&c.flow&&c.flow.value!=null?Math.round(c.flow.value):null}
 // Real map: USGS topo basemap, trout stream lines, National Forest land, water pins.
 const LM=L.map('map',{scrollWheelZoom:false}).fitBounds([[34.65,-82.05],[37.55,-78.45]]);
@@ -242,7 +249,7 @@ const year=w.f.map(k=>`<details><summary>All seasons: ${FLIES[k].name}</summary>
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
 <h2 data-id="${w.id}">${esc(w.n)}</h2>
 <div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}</div>
-${tagChips(w)}${signs(w)}${stocked(w)}${wildLine(w)}
+${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${wildLine(w)}
 ${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
 ${live(w)}
 ${w.usgs||w.link?'':'<p class="note">No live gauge on this water yet.</p>'}
@@ -257,7 +264,7 @@ ${flies}${year}
 </article>`;
 }
 function render(){drawMap();document.getElementById('list').innerHTML=W.filter(hit).map(card).join('')||'<p class="note">No waters match.</p>'}
-function pick(id){sel=id;const w=W.find(x=>x.id==id);if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
+function pick(id){sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!regOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
 document.getElementById('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();render()});
@@ -268,6 +275,9 @@ document.querySelector('.mapbox').classList.toggle('simple',simple);document.get
 const om=document.getElementById('oldmap');
 om.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(g.dataset.id)});
 om.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(g.dataset.id)}});
+const rs=document.getElementById('reg');
+rs.innerHTML='<option value="">All types</option>'+REGT.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+rs.addEventListener('change',()=>{reg=rs.value;render()});
 const tb=document.getElementById('tagbar');
 tb.innerHTML=TAGS.map(([k,n])=>`<button data-tag="${k}" aria-pressed="false">${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
