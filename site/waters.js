@@ -54,13 +54,13 @@ export const WATERS = [
   { id: 'roaring', n: 'East Prong Roaring River', a: 'Stone Mountain State Park, NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest on the East Prong Roaring River from Bullhead Creek to Stone Mountain State Park\'s lower boundary. Hatchery Supported from the park boundary to Low Meadows Lane bridge. Other waters in the park are wild trout water.', v: 0, lat: 36.3856, lon: -81.0661, st: NCSTOCK , usgs: '02112120' , gname: 'Roaring River near Roaring River (downstream)' , gproxy: 'Roaring River near Roaring River' },
   { id: 'mitchell', n: 'Mitchell River', a: 'Surry Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest from 0.6 mi above the end of SR 1333 to the lowermost SR 1330 bridge, per the NC regulations digest. Blue Ridge Trout Unlimited describes about three miles north of Kapps Mill, with wild trout downstream. The 2018 Kapps Mill dam failure lowered water for about a mile upstream.', v: 0, lat: 36.4126, lon: -80.8486, link: { t: 'Blue Ridge TU Mitchell River page', u: 'https://www.blueridgetu.org/mitchell-river.html' }, usgs: '02112360', gname: 'Mitchell River near State Road', st: NCSTOCK , sp: 'Delayed Harvest and wild trout water.' },
   { id: 'ararat', n: 'Ararat River', a: 'Mount Airy, Surry Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest on the Greenway section below the NC 103 bridge. Hatchery Supported above it. Stocked March to May and October to December; rainbow, brown and some brook trout.', v: 0, lat: 36.4922, lon: -80.5915, link: { t: 'Blue Ridge TU local streams', u: 'https://www.blueridgetu.org/local-streams.html' }, st: NCSTOCK , usgs: '02113850' , gname: 'Ararat River at Ararat' , sp: 'Delayed Harvest trout and smallmouth near Mount Airy.' },
-  { id: 'littlereed', n: 'Little Reed Island Creek', a: 'Carroll Co., VA', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category A (eight stockings) per the Virginia DWR stocking plan.', v: 0, lat: 36.77, lon: -80.80, st: VASTOCK },
-  { id: 'rockcastle', n: 'Rockcastle Creek', a: 'Patrick Co., VA · near Woolwine', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category B (five stockings) per the Virginia DWR stocking plan.', v: 0, lat: 36.62, lon: -80.25, st: VASTOCK },
-  { id: 'chestnut', n: 'Chestnut Creek', a: 'Carroll Co., VA · near Galax', k: 'trout', f: ['dh', 'free'], reg: 'Virginia Delayed Harvest special regulations, stocked per the Virginia DWR plan.', v: 1, lat: 36.66, lon: -80.95, st: VASTOCK , usgs: '03165000' , gname: 'Chestnut Creek at Galax' },
-  { id: 'bigwilson', n: 'Big Wilson Creek', a: 'Grayson Co., VA · Grayson Highlands area', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category A (eight stockings) per the Virginia DWR stocking plan.', v: 0, lat: 36.60, lon: -81.40, st: VASTOCK },
+  { id: 'littlereed', n: 'Little Reed Island Creek', a: 'Carroll Co., VA', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water: the stocked reach is the East Fork Little Reed Island Creek, Category A, per the Virginia DWR stocked trout waters layer.', v: 0, lat: 36.726, lon: -80.7365, st: VASTOCK },
+  { id: 'rockcastle', n: 'Rockcastle Creek', a: 'Patrick Co., VA · near Woolwine', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category B (five stockings) per the Virginia DWR stocking plan.', v: 0, lat: 36.806, lon: -80.2735, st: VASTOCK },
+  { id: 'chestnut', n: 'Chestnut Creek', a: 'Carroll Co., VA · near Galax', k: 'trout', f: ['dh', 'free'], reg: 'Virginia Delayed Harvest water, per the Virginia DWR stocked trout waters layer. The East Fork in Grayson County has a catch and release special regulation section.', v: 0, lat: 36.6824, lon: -80.9238, st: VASTOCK , usgs: '03165000' , gname: 'Chestnut Creek at Galax' },
+  { id: 'bigwilson', n: 'Big Wilson Creek', a: 'Grayson Co., VA · Grayson Highlands area', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category A, per the Virginia DWR stocked trout waters layer. Upper Big Wilson and Little Wilson Creek are special regulation waters with a 9 in. minimum.', v: 0, lat: 36.6244, lon: -81.4077, st: VASTOCK },
   { id: 'littleriver', n: 'Little River', a: 'Alleghany Co., NC · near Sparta', k: 'trout', f: ['dh', 'free'], reg: 'Hatchery Supported from 400 yards upstream of the SR 1128 bridge to McCann Dam in the current NC digest. It was on the 2024 Delayed Harvest list, so verify the category.', v: 1, lat: 36.5028, lon: -81.0883, st: NCSTOCK },
   { id: 'stonemtn', n: 'Stone Mountain Creek', a: 'Wilkes Co., NC · Stone Mountain State Park', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest from the falls at the Alleghany line to the East Prong and Bullhead Creek confluence. Other waters in the park are wild trout water.', v: 0, lat: 36.40, lon: -81.02, st: NCSTOCK , usgs: '02112120' , gname: 'Roaring River near Roaring River (downstream)' , gproxy: 'Roaring River near Roaring River' },
-  { id: 'updan', n: 'Upper Dan River', a: 'Patrick Co., VA · above Talbott and below the powerhouse', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water: Dan River above Talbott (Category B, five stockings) and below the powerhouse (Category A, eight stockings), per the Virginia DWR stocking plan.', v: 0, lat: 36.63, lon: -80.38, st: VASTOCK },
+  { id: 'updan', n: 'Upper Dan River', a: 'Patrick Co., VA · above Talbott and below the powerhouse', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water: Dan River (Category B) and below the powerhouse, the Kibbler section (Category A), per the Virginia DWR stocked trout waters layer. Above the powerhouse: catch and release, wild browns and brook trout, Danville city permit required. Above Townes Reservoir: 16 in. minimum, 2 trout, city permit required.', v: 0, lat: 36.6222, lon: -80.4455, st: VASTOCK },
   { id: 'lowdan', n: 'Lower Dan River', a: 'Stokes Co., NC · near Francisco and Hanging Rock', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth and redbreast.', v: 0, lat: 36.48, lon: -80.27, usgs: '02068500', gname: 'near Francisco' , sp: 'Upper Dan smallmouth, redbreast and seasonal trout.' },
   { id: 'mayo', n: 'Mayo River', a: 'Rockingham Co., NC and Henry/Patrick Co., VA', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth and redbreast.', v: 0, lat: 36.53, lon: -79.99, usgs: '02070500', gname: 'near Price' , sp: 'Clear, rocky Piedmont river for smallmouth and Roanoke bass.' },
   { id: 'smith', n: 'Smith River tailwater', a: 'Philpott Dam to Martinsville, VA', k: 'trout', f: ['tail'], link: { t: 'Smith River Blueway map', u: 'https://www.smithriverblueway.com/map' }, reg: '31-mile special regulation section from Philpott Dam to Rt. 636: brown trout 10 to 24 in. must be released, one over 24 in. may be kept; 7 in. minimum, 6 trout a day.', v: 0, lat: 36.75, lon: -80.00, usgs: '02072000', gname: 'near Philpott', usgs2: '0207190001', gname2: 'Dam outfall', phone: 'Philpott generation schedule: 276-629-2432. Levels change daily; call before you go.', st: VASTOCK },
@@ -83,6 +83,17 @@ export const WATERS = [
   { id: 'covecreek', n: 'Cove Creek', a: 'Watauga Co., NC · Zionville to Sherwood', k: 'trout', f: ['dh', 'free'], reg: 'Hatchery Supported from Zionville to Sherwood.', v: 0, lat: 36.307, lon: -81.766, st: NCSTOCK },
   { id: 'meatcamp', n: 'Meat Camp Creek', a: 'Watauga Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Hatchery Supported from the SR 1340 and SR 1384 intersection to NC 194.', v: 0, lat: 36.2957, lon: -81.6728, st: NCSTOCK },
   { id: 'mfnew', n: 'Middle Fork New River', a: 'Watauga Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Hatchery Supported from the SR 1539 and US 321 intersection to the South Fork New River.', v: 0, lat: 36.1683, lon: -81.6471, st: NCSTOCK },
+  // Virginia trout waters added from the Virginia DWR stocked trout waters layer
+  // (services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters). Pins at the middle of the stocked reach.
+  { id: 'foxva', n: 'Fox Creek', a: 'Grayson Co., VA · near Grayson Highlands', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category B, per the Virginia DWR stocked trout waters layer.', v: 0, lat: 36.7003, lon: -81.4803, st: VASTOCK },
+  { id: 'elkva', n: 'Elk Creek (Virginia)', a: 'Grayson Co., VA · near Elk Creek', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category A on the upper and lower sections, per the Virginia DWR stocked trout waters layer.', v: 0, lat: 36.7210, lon: -81.2157, st: VASTOCK },
+  { id: 'heltonva', n: 'Helton Creek (Virginia)', a: 'Grayson Co., VA · above the NC line', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category B, per the Virginia DWR stocked trout waters layer. Flows south into Ashe County, NC.', v: 0, lat: 36.6049, lon: -81.5539, st: VASTOCK },
+  { id: 'stewarts', n: 'Stewarts Creek', a: 'Carroll Co., VA · Stewarts Creek WMA', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category B on the lower main stem, per the Virginia DWR stocked trout waters layer. North Fork and South Fork Stewarts Creek are special regulation catch and release waters.', v: 0, lat: 36.5804, lon: -80.7642, st: VASTOCK },
+  { id: 'crooked', n: 'Crooked Creek', a: 'Carroll Co., VA · near Woodlawn', k: 'trout', f: ['free'], reg: 'Fee fishing area on Crooked Creek, so a daily permit is needed in season, and the East Fork is Category A stocked water, per the Virginia DWR stocked trout waters layer.', v: 1, lat: 36.6810, lon: -80.8055, st: VASTOCK },
+  { id: 'southmayo', n: 'South Mayo River', a: 'Patrick Co., VA · North and South Forks', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category C on both the North Fork and South Fork, per the Virginia DWR stocked trout waters layer.', v: 0, lat: 36.6401, lon: -80.2994, st: VASTOCK },
+  { id: 'roundmeadow', n: 'Round Meadow Creek', a: 'Patrick Co., VA · below the Parkway', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category C, per the Virginia DWR stocked trout waters layer.', v: 0, lat: 36.7121, lon: -80.4257, st: VASTOCK },
+  { id: 'clarks', n: 'Clarks Creek', a: 'Patrick Co., VA', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category B, per the Virginia DWR stocked trout waters layer.', v: 0, lat: 36.5670, lon: -80.5307, st: VASTOCK },
+  { id: 'araratva', n: 'Ararat River (Virginia)', a: 'Patrick Co., VA · headwaters above Mount Airy', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water, Category B, per the Virginia DWR stocked trout waters layer.', v: 0, lat: 36.5924, lon: -80.5400, st: VASTOCK },
 ];
 
 // ---------------------------------------------------------------------------
@@ -95,21 +106,24 @@ export const WATERS = [
 // Virginia sites come from the Virginia DWR boating access list.
 // Sites with no coordinates (lat null) get a map search from q instead.
 export const LAUNCH_SRC = { t: 'Virginia DWR boating access sites', u: 'https://dwr.virginia.gov/boating/access/all-boating-access/' };
+// Virginia launch types and positions from the Virginia DWR boating access layer
+// (services.dwr.virginia.gov/arcgis/rest/services/Public/BoatingAccessSites), checked Dec 2026.
 export const LAUNCHES = {
   newwilson: [
-    { n: 'Mouth of Wilson public boat landing', t: 'gravel', lat: 36.5865, lon: -81.3141, note: 'SR 93 bridge. Wilson Creek enters about a mile upstream.' },
+    { n: 'Mouth of Wilson public boat landing', t: 'ramp', lat: 36.5853, lon: -81.3143, note: 'SR 93 bridge. Wilson Creek enters about a mile upstream.' },
     { n: 'Bridle Creek', t: 'ramp', lat: 36.5958, lon: -81.2422 },
-    { n: 'Independence', t: 'gravel', lat: 36.5722, lon: -81.1524 },
+    { n: 'Independence', t: 'ramp', lat: 36.5722, lon: -81.1524 },
   ],
   new: [
-    { n: 'Baywood', t: 'shore', lat: 36.6137, lon: -81.0458 },
-    { n: 'Riverside', t: 'gravel', lat: 36.6726, lon: -81.0222 },
-    { n: 'Oldtown', t: 'gravel', lat: 36.6813, lon: -80.9735 },
+    { n: 'Baywood', t: 'ramp', lat: 36.6137, lon: -81.0458 },
+    { n: 'Riverside', t: 'ramp', lat: 36.6726, lon: -81.0222 },
+    { n: 'Oldtown', t: 'ramp', lat: 36.6813, lon: -80.9735 },
   ],
   newfoster: [
-    { n: 'Ivanhoe', t: 'shore', lat: 36.8223, lon: -80.9494 },
+    { n: 'Ivanhoe', t: 'gravel', lat: 36.8223, lon: -80.9492 },
+    { n: 'Loafers Rest', t: 'shore', lat: 36.816, lon: -80.9463 },
     { n: 'Byllesby Pool', t: 'ramp', lat: 36.7736, lon: -80.9366 },
-    { n: 'Austinville', t: 'ramp?', lat: 36.8539, lon: -80.9185 },
+    { n: 'Austinville', t: 'ramp', lat: 36.8539, lon: -80.9185 },
     { n: 'Foster Falls, New River Trail State Park', t: '?', lat: 36.8845, lon: -80.8561, note: 'State park parking area.' },
   ],
   sfnew: [
