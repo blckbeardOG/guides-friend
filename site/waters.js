@@ -52,7 +52,7 @@ export const WATERS = [
   { id: 'updan', n: 'Upper Dan River', a: 'Patrick Co., VA · Pinnacles and Talbott', k: 'trout', f: ['free'], reg: 'Virginia stocked water with special regulation sections.', v: 1, lat: 36.63, lon: -80.38, st: VASTOCK },
   { id: 'lowdan', n: 'Lower Dan River', a: 'Stokes Co., NC · near Francisco and Hanging Rock', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth and redbreast.', v: 0, lat: 36.48, lon: -80.27, usgs: '02068500', gname: 'near Francisco' },
   { id: 'mayo', n: 'Mayo River', a: 'Rockingham Co., NC and Henry/Patrick Co., VA', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth and redbreast.', v: 0, lat: 36.53, lon: -79.99, usgs: '02070500', gname: 'near Price' },
-  { id: 'smith', n: 'Smith River tailwater', a: 'Philpott Dam to Martinsville, VA', k: 'trout', f: ['tail'], reg: '31-mile special regulation section from Philpott Dam to Rt. 636: brown trout 10 to 24 in. must be released, one over 24 in. may be kept; 7 in. minimum, 6 trout a day.', v: 0, lat: 36.75, lon: -80.00, usgs: '02072000', gname: 'near Philpott', usgs2: '0207190001', gname2: 'Dam outfall', phone: 'Philpott generation schedule: 276-629-2432. Levels change daily; call before you go.', st: VASTOCK },
+  { id: 'smith', n: 'Smith River tailwater', a: 'Philpott Dam to Martinsville, VA', k: 'trout', f: ['tail'], link: { t: 'Smith River Blueway map', u: 'https://www.smithriverblueway.com/map' }, reg: '31-mile special regulation section from Philpott Dam to Rt. 636: brown trout 10 to 24 in. must be released, one over 24 in. may be kept; 7 in. minimum, 6 trout a day.', v: 0, lat: 36.75, lon: -80.00, usgs: '02072000', gname: 'near Philpott', usgs2: '0207190001', gname2: 'Dam outfall', phone: 'Philpott generation schedule: 276-629-2432. Levels change daily; call before you go.', st: VASTOCK },
 ];
 
 // ---------------------------------------------------------------------------
@@ -85,19 +85,27 @@ export const LAUNCHES = {
   sfnew: [
     { n: 'New River State Park, Wagoner Access', t: '?', lat: null, q: 'New River State Park Wagoner Access, Ashe County NC', note: 'Check the park page for the launch type.' },
   ],
-  // Smith River: the Smith River Blueway lists these ten public accesses from Philpott Dam down to Mitchell Bridge.
-  // It does not publish coordinates or launch types, so each links to a map search.
+  // Smith River: the official Smith River Blueway access points, upstream to downstream.
+  // The Blueway gives street addresses, distances and rapids, but no launch types, so ease shows Unknown.
   smith: [
-    { n: 'Philpott Dam Access', t: '?', lat: null, q: 'Philpott Dam Smith River Access, Henry County VA', note: '6.4 mi to the next access.' },
-    { n: 'Bassett River Access', t: '?', lat: null, q: 'Bassett River Access, Bassett VA', note: '4 mi to the next access.' },
-    { n: 'The Great Road River Access', t: '?', lat: null, q: 'Great Road River Access, Smith River, Henry County VA', note: '4 mi to the next access.' },
-    { n: 'Fieldale River Access', t: '?', lat: null, q: 'Fieldale River Access, Fieldale VA', note: '5.2 mi to the next access.' },
-    { n: 'Doe Run River Access', t: '?', lat: null, q: 'Doe Run River Access, Smith River, Martinsville VA', note: 'Portage required around Martinsville Dam.' },
-    { n: 'South Martinsville River Access', t: '?', lat: null, q: 'South Martinsville River Access, Martinsville VA', note: '4.5 mi to the next access.' },
-    { n: 'Frith Drive Access', t: '?', lat: null, q: 'Frith Drive Smith River Access, Martinsville VA', note: '3 mi to the next access.' },
-    { n: 'Monogram Foods Smith River Sports Complex Access', t: '?', lat: null, q: 'Smith River Sports Complex, Martinsville VA', note: '2.2 mi to the next access.' },
-    { n: 'Marrowbone Creek River Access', t: '?', lat: null, q: 'Marrowbone Creek River Access, Smith River, Henry County VA', note: '3.4 mi to the next access.' },
-    { n: 'Mitchell Bridge River Access', t: '?', lat: null, q: 'Mitchell Bridge River Access, Smith River, Henry County VA', note: '12.8 mi to Spray Dam in Eden, NC.' },
+    { n: 'Philpott Dam Access, Henry County', t: '?', lat: null, q: '740 Dam Spillway Rd, Bassett, VA', note: '740 Dam Spillway Rd. 6.4 mi to Bassett, 2 to 3 hours, Class I to III.' },
+    { n: 'Philpott Dam Access, Franklin County', t: '?', lat: null, q: 'Riverbrook Rd, Henry, VA 24102', note: 'Riverbrook Rd, Henry. Opposite bank. 6.4 mi to Bassett, 2 to 3 hours, Class I to III.' },
+    { n: 'Bassett River Access', t: '?', lat: null, q: '271 Trent Hill Dr, Bassett, VA', note: '271 Trent Hill Dr. 5.0 mi to The Great Road, 2 to 3 hours, Class I to III.' },
+    { n: 'Great Road River Access', t: '?', lat: null, q: '4313 The Great Rd, Fieldale, VA', note: '4313 The Great Rd. 3.3 mi to Fieldale, 1 to 2 hours, Class I to II.' },
+    { n: 'Fieldale River Access', t: '?', lat: null, q: '3521 River Rd, Fieldale, VA', note: '3521 River Rd. 5.0 mi to Doe Run, 2 to 3 hours, Class I.' },
+    { n: 'Doe Run River Access', t: '?', lat: null, q: '303 Dupont Rd, Martinsville, VA', note: '303 Dupont Rd. Last access before Martinsville Dam. The next access is below the dam.' },
+    { n: 'South Martinsville River Access', t: '?', lat: null, q: '280 Tensbury Rd, Martinsville, VA', note: '280 Tensbury Rd. 1.6 mi to Frith Drive, about 1 hour, Class I to II.' },
+    { n: 'Frith Drive River Access', t: '?', lat: null, q: '425 Frith Dr, Ridgeway, VA', note: '425 Frith Dr. 3.0 mi to the Sports Complex, 2 to 2.5 hours, Class I to II.' },
+    { n: 'Smith River Sports Complex River Access', t: '?', lat: null, q: '1000 Irisburg Rd, Axton, VA', note: '1000 Irisburg Rd. 2.4 mi to Marrowbone Creek, 2 to 3 hours, Class I to III. Includes Eggleston Falls.' },
+    { n: 'Marrowbone Creek River Access', t: '?', lat: null, q: '2120 Eggleston Falls Rd, Ridgeway, VA', note: '2120 Eggleston Falls Rd. 3.4 mi to Mitchell Bridge, 2 to 3 hours, Class I to II.' },
+    { n: 'Mitchell Bridge River Access', t: '?', lat: null, q: '2404 Mitchell Rd, Ridgeway, VA', note: '2404 Mitchell Rd. 7.3 mi to Morgan Ford Bridge (not an official access), 5 to 6 hours, Class I.' },
+  ],
+};
+// Extra links shown under a water's launch list.
+export const LAUNCH_EXTRA = {
+  smith: [
+    { t: 'Smith River Blueway access points', u: 'https://www.smithriverblueway.com/access-points' },
+    { t: 'Blueway map and brochure', u: 'https://www.smithriverblueway.com/map' },
   ],
 };
 export const LAUNCH_EASE = {
