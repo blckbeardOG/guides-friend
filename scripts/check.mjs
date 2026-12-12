@@ -1,4 +1,4 @@
-// Weekly health check. Looks for dead USGS gauges, broken links and stale stocking data,
+// Weekly health check. Looks for dead USGS and FIMAN gauges, broken links and stale stocking data,
 // and writes a Markdown report to check-report.md (and the Actions job summary).
 // Exit code is 0 even when problems are found; the workflow reads the report and opens an issue.
 // Optional env: USGS_API_KEY, SITE_URL (default https://fishing.wbmitchell.com).
@@ -45,6 +45,20 @@ if (usgsOk) for (const [id, used] of gauges) {
   else if (Date.now() - Date.parse(t) > 3 * DAY) problems.gauges.push(`USGS ${id}: last reading ${t.slice(0, 10)}. Used by ${used.join(', ')}. [Gauge page](https://waterdata.usgs.gov/monitoring-location/USGS-${id}/)`);
 }
 else problems.gauges.push('The USGS API did not answer every request, so gauges were not checked this week.');
+// NC Emergency Management FIMAN gauges (height only), flagged the same way.
+const fim = new Map();
+for (const w of D.waters) if (w.fiman) fim.set(w.fiman, (fim.get(w.fiman) || []).concat(w.id));
+if (fim.size) {
+  try {
+    const q = new URLSearchParams({ where: `SITE_ID IN (${[...fim.keys()].map(i => `'${i}'`).join(',')})`, outFields: 'SITE_ID,HYDRO_ALL_DATE', returnGeometry: 'false', f: 'json' });
+    const r = await fetch('https://spartagis.ncem.org/arcgis/rest/services/FIMAN/GAGES_ALL/MapServer/0/query?' + q, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
+    const t = Object.fromEntries(((await r.json()).features || []).map(f => [f.attributes.SITE_ID, f.attributes.HYDRO_ALL_DATE]));
+    for (const [id, used] of fim) {
+      if (!t[id]) problems.gauges.push(`FIMAN ${id}: no current reading. Used by ${used.join(', ')}.`);
+      else if (Date.now() - t[id] > 3 * DAY + 5 * 3600e3) problems.gauges.push(`FIMAN ${id}: last reading ${new Date(t[id]).toISOString().slice(0, 10)}. Used by ${used.join(', ')}.`);
+    }
+  } catch (e) { problems.gauges.push('The FIMAN map service did not answer, so FIMAN gauges were not checked this week.'); }
+}
 
 // --- Links --------------------------------------------------------------------------------
 // Every URL in waters.json and every external link in index.html, each fetched once.

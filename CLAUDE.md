@@ -24,7 +24,7 @@ Fly fishing conditions for waters within 100 miles of Winston-Salem, NC (NC and 
 | `site/index.html` | The whole page: map (Leaflet in `site/vendor/`), filters, cards. |
 | `site/gate.js` | Client-side password screen (stores a SHA-256 in localStorage). Deters casual visitors only. |
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | Installable web app. Network first, cached fallback for offline. Bump `VERSION` in `sw.js` when its shell file list changes. |
-| `scripts/update.mjs` | USGS flow/height/temp, NWS forecasts, NC and VA stocking, NPS alerts -> `conditions.json`. |
+| `scripts/update.mjs` | USGS flow/height/temp, FIMAN gauge height (spartagis.ncem.org), NWS forecasts, NC and VA stocking, NPS alerts -> `conditions.json`. |
 | `scripts/validate.mjs` | `npm run validate`: schema plus cross-reference checks. Runs before every deploy; a failure stops the deploy. |
 | `scripts/check.mjs` | Weekly check: dead gauges, broken links, stale stocking. Opens a `data-check` issue. |
 | `scripts/discover.mjs` | Lists USGS gauges by HUC-8 (manual workflow). |
@@ -34,7 +34,7 @@ Workflows: `deploy.yml` (push, every 30 min, manual), `check.yml` (Mondays, manu
 ## Adding or changing a water
 
 1. Edit `site/data/waters.json`. Field meanings are in `waters.schema.json`; provenance per section goes in `notes`.
-2. Water fields: `id`, `n` name, `a` area line, `k` `trout`|`warm`, `f` fly keys, `reg` regulation text, `v` 1 = show Verify, `lat`/`lon` pin, optional `usgs` gauge (+ `gname`; `gproxy` when the gauge is not at this water; `gnote` for gauge history or why there is none), `st` stocking page, `sp`, `link`, `xg` extra gauges.
+2. Water fields: `id`, `n` name, `a` area line, `k` `trout`|`warm`, `f` fly keys, `reg` regulation text, `v` 1 = show Verify, `lat`/`lon` pin, optional `usgs` gauge (+ `gname`; `fiman` NC Emergency Management FIMAN gauge SITE_ID + `fname` for gauge height where no USGS gauge reports; `gproxy` when the gauge is not at this water; `gnote` for gauge history or why there is none), `st` stocking page, `sp`, `link`, `xg` extra gauges.
 3. Per-water extras are maps keyed by water id: `ranges`, `floats`, `launches`, `access`, `nc_classes`/`va_classes`, `nc_stock_match`/`va_stock_match` (regex stored as `{pattern, flags}`).
 4. Check a new gauge actually reports now: `https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=USGS-<id>` (many old stations stopped years ago).
 5. `npm ci && npm run validate`.
