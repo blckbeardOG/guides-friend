@@ -33,7 +33,7 @@ export const FLIES = {
 };
 
 // usgs: gauge number for live flow and water temperature (null if none).
-// range: optional fishable flow in cfs, [low, high]. Fill in from guide knowledge.
+// range: optional fishable flow in cfs, [low, high]. Fill in from local knowledge.
 export const WATERS = [
   { id: 'watauga', n: 'Watauga River', a: 'Watauga Co., NC · Shulls Mill to Valle Crucis', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest from NC 1557 to Hwy 105, and NC 1114 to NC 194. Water between is largely private.', v: 0, lat: 36.21, lon: -81.78, usgs: '03479000', gname: 'near Sugar Grove', st: NCSTOCK },
   { id: 'elkriver', n: 'Elk River', a: 'Avery Co., NC · Banner Elk', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest section.', v: 1, lat: 36.16, lon: -81.88, st: NCSTOCK },
