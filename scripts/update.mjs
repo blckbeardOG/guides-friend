@@ -23,13 +23,14 @@ async function getJSON(url, headers = UA, tries = 3) {
 // Reads the latest value per gauge and parameter from the USGS OGC API.
 // Parameters: 00060 flow (cfs), 00065 gauge height (ft), 00010 water temperature (C).
 const PARAMS = ['00060', '00065', '00010'];
+const MAXAGE = 24 * 3600e3;
 function parseLatest(features) {
   const best = {};
   for (const f of features || []) {
     const p = f.properties || {};
     if (p.value == null || !p.monitoring_location_id) continue;
     const k = p.monitoring_location_id.replace(/^USGS-/, '') + '|' + p.parameter_code;
-    if (!best[k] || String(p.time) > String(best[k].time)) best[k] = { value: Number(p.value), unit: p.unit_of_measure, time: p.time };
+    if (!best[k] || String(p.time) > String(best[k].time)) best[k] = { value: Number(p.value), unit: p.unit_of_measure, time: p.time, site: k.split('|')[0] };
   }
   return best;
 }
@@ -98,9 +99,16 @@ for (const w of WATERS) {
   if (w.usgs2) o.flow2 = await reading(w.usgs2, '00060');
   if (w.xg) o.xg = await Promise.all(w.xg.map(async x => ({ id: x.id, label: x.label, flow: await reading(x.id, '00060') })));
   o.weather = await weather(w, cache);
-  // Keep the last good reading if a fetch failed this run.
+  // Keep the last good reading if a fetch failed this run, but only from the gauge the water uses now.
   const old = (prev.waters || {})[w.id] || {};
-  for (const k of ['flow', 'height', 'temp', 'flow2', 'weather']) if (!o[k] && old[k]) o[k] = { ...old[k], stale: true };
+  const site = { flow: w.usgs, height: w.usgs, temp: w.usgs, flow2: w.usgs2 };
+  for (const k of ['flow', 'height', 'temp', 'flow2', 'weather']) {
+    if (o[k] || !old[k]) continue;
+    if (k !== 'weather' && (!site[k] || (old[k].site && old[k].site !== site[k]))) continue;
+    o[k] = { ...old[k], stale: true };
+  }
+  // A reading more than 24 hours old is never current (USGS keeps serving the last value of a retired gauge).
+  for (const r of [o.flow, o.height, o.temp, o.flow2, ...(o.xg || []).map(x => x.flow)]) if (r && r.time && Date.now() - Date.parse(r.time) > MAXAGE) r.stale = true;
   out.waters[w.id] = o;
 }
 // NC trout stockings from the NCWRC Daily Trout Stockings page (public, reference use; robots.txt says ai-train=no,
@@ -203,6 +211,8 @@ if (NPS) {
 
 await writeFile(OUT, JSON.stringify(out, null, 1));
 const n = Object.values(out.waters).filter(x => x.flow && !x.flow.stale).length;
+const old = WATERS.filter(w => { const f = out.waters[w.id].flow; return f && f.time && Date.now() - Date.parse(f.time) > MAXAGE; }).map(w => `${w.id} (${w.usgs}, last ${out.waters[w.id].flow.time.slice(0, 10)})`);
+if (old.length) console.warn('Flow older than 24 h: ' + old.join(', '));
 const g = WATERS.filter(w => w.usgs).length;
 const miss = WATERS.filter(w => w.usgs && !(out.waters[w.id].flow && !out.waters[w.id].flow.stale)).map(w => `${w.id} (${w.usgs})`);
 if (miss.length) console.log('No live flow for: ' + miss.join(', '));

@@ -3,7 +3,7 @@
   "schema_version": 1,
   "about": "Static reference data for Fisherman's Friend - Piedmont Edition. Edit this file to add or change a water. Field meanings: waters.schema.json and CLAUDE.md. Live readings are in conditions.json.",
   "notes": {
-    "waters": "NC regulations from the current NC regulations digest (eregulations.com/northcarolina). Pins for mitchell, ararat, roaring, elkcreek, reddies, littleriver, bigelkin, littlefisher, meatcamp, mfnew and covecreek sit at the middle of the stocked section on the NCWRC Public Mountain Trout Waters streams layer (checked Dec 2026); that layer reflects the 2015-16 digest, so regulation text still comes from the current digest. Virginia trout waters and pins from the Virginia DWR stocked trout waters layer (services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters), pins at the middle of the stocked reach. Gauges are USGS stations on the same stream within about 6 km of the reach. v = 1 shows a Verify label.",
+    "waters": "NC regulations from the current NC regulations digest (eregulations.com/northcarolina). Pins for mitchell, ararat, roaring, elkcreek, reddies, littleriver, bigelkin, littlefisher, meatcamp, mfnew and covecreek sit at the middle of the stocked section on the NCWRC Public Mountain Trout Waters streams layer (checked Dec 2026); that layer reflects the 2015-16 digest, so regulation text still comes from the current digest. Virginia trout waters and pins from the Virginia DWR stocked trout waters layer (services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters), pins at the middle of the stocked reach. Gauges are USGS stations on the same stream within about 6 km of the reach. v = 1 shows a Verify label. Where the stream's own gauge stopped reporting, gnote says so; a gauge elsewhere on the same river is labeled with gproxy. Checked against the USGS latest-continuous API Dec 12, 2026.",
     "launches": "Virginia launch types and positions from the Virginia DWR boating access layer (services.dwr.virginia.gov/arcgis/rest/services/Public/BoatingAccessSites), checked Dec 2026. Smith River entries are the official Smith River Blueway access points, upstream to downstream; the Blueway publishes no launch types, so t is \"?\". Entries with lat null get a map search from q.",
     "floats": "Only waters with a published flow range. big is an estimate of 1.5 x min where est is true (shown as \"est.\" on the card). Each entry cites its source in src.",
     "access": "Walk-in public access points for wading. Each block cites its source in src.",
@@ -254,9 +254,7 @@
       "lat": 36.3856,
       "lon": -81.0661,
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
-      "usgs": "02112120",
-      "gname": "Roaring River near Roaring River (downstream)",
-      "gproxy": "Roaring River near Roaring River"
+      "gnote": "No current USGS gauge. Roaring River near Roaring River (USGS 02112120) stopped reporting in Oct 2014. No active USGS gauge was found on this stream."
     },
     {
       "id": "mitchell",
@@ -275,10 +273,9 @@
         "t": "Blue Ridge TU Mitchell River page",
         "u": "https://www.blueridgetu.org/mitchell-river.html"
       },
-      "usgs": "02112360",
-      "gname": "Mitchell River near State Road",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
-      "sp": "Delayed Harvest and wild trout water."
+      "sp": "Delayed Harvest and wild trout water.",
+      "gnote": "No current USGS gauge. Mitchell River near State Road (USGS 02112360) stopped reporting in Oct 2014. No active USGS gauge was found on this river."
     },
     {
       "id": "ararat",
@@ -390,9 +387,7 @@
       "lat": 36.4,
       "lon": -81.02,
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
-      "usgs": "02112120",
-      "gname": "Roaring River near Roaring River (downstream)",
-      "gproxy": "Roaring River near Roaring River"
+      "gnote": "No current USGS gauge. Roaring River near Roaring River (USGS 02112120) stopped reporting in Oct 2014. No active USGS gauge was found on this stream."
     },
     {
       "id": "updan",
@@ -458,8 +453,6 @@
       "lon": -80,
       "usgs": "02072000",
       "gname": "near Philpott",
-      "usgs2": "0207190001",
-      "gname2": "Dam outfall",
       "phone": "Philpott generation schedule: 276-629-2432. Levels change daily; call before you go.",
       "st": "https://dwr.virginia.gov/fishing/trout-stocking-schedule"
     },
@@ -549,9 +542,11 @@
       "v": 0,
       "lat": 36.2821,
       "lon": -80.5626,
-      "usgs": "02113500",
-      "gname": "Yadkin River at Siloam",
-      "sp": "Mainstem Yadkin float water."
+      "usgs": "02112250",
+      "gname": "Yadkin River at Elkin",
+      "sp": "Mainstem Yadkin float water.",
+      "gproxy": "nearby gauge upstream at Elkin",
+      "gnote": "The Siloam gauge (USGS 02113500) stopped reporting in 1987. Readings come from Yadkin River at Elkin, upstream: 866 sq mi of drainage against 1,226 sq mi at Siloam (USGS), so Siloam runs higher."
     },
     {
       "id": "fisher",
@@ -565,10 +560,9 @@
       "v": 0,
       "lat": 36.3411,
       "lon": -80.6858,
-      "usgs": "02113000",
-      "gname": "Fisher River near Copeland",
-      "sp": "Smallmouth bass. This gauge reflects the upper Surry County trout waters upstream.",
-      "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
+      "sp": "Smallmouth bass.",
+      "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
+      "gnote": "No current USGS gauge. Fisher River near Copeland (USGS 02113000) stopped reporting in Oct 2010. No active USGS gauge was found on this river."
     },
     {
       "id": "yadkinenon",
@@ -694,8 +688,7 @@
       "v": 1,
       "lat": 36.889,
       "lon": -80.7276,
-      "usgs": "03167500",
-      "gname": "Big Reed Island Creek near Allisonia"
+      "gnote": "No current USGS gauge. Big Reed Island Creek near Allisonia (USGS 03167500) stopped reporting in Oct 1995. No active USGS gauge was found on this creek."
     },
     {
       "id": "bigelkin",
@@ -1393,9 +1386,11 @@
       "v": 0,
       "lat": 35.7571,
       "lon": -81.7914,
-      "usgs": "0213903612",
-      "gname": "Catawba River at Calvin",
-      "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
+      "usgs": "02138520",
+      "gname": "at SR 1223 below Lake James near Bridgewater",
+      "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
+      "gproxy": "nearby gauge upstream below Lake James",
+      "gnote": "The Calvin gauge (USGS 0213903612) stopped reporting in Oct 2009. Readings come from the Catawba below Lake James near Bridgewater, upstream of Muddy Creek: 386 sq mi of drainage against 508 sq mi at Calvin (USGS), so Calvin runs higher after Muddy Creek joins."
     },
     {
       "id": "henryfork",
