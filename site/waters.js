@@ -106,6 +106,7 @@ export const LAUNCH_EXTRA = {
   smith: [
     { t: 'Smith River Blueway access points', u: 'https://www.smithriverblueway.com/access-points' },
     { t: 'Blueway map and brochure', u: 'https://www.smithriverblueway.com/map' },
+    { t: 'Smith River Trout Unlimited events and newsletters', u: 'https://smithriver.tu.org/smith-river-tu-calendar-of-events/' },
   ],
 };
 export const LAUNCH_EASE = {
