@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
   pages: write
   id-token: write
 
@@ -27,13 +28,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - id: pages
+        uses: actions/configure-pages@v5
       - name: Fetch live river and weather data
         env:
           USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+          PREV_URL: ${{ steps.pages.outputs.base_url }}/data/conditions.json
         run: node scripts/update.mjs
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+      # GitHub turns off scheduled workflows after 60 days without commits.
+      # Re-enabling the workflow from inside it resets that timer.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT repos/${{ github.repository }}/actions/workflows/deploy.yml/enable

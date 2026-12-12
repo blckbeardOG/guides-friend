@@ -73,6 +73,9 @@ async function weather(w, cache) {
 
 let prev = {};
 try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
+// Each Actions run starts from a fresh checkout, so read the last published data
+// from the live site to keep stale fallbacks and cached forecast URLs between runs.
+if (!prev.updated && process.env.PREV_URL) prev = (await getJSON(process.env.PREV_URL, UA, 1)) || {};
 const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url]).filter(e => e[1]));
 
 const out = { updated: new Date().toISOString(), waters: {} };
