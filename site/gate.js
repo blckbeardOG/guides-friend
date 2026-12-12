@@ -51,7 +51,7 @@ const PASSWORD_SHA256 = '8e487d96c0b2219bc416fe548e6f79a9cb1c990ddd6243f6c969e9b
     const f = document.createElement('form');
     f.id = 'gate';
     f.style.cssText = 'max-width:320px;margin:18vh auto;padding:24px;font:16px system-ui,sans-serif;display:grid;gap:12px';
-    f.innerHTML = '<h1 style="margin:0;font-size:28px">Fishermans Friend</h1>' +
+    f.innerHTML = '<h1 style="margin:0;font-size:28px">Fisherman&#39;s Friend - Piedmont Edition</h1>' +
       '<label for="gate-pw">Password</label>' +
       '<input id="gate-pw" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required style="font-size:16px;padding:10px;border-radius:6px;border:1px solid #888">' +
       '<button type="submit">Enter</button><p id="gate-err" role="alert" style="margin:0;color:#d9482b"></p>';

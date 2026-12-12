@@ -1,4 +1,4 @@
-# Fishermans Friend
+# Fisherman's Friend - Piedmont Edition
 
 Live fly fishing conditions for northwest North Carolina to southern Virginia: USGS river flow, gauge height and water temperature, NWS forecasts, seasonal flies and regulations.
 
