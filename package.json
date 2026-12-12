@@ -2,5 +2,12 @@
   "name": "guides-friend",
   "private": true,
   "type": "module",
-  "scripts": { "update": "node scripts/update.mjs" }
+  "scripts": {
+    "update": "node scripts/update.mjs",
+    "validate": "node scripts/validate.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
 }

@@ -1,0 +1,43 @@
+name: Weekly data check
+
+# Every Monday morning: dead USGS gauges, broken links and stale stocking data.
+# Opens (or updates) one issue labeled "data-check" when something needs fixing,
+# and closes it when a later run comes back clean.
+on:
+  schedule:
+    - cron: '0 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate water data
+        run: npm ci --no-audit --no-fund && npm run validate
+      - id: run
+        name: Check gauges, links and stocking
+        env:
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+        run: node scripts/check.mjs
+      - name: Open, update or close the data-check issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROBLEMS: ${{ steps.run.outputs.problems }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh label create data-check --color d93f0b --description "Weekly data check found problems" 2>/dev/null || true
+          num=$(gh issue list -R "$REPO" --label data-check --state open --json number --jq '.[0].number')
+          if [ "${PROBLEMS:-0}" != "0" ]; then
+            if [ -n "$num" ]; then gh issue edit "$num" -R "$REPO" --body-file check-report.md
+            else gh issue create -R "$REPO" --title "Weekly data check: problems found" --label data-check --body-file check-report.md; fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" -R "$REPO" --comment "This week's check came back clean."
+          fi

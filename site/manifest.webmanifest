@@ -1,0 +1,16 @@
+{
+  "name": "Fisherman's Friend - Piedmont Edition",
+  "short_name": "Fisherman's Friend",
+  "description": "Live river flows, water temperature, weather, regulations, stocking and seasonal flies within 100 miles of Winston-Salem, NC.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101716",
+  "theme_color": "#1b2523",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

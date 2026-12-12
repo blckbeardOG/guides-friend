@@ -1,0 +1,55 @@
+# Fisherman's Friend - Piedmont Edition
+
+Fly fishing conditions for waters within 100 miles of Winston-Salem, NC (NC and VA): trout and warmwater, live flows, weather, regulations, access, launches, seasonal flies. Live at https://fishing.wbmitchell.com (GitHub Pages from `site/`). Pushing to `main` deploys.
+
+## Rules
+
+- **Accuracy first.** Every regulation, gauge, range or pin needs a cited source, or a visible "verify" (`v: 1`) or "local estimate" label. Never invent numbers.
+- Regulations: NC digest (eregulations.com/northcarolina) and Virginia DWR. Fishable ranges in `ranges` are Bill's local estimates and are labeled as such on the site.
+- No references to "guides" on the site.
+- Credit every data source in the footer of `site/index.html`. Fetch politely (batched, identified User-Agent, cached). Never use scraped data for AI training (NCWRC robots.txt says ai-train=no).
+- Keep water ids stable: URLs (`#w-<id>`), `conditions.json` and any app key on them.
+- Small PRs, one feature each.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `site/data/waters.json` | **All static water data.** The one file to edit to add or change a water. |
+| `site/data/waters.schema.json` | JSON Schema for `waters.json`, with a description of every field. |
+| `site/waters.js` | Loads `waters.json` (browser and Node) and exports the names `index.html` and the scripts use. No data here. |
+| `site/data/conditions.json` | Live data, written every 30 min by `scripts/update.mjs`. Not committed with real data; the deploy job builds it. |
+| `site/data/derived.json`, `streams.geojson`, `forest.geojson` | Map layers built by hand with `scripts/build_map_data.py` (NCWRC, Virginia DWR, USFS). |
+| `site/data/parkway.geojson` | Blue Ridge Parkway boundary, fetched by the updater when `NPS_API_KEY` is set. |
+| `site/index.html` | The whole page: map (Leaflet in `site/vendor/`), filters, cards. |
+| `site/gate.js` | Client-side password screen (stores a SHA-256 in localStorage). Deters casual visitors only. |
+| `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | Installable web app. Network first, cached fallback for offline. Bump `VERSION` in `sw.js` when its shell file list changes. |
+| `scripts/update.mjs` | USGS flow/height/temp, NWS forecasts, NC and VA stocking, NPS alerts -> `conditions.json`. |
+| `scripts/validate.mjs` | `npm run validate`: schema plus cross-reference checks. Runs before every deploy; a failure stops the deploy. |
+| `scripts/check.mjs` | Weekly check: dead gauges, broken links, stale stocking. Opens a `data-check` issue. |
+| `scripts/discover.mjs` | Lists USGS gauges by HUC-8 (manual workflow). |
+
+Workflows: `deploy.yml` (push, every 30 min, manual), `check.yml` (Mondays, manual), `discover.yml` (manual).
+
+## Adding or changing a water
+
+1. Edit `site/data/waters.json`. Field meanings are in `waters.schema.json`; provenance per section goes in `notes`.
+2. Water fields: `id`, `n` name, `a` area line, `k` `trout`|`warm`, `f` fly keys, `reg` regulation text, `v` 1 = show Verify, `lat`/`lon` pin, optional `usgs` gauge (+ `gname`), `st` stocking page, `sp`, `link`, `xg` extra gauges.
+3. Per-water extras are maps keyed by water id: `ranges`, `floats`, `launches`, `access`, `nc_classes`/`va_classes`, `nc_stock_match`/`va_stock_match` (regex stored as `{pattern, flags}`).
+4. Check a new gauge actually reports now: `https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=USGS-<id>` (many old stations stopped years ago).
+5. `npm ci && npm run validate`.
+
+## Data contract (for the web page and a future mobile app)
+
+The app reads the same two public files the page reads:
+
+- `https://fishing.wbmitchell.com/data/waters.json`: static reference data, versioned by `schema_version`. Bump it (and the schema) when a field is renamed or removed; adding optional fields is fine without a bump.
+- `https://fishing.wbmitchell.com/data/conditions.json`: `{ updated, waters: { <id>: { flow, height, temp, flow2, xg, weather } }, stocking: { fetched, since, source, hits: { <id>: [{ date, county, stream, cls }] }, va: { fetched, since, source } }, parkway: { alerts } }`. Each reading is `{ value, unit, time, stale? }`; `stale: true` means this run failed and the last good value was kept.
+
+## Secrets
+
+`USGS_API_KEY` (optional, higher USGS limits), `NPS_API_KEY` (Parkway alerts and boundary).
+
+## Local preview
+
+`cd site && python3 -m http.server` then open http://localhost:8000. `node scripts/update.mjs` fills `conditions.json` locally (do not commit the result).
