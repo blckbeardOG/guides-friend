@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fisherman's Friend - Piedmont Edition</title>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<script>try{const t=localStorage.getItem('ff-theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="robots" content="noindex">
 <script src="gate.js?v=5"></script>
 <meta name="description" content="Live river flows, water temperature, weather, regulations, stocking and seasonal flies for fly fishing within 100 miles of Winston-Salem, NC, including the Blue Ridge Parkway and southwest Virginia.">
@@ -12,7 +13,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#101716);--card:light-dark(#fff,#18211f);--ink:light-dark(#1b2523,#e6ece9);--mute:light-dark(#56635f,#9aa8a3);--line:light-dark(#d6ddd9,#2a3532);--water:light-dark(#1f6f8b,#5fb3cf);--land:light-dark(#dfe6dc,#1a2422);--acc:#d9482b;--band:light-dark(#1b2523,#0a0f0e);--warm:light-dark(#b86e12,#e3a04a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+.theme{display:inline-flex;gap:4px;margin:12px 0 0 10px;vertical-align:middle}
+.theme button{min-height:32px;font-size:13px;padding:0 10px;border-radius:16px;background:transparent;color:#cfd8d4;border-color:#4a5753}
+.theme button[aria-pressed=true]{background:#eef3f1;color:#1b2523;border-color:#eef3f1}
+:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0}
@@ -111,6 +116,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <p>Live flows, water temperature, weather, regulations, stocking and this season's flies for every water within 100 miles of Winston-Salem, from the Blue Ridge in North Carolina to southwest Virginia and Roanoke.</p>
 <span class="season" id="season">Season</span>
 <span class="upd" id="upd">Loading live conditions…</span>
+<div class="theme" role="group" aria-label="Color theme"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
 </div></header>
 <main>
 <section class="mapbox" aria-label="Map of waters">
@@ -283,6 +289,10 @@ om.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key=
 const rs=document.getElementById('reg');
 rs.innerHTML='<option value="">All types</option>'+REGT.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 rs.addEventListener('change',()=>{reg=rs.value;render()});
+// Theme: Auto follows the device setting; Light or Dark is saved in this browser.
+function setTheme(t){const r=document.documentElement;if(t=='auto')delete r.dataset.theme;else r.dataset.theme=t;try{localStorage.setItem('ff-theme',t)}catch(e){}document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t))}
+document.querySelector('.theme').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTheme(b.dataset.t)});
+setTheme(document.documentElement.dataset.theme||'auto');
 const tb=document.getElementById('tagbar');
 tb.innerHTML=TAGS.map(([k,n])=>`<button data-tag="${k}" aria-pressed="false">${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
