@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fishing.wbmitchell.com/data/waters.schema.json",
+  "title": "Fisherman's Friend water data",
+  "description": "Static reference data: waters, regulations, launches, access, ranges, flies and stocking matchers. Keys of the per-water maps (launches, floats, access, ranges, nc_classes, va_classes, *_stock_match) are water ids from waters[].id. Bump schema_version when a field is renamed or removed.",
+  "type": "object",
+  "required": ["schema_version", "seasons", "flies", "waters"],
+  "$defs": {
+    "link": { "type": "object", "required": ["t", "u"], "properties": { "t": { "type": "string", "description": "Link text" }, "u": { "type": "string", "format": "uri", "description": "URL" } }, "additionalProperties": false },
+    "point": {
+      "type": "object",
+      "required": ["n", "lat"],
+      "properties": {
+        "n": { "type": "string", "description": "Name" },
+        "t": { "enum": ["ramp", "ramp?", "gravel", "shore", "?"], "description": "Launch type (launches only); sets the ease rating from launch_ease" },
+        "lat": { "type": ["number", "null"], "description": "Latitude, WGS84. null = no published position; use q" },
+        "lon": { "type": ["number", "null"] },
+        "q": { "type": "string", "description": "Map search text used when lat is null" },
+        "note": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "stockMatch": {
+      "type": "object",
+      "required": ["county", "stream"],
+      "properties": {
+        "county": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+        "stream": { "type": "object", "required": ["pattern", "flags"], "properties": { "pattern": { "type": "string", "description": "JavaScript regular expression source" }, "flags": { "type": "string" } }, "additionalProperties": false }
+      },
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema_version": { "const": 1 },
+    "about": { "type": "string" },
+    "notes": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Provenance for each section: where the data came from and when it was checked" },
+    "seasons": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4, "description": "Winter (Dec-Feb), Spring (Mar-May), Summer (Jun-Aug), Fall (Sep-Nov)" },
+    "flies": {
+      "type": "object",
+      "description": "Fly patterns by fishery type; waters[].f lists keys from here",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["name", "s"],
+        "properties": { "name": { "type": "string" }, "s": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4, "description": "One entry per season, same order as seasons" }, "tip": { "type": "string" } },
+        "additionalProperties": false
+      }
+    },
+    "waters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "n", "a", "k", "f", "reg", "v", "lat", "lon"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+$", "description": "Stable id. Never change it: URLs (#w-id), conditions.json and the app key on it" },
+          "n": { "type": "string", "description": "Display name" },
+          "a": { "type": "string", "description": "Area line: county, state and section" },
+          "k": { "enum": ["trout", "warm"], "description": "Fishery kind" },
+          "f": { "type": "array", "items": { "type": "string" }, "description": "Keys into flies" },
+          "reg": { "type": "string", "description": "Regulation text, from the NC digest or Virginia DWR" },
+          "v": { "enum": [0, 1], "description": "1 = show a Verify label (regulation or pin not yet confirmed)" },
+          "lat": { "type": "number", "description": "Pin latitude, WGS84" },
+          "lon": { "type": "number", "description": "Pin longitude, WGS84" },
+          "usgs": { "type": "string", "pattern": "^[0-9]{8,15}$", "description": "USGS gauge number for live readings" },
+          "gname": { "type": "string", "description": "Gauge name suffix, e.g. 'near Sugar Grove'" },
+          "usgs2": { "type": "string", "pattern": "^[0-9]{8,15}$", "description": "Second gauge" },
+          "gname2": { "type": "string" },
+          "gproxy": { "type": "string", "description": "Set when the gauge is on a neighboring stream; names that gauge" },
+          "xg": { "type": "array", "items": { "type": "object", "required": ["id", "label"], "properties": { "id": { "type": "string" }, "label": { "type": "string" } }, "additionalProperties": false }, "description": "Extra gauges shown on the card" },
+          "st": { "type": "string", "format": "uri", "description": "Stocking schedule page" },
+          "sp": { "type": "string", "description": "Short species or character note" },
+          "link": { "$ref": "#/$defs/link" },
+          "phone": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "launches": { "type": "object", "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/point" } }, "description": "Boat launches by water id" },
+    "launch_source": { "$ref": "#/$defs/link" },
+    "launch_extra": { "type": "object", "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/link" } }, "description": "Extra links under a water's launch list" },
+    "launch_ease": { "type": "object", "additionalProperties": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }], "minItems": 2, "maxItems": 2 }, "description": "Launch type -> [rating, explanation]" },
+    "floats": {
+      "type": "object",
+      "description": "Raft floatability by water id, compared with live flow in cfs",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["min", "from", "src"],
+        "properties": { "min": { "type": "number", "description": "Lowest flow where boats float without much scraping" }, "max": { "type": "number", "description": "Top of the runnable range" }, "big": { "type": "number", "description": "Lowest flow for 13 to 16 ft rafts" }, "est": { "type": "boolean", "description": "big is an estimate (1.5 x min)" }, "from": { "type": "string" }, "src": { "type": "string", "format": "uri" } },
+        "additionalProperties": false
+      }
+    },
+    "access": {
+      "type": "object",
+      "description": "Walk-in wading access by water id",
+      "additionalProperties": { "type": "object", "required": ["src", "pts"], "properties": { "src": { "$ref": "#/$defs/link" }, "pts": { "type": "array", "items": { "$ref": "#/$defs/point" } } }, "additionalProperties": false }
+    },
+    "ranges": {
+      "type": "object",
+      "description": "Fishable ranges by water id (local estimates, labeled as such)",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["ideal", "high"],
+        "properties": { "unit": { "enum": ["cfs", "ft"], "description": "Default cfs; ft for gauge height" }, "ideal": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "high": { "type": "number", "description": "Above this the water is high or blown out" }, "wade": { "type": "number", "description": "Comfortable wading up to this reading" }, "note": { "type": "string" } },
+        "additionalProperties": false
+      }
+    },
+    "nc_signs": { "type": "object", "additionalProperties": { "type": "object", "required": ["name", "fill", "edge"], "properties": { "name": { "type": "string" }, "fill": { "type": "string" }, "edge": { "type": "string" } }, "additionalProperties": false }, "description": "NC trout classification -> sign name and colors" },
+    "nc_classes": { "type": "object", "additionalProperties": { "type": "array", "items": { "enum": ["HS", "DH", "WT", "CR", "SR"] } } },
+    "nc_stock_match": { "type": "object", "additionalProperties": { "$ref": "#/$defs/stockMatch" } },
+    "va_classes": { "type": "object", "additionalProperties": { "type": "array", "items": { "enum": ["A", "B", "C", "DH", "SR", "CR", "FF"] } } },
+    "va_stock_match": { "type": "object", "additionalProperties": { "$ref": "#/$defs/stockMatch" } }
+  },
+  "additionalProperties": false
+}

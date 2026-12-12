@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check water data against its schema
+        run: npm ci --no-audit --no-fund && npm run validate
       - id: pages
         uses: actions/configure-pages@v5
       - name: Fetch live river and weather data
