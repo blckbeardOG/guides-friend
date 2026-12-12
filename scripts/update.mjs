@@ -1,7 +1,7 @@
 // Fetches live river and weather data and writes site/data/conditions.json.
 // Runs on a schedule in GitHub Actions. Optional env: USGS_API_KEY.
 import { writeFile, readFile } from 'node:fs/promises';
-import { WATERS } from '../site/waters.js';
+import { WATERS, STOCKMATCH } from '../site/waters.js';
 
 const OUT = new URL('../site/data/conditions.json', import.meta.url);
 const UA = { 'User-Agent': 'GuidesFriend fishing conditions site', Accept: 'application/geo+json, application/json' };
@@ -103,6 +103,49 @@ for (const w of WATERS) {
   for (const k of ['flow', 'height', 'temp', 'flow2', 'weather']) if (!o[k] && old[k]) o[k] = { ...old[k], stale: true };
   out.waters[w.id] = o;
 }
+// NC trout stockings from the NCWRC Daily Trout Stockings page (public, reference use; robots.txt says ai-train=no,
+// so this data is only displayed, never used for training). Fetched at most every 6 hours; history carried forward.
+const NCSTOCK_URL = 'https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx';
+const clean = h => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+function parseStockings(html) {
+  const recs = [];
+  let date = null;
+  const DATE = /(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*-\s*[A-Za-z]+\s+\d{1,2},\s*\d{4}/;
+  // Walk rows in page order; a date heading can sit inside a row or just before the table.
+  for (const tok of html.match(new RegExp('<tr[\\s\\S]*?<\\/tr>|' + DATE.source, 'gi')) || []) {
+    const tr = tok;
+    const cells = (tr.match(/<t[dh][^>]*>[\s\S]*?<\/t[dh]>/gi) || []).map(clean);
+    const txt = cells.length ? cells.join(' ') : clean(tr);
+    const m = txt.match(/(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*-\s*([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})/);
+    if (m && MONTHS.includes(m[1].toLowerCase())) {
+      date = `${m[3]}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+      continue;
+    }
+    if (date && cells.length >= 3 && cells[0] && !/^county/i.test(cells[0])) recs.push({ date, county: cells[0], stream: cells[1], cls: cells[2] });
+  }
+  return recs;
+}
+const oldStock = prev.stocking || {};
+out.stocking = { fetched: oldStock.fetched || null, source: NCSTOCK_URL, hits: oldStock.hits || {} };
+if (!oldStock.fetched || Date.now() - Date.parse(oldStock.fetched) > 6 * 3600e3) {
+  try {
+    const r = await fetch(NCSTOCK_URL, { headers: { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' }, signal: AbortSignal.timeout(30000) });
+    if (r.ok) {
+      const recs = parseStockings(await r.text());
+      out.stocking.fetched = new Date().toISOString();
+      console.log(`NC stocking page: ${recs.length} rows.`);
+      for (const [id, m] of Object.entries(STOCKMATCH)) {
+        const hits = recs.filter(x => x.county.toLowerCase() === m.county.toLowerCase() && m.stream.test(x.stream));
+        const all = [...(out.stocking.hits[id] || []), ...hits];
+        const seen = new Set();
+        out.stocking.hits[id] = all.filter(x => { const k = x.date + x.stream; if (seen.has(k)) return false; seen.add(k); return true; })
+          .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+      }
+    } else console.warn('NC stocking page', r.status);
+  } catch (e) { console.warn('NC stocking page', e.message); }
+}
+
 await writeFile(OUT, JSON.stringify(out, null, 1));
 const n = Object.values(out.waters).filter(x => x.flow && !x.flow.stale).length;
 const g = WATERS.filter(w => w.usgs).length;

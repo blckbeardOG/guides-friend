@@ -198,3 +198,26 @@ export const RANGES = {
   yadkinenon: { ideal: [900, 2200], high: 3500, note: 'Smallmouth and spotted bass. A float river near Winston-Salem and Clemmons that turns muddy fast above 3,000 cfs.' },
   yadkincollege: { ideal: [1100, 2800], high: 4500, note: 'Smallmouth, white bass and stripers. Bigger mainstem float water with strong winter and spring current.' },
 };
+
+// NC trout water classifications, shown as sign triangles on the tiles.
+// Sign colors from the NC regulations digest (eregulations.com/northcarolina, general mountain trout regulations).
+export const NCSIGNS = {
+  HS: { name: 'Hatchery Supported', fill: '#1f7a3a', edge: '#ffffff' },     // green-and-white
+  DH: { name: 'Delayed Harvest', fill: '#111111', edge: '#ffffff' },        // black-and-white
+  WT: { name: 'Wild Trout', fill: '#1d4f9c', edge: '#f2c200' },             // blue-and-yellow
+  CR: { name: 'Catch and Release, Artificial Flies and Lures Only', fill: '#c4262e', edge: '#f2c200' }, // red-and-yellow
+  SR: { name: 'Special Regulation', fill: '#ffffff', edge: '#c4262e' },     // white-and-red
+};
+// Classifications on each NC water, taken from the regulation text above (same NC digest).
+export const CLASSES = {
+  watauga: ['DH'], elkriver: ['CR', 'HS'], wilson: ['DH', 'HS'], helton: ['DH', 'CR'], sfnew: ['DH'],
+  elkcreek: ['DH', 'HS'], reddies: ['DH', 'HS'], roaring: ['DH', 'HS', 'WT'], mitchell: ['DH'], ararat: ['DH', 'HS'],
+  littleriver: ['HS'], stonemtn: ['DH', 'WT'], linville: ['HS'], yadkinpat: ['HS'], fisher: ['HS'],
+  bigelkin: ['HS'], littlefisher: ['HS'], covecreek: ['HS'], meatcamp: ['HS'], mfnew: ['HS'],
+};
+// Waters matched against the NCWRC Daily Trout Stockings table (County and Stream columns). Pilot set.
+export const STOCKMATCH = {
+  mitchell: { county: 'Surry', stream: /MITCHELL/i },
+  ararat: { county: 'Surry', stream: /ARARAT/i },
+  watauga: { county: 'Watauga', stream: /WATAUGA/i },
+};
