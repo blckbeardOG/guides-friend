@@ -54,3 +54,70 @@ export const WATERS = [
   { id: 'mayo', n: 'Mayo River', a: 'Rockingham Co., NC and Henry/Patrick Co., VA', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth and redbreast.', v: 0, lat: 36.53, lon: -79.99, usgs: '02070500', gname: 'near Price' },
   { id: 'smith', n: 'Smith River tailwater', a: 'Philpott Dam to Martinsville, VA', k: 'trout', f: ['tail'], reg: '31-mile special regulation section from Philpott Dam to Rt. 636: brown trout 10 to 24 in. must be released, one over 24 in. may be kept; 7 in. minimum, 6 trout a day.', v: 0, lat: 36.75, lon: -80.00, usgs: '02072000', gname: 'near Philpott', usgs2: '0207190001', gname2: 'Dam outfall', phone: 'Philpott generation schedule: 276-629-2432. Levels change daily; call before you go.', st: VASTOCK },
 ];
+
+// ---------------------------------------------------------------------------
+// Boat launches, by water id. t = launch type, which sets the ease rating:
+//   ramp   concrete ramp: easy, trailers and large rafts
+//   gravel gravel launch: moderate, rafts by hand or trailer at low water
+//   shore  shoreline access, no ramp: hand carry, small rafts only
+//   ramp?  DWR lists a ramp but not its surface
+//   ?      type not published
+// Virginia sites come from the Virginia DWR boating access list.
+// Sites with no coordinates (lat null) get a map search from q instead.
+export const LAUNCH_SRC = { t: 'Virginia DWR boating access sites', u: 'https://dwr.virginia.gov/boating/access/all-boating-access/' };
+export const LAUNCHES = {
+  newwilson: [
+    { n: 'Mouth of Wilson public boat landing', t: 'gravel', lat: 36.5865, lon: -81.3141, note: 'SR 93 bridge. Wilson Creek enters about a mile upstream.' },
+    { n: 'Bridle Creek', t: 'ramp', lat: 36.5958, lon: -81.2422 },
+    { n: 'Independence', t: 'gravel', lat: 36.5722, lon: -81.1524 },
+  ],
+  new: [
+    { n: 'Baywood', t: 'shore', lat: 36.6137, lon: -81.0458 },
+    { n: 'Riverside', t: 'gravel', lat: 36.6726, lon: -81.0222 },
+    { n: 'Oldtown', t: 'gravel', lat: 36.6813, lon: -80.9735 },
+  ],
+  newfoster: [
+    { n: 'Ivanhoe', t: 'shore', lat: 36.8223, lon: -80.9494 },
+    { n: 'Byllesby Pool', t: 'ramp', lat: 36.7736, lon: -80.9366 },
+    { n: 'Austinville', t: 'ramp?', lat: 36.8539, lon: -80.9185 },
+    { n: 'Foster Falls, New River Trail State Park', t: '?', lat: 36.8845, lon: -80.8561, note: 'State park parking area.' },
+  ],
+  sfnew: [
+    { n: 'New River State Park, Wagoner Access', t: '?', lat: null, q: 'New River State Park Wagoner Access, Ashe County NC', note: 'Check the park page for the launch type.' },
+  ],
+  // Smith River: the Smith River Blueway lists these ten public accesses from Philpott Dam down to Mitchell Bridge.
+  // It does not publish coordinates or launch types, so each links to a map search.
+  smith: [
+    { n: 'Philpott Dam Access', t: '?', lat: null, q: 'Philpott Dam Smith River Access, Henry County VA', note: '6.4 mi to the next access.' },
+    { n: 'Bassett River Access', t: '?', lat: null, q: 'Bassett River Access, Bassett VA', note: '4 mi to the next access.' },
+    { n: 'The Great Road River Access', t: '?', lat: null, q: 'Great Road River Access, Smith River, Henry County VA', note: '4 mi to the next access.' },
+    { n: 'Fieldale River Access', t: '?', lat: null, q: 'Fieldale River Access, Fieldale VA', note: '5.2 mi to the next access.' },
+    { n: 'Doe Run River Access', t: '?', lat: null, q: 'Doe Run River Access, Smith River, Martinsville VA', note: 'Portage required around Martinsville Dam.' },
+    { n: 'South Martinsville River Access', t: '?', lat: null, q: 'South Martinsville River Access, Martinsville VA', note: '4.5 mi to the next access.' },
+    { n: 'Frith Drive Access', t: '?', lat: null, q: 'Frith Drive Smith River Access, Martinsville VA', note: '3 mi to the next access.' },
+    { n: 'Monogram Foods Smith River Sports Complex Access', t: '?', lat: null, q: 'Smith River Sports Complex, Martinsville VA', note: '2.2 mi to the next access.' },
+    { n: 'Marrowbone Creek River Access', t: '?', lat: null, q: 'Marrowbone Creek River Access, Smith River, Henry County VA', note: '3.4 mi to the next access.' },
+    { n: 'Mitchell Bridge River Access', t: '?', lat: null, q: 'Mitchell Bridge River Access, Smith River, Henry County VA', note: '12.8 mi to Spray Dam in Eden, NC.' },
+  ],
+};
+export const LAUNCH_EASE = {
+  ramp: ['Easy', 'Concrete ramp. Trailers and large rafts.'],
+  'ramp?': ['Likely easy', 'DWR lists one ramp but not its surface.'],
+  gravel: ['Moderate', 'Gravel launch. Rafts by hand, trailers only at low water.'],
+  shore: ['Hand carry', 'Shoreline access with no ramp. Small rafts only.'],
+  '?': ['Unknown', 'Launch type not published.'],
+};
+
+// ---------------------------------------------------------------------------
+// Raft floatability, by water id. Compares live flow (cfs) at the water's gauge with:
+//   min  lowest flow where boats float without much scraping (from the source below)
+//   max  top of the runnable range, where one is published
+//   big  lowest flow for larger rafts (13 to 16 ft). Where the source gives none,
+//        this is an estimate of 1.5 times min, shown as "est." on the card.
+// Only waters with a published flow range are listed. Others show no rating.
+// Edit these numbers whenever a guide knows better.
+export const FLOATS = {
+  new: { min: 1200, max: 10000, big: 1800, est: true, from: 'Stuart Dam to Fries, 44 mi, runnable 1,200 to 10,000 cfs at the Galax gauge', src: 'https://www.howsyourriver.com/runs/01-stuart-dam-route-58-to-fries-route-94-new-va' },
+  newwilson: { min: 1200, max: 10000, big: 1800, est: true, from: 'Stuart Dam (at Mouth of Wilson) to Fries, runnable 1,200 to 10,000 cfs at the Galax gauge, which is about 19 mi downstream', src: 'https://www.howsyourriver.com/runs/01-stuart-dam-route-58-to-fries-route-94-new-va' },
+  smith: { min: 500, big: 750, est: true, from: 'Reviewers on American Whitewater rate Philpott Dam to Fieldale good from about 500 cfs, and 650 cfs "perfect". The river is too low without Philpott releases.', src: 'https://www.americanwhitewater.org/content/River/detail/id/10185' },
+};
