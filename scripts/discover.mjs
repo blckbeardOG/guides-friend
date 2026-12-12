@@ -1,7 +1,7 @@
 // One-off discovery: lists USGS stream gauges with live flow in the given HUC-8 basins.
 // Run by .github/workflows/discover.yml; results are printed to the job log.
 const KEY = process.env.USGS_API_KEY;
-const HUCS = (process.env.HUCS || '03040101,05050001,03010103,03010101,03010102,03010104').split(',');
+const HUCS = (process.env.HUCS || '03040101,05050001,03010103').split(',');
 const BASE = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/';
 const H = { 'User-Agent': 'FishermansFriend discovery', Accept: 'application/geo+json, application/json' };
 if (KEY) H['X-Api-Key'] = KEY;
@@ -32,13 +32,14 @@ for (const huc of HUCS) {
   for (const { id, p, g } of seen.values()) {
     console.log(['GAUGE', huc, id, p.monitoring_location_name, g ? `${g[1].toFixed(4)},${g[0].toFixed(4)}` : '', p.county_name || p.county_code || '', p.state_name || p.state_code || '', p.value, p.unit_of_measure, p.time].join(' | '));
   }
-  // Also ask the monitoring-locations collection by HUC for stream sites.
-  const m = await get(`${BASE}monitoring-locations/items?f=json&hydrologic_unit_code=${huc}&site_type_code=ST&limit=500`);
-  const ms = (m && m.features) || [];
-  console.log(`${ms.length} stream sites in monitoring-locations`);
-  for (const f of ms) {
-    const p = f.properties || {}, g = f.geometry && f.geometry.coordinates;
-    if (!seen.has(p.monitoring_location_id || p.id)) console.log(['SITE', huc, p.id || p.monitoring_location_id, p.monitoring_location_name, g ? `${g[1].toFixed(4)},${g[0].toFixed(4)}` : '', p.county_name || '', p.state_name || ''].join(' | '));
+  // Names come from the monitoring-locations collection.
+  const m = await get(`${BASE}monitoring-locations/items?f=json&hydrologic_unit_code=${huc}&limit=1000`);
+  const names = new Map();
+  for (const f of (m && m.features) || []) names.set(f.id || (f.properties || {}).monitoring_location_id, f.properties || {});
+  console.log(`${names.size} sites in monitoring-locations`);
+  for (const { id, p, g } of seen.values()) {
+    const n = names.get(id) || {};
+    console.log(['NAMED', huc, id, n.monitoring_location_name || '?', g ? `${g[1].toFixed(4)},${g[0].toFixed(4)}` : '', n.county_name || '', n.state_name || '', p.value, n.site_type || ''].join(' | '));
   }
 }
 
