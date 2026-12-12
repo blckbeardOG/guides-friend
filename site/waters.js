@@ -47,7 +47,7 @@ export const WATERS = [
   { id: 'elkcreek', n: 'Elk Creek', a: 'Wilkes Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest section.', v: 1, lat: 36.07, lon: -81.42, usgs: '02111180', gname: 'at Elkville (verify)', st: NCSTOCK },
   { id: 'reddies', n: 'Reddies River', a: 'Wilkes Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest section.', v: 1, lat: 36.22, lon: -81.20, usgs: '02111500', gname: 'at North Wilkesboro (verify)', st: NCSTOCK },
   { id: 'roaring', n: 'East Prong Roaring River', a: 'Stone Mountain State Park, NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest in the park, wild water upstream.', v: 1, lat: 36.39, lon: -81.04, st: NCSTOCK },
-  { id: 'mitchell', n: 'Mitchell River', a: 'Surry Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest and Catch and Release sections.', v: 1, lat: 36.40, lon: -80.82, st: NCSTOCK },
+  { id: 'mitchell', n: 'Mitchell River', a: 'Surry Co., NC', k: 'trout', f: ['dh', 'free'], reg: 'Delayed Harvest on about three miles of river north of Kapps Mill, with wild trout downstream (Blue Ridge Trout Unlimited). Delayed Harvest rules apply on that section. The 2018 Kapps Mill dam failure lowered water for about a mile upstream.', v: 0, lat: 36.40, lon: -80.82, link: { t: 'Blue Ridge TU Mitchell River page', u: 'https://www.blueridgetu.org/mitchell-river.html' }, st: NCSTOCK },
   { id: 'bigreed', n: 'Big Reed Island and Rock Castle Creeks', a: 'Carroll and Patrick Co., VA', k: 'trout', f: ['free'], reg: 'Virginia stocked trout water.', v: 1, lat: 36.72, lon: -80.55, st: VASTOCK },
   { id: 'updan', n: 'Upper Dan River', a: 'Patrick Co., VA · Pinnacles and Talbott', k: 'trout', f: ['free'], reg: 'Virginia stocked water with special regulation sections.', v: 1, lat: 36.63, lon: -80.38, st: VASTOCK },
   { id: 'lowdan', n: 'Lower Dan River', a: 'Stokes Co., NC · near Francisco and Hanging Rock', k: 'warm', f: ['warm'], reg: 'Warmwater. Smallmouth and redbreast.', v: 0, lat: 36.48, lon: -80.27, usgs: '02068500', gname: 'near Francisco' },
@@ -129,4 +129,17 @@ export const FLOATS = {
   new: { min: 1200, max: 10000, big: 1800, est: true, from: 'Stuart Dam to Fries, 44 mi, runnable 1,200 to 10,000 cfs at the Galax gauge', src: 'https://www.howsyourriver.com/runs/01-stuart-dam-route-58-to-fries-route-94-new-va' },
   newwilson: { min: 1200, max: 10000, big: 1800, est: true, from: 'Stuart Dam (at Mouth of Wilson) to Fries, runnable 1,200 to 10,000 cfs at the Galax gauge, which is about 19 mi downstream', src: 'https://www.howsyourriver.com/runs/01-stuart-dam-route-58-to-fries-route-94-new-va' },
   smith: { min: 500, big: 750, est: true, from: 'Reviewers on American Whitewater rate Philpott Dam to Fieldale good from about 500 cfs, and 650 cfs "perfect". The river is too low without Philpott releases.', src: 'https://www.americanwhitewater.org/content/River/detail/id/10185' },
+};
+
+// Walk-in public access points for wading, by water id. Same fields as LAUNCHES but no ease rating.
+export const ACCESS = {
+  mitchell: {
+    src: { t: 'Blue Ridge Trout Unlimited', u: 'https://www.blueridgetu.org/mitchell-river.html' },
+    pts: [
+      { n: 'Stairs 1, primary parking', lat: null, q: '438 River Road, Dobson, NC', note: '438 River Road.' },
+      { n: 'Stairs 2', lat: null, q: '622 River Road, Dobson, NC', note: '622 River Road.' },
+      { n: 'Stairs 3', lat: null, q: 'Grover Cockerham Road, Dobson, NC', note: 'Grover Cockerham Road.' },
+      { n: 'Stairs 4', lat: null, q: 'Grover Cockerham Road, Dobson, NC', note: 'Grover Cockerham Road, beyond the gate.' },
+    ],
+  },
 };

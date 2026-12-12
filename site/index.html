@@ -95,7 +95,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Data refreshes about every 30 minutes. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. Always check the current regulations digest before you fish.</p>
 </footer>
 <script type="module">
-import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS} from './waters.js';
+import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS} from './waters.js';
 const usgs=id=>'https://waterdata.usgs.gov/monitoring-location/USGS-'+id+'/';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
@@ -137,6 +137,9 @@ const rows=L.map(l=>{const e=LAUNCH_EASE[l.t]||LAUNCH_EASE['?'],g='https://www.g
 return `<div class="ln"><div><b>${esc(l.n)}</b> <span class="ease e-${l.t=='?'?'q':l.t=='ramp?'?'rq':l.t}" title="${esc(e[1])}">${esc(e[0])}</span>${l.note?`<br><span class="note">${esc(l.note)}</span>`:''}</div><div class="lk"><a href="${g}">Google Maps</a>${ap}</div></div>`}).join('');
 const ex=(LAUNCH_EXTRA[w.id]||[]).map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(' · ');
 return `<details><summary>Boat launches (${L.length})</summary>${rows}${ex?`<p class="note">${ex}</p>`:''}<p class="note">Ease is inferred from the access type in the <a href="${LAUNCH_SRC.u}">${LAUNCH_SRC.t}</a>. The Smith River Blueway does not publish launch types. It is not a site visit.</p></details>`}
+function access(w){const A=ACCESS[w.id];if(!A)return'';
+const rows=A.pts.map(l=>{const g='https://www.google.com/maps/search/?api=1&query='+(l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q));return `<div class="ln"><div><b>${esc(l.n)}</b>${l.note?`<br><span class="note">${esc(l.note)}</span>`:''}</div><div class="lk"><a href="${g}">Google Maps</a></div></div>`}).join('');
+return `<details><summary>Public access (${A.pts.length})</summary>${rows}<p class="note">Source: <a href="${A.src.u}">${esc(A.src.t)}</a>. Parking is limited, so check the page before you go.</p></details>`}
 function card(w){
 const wx='https://forecast.weather.gov/MapClick.php?lat='+w.lat+'&lon='+w.lon;
 const links=[`<a href="https://www.google.com/maps/search/?api=1&query=${w.lat},${w.lon}">Google Maps</a>`,`<a href="https://maps.apple.com/?ll=${w.lat},${w.lon}&q=${encodeURIComponent(w.n)}">Apple Maps</a>`,w.usgs&&`<a href="${usgs(w.usgs)}">USGS gauge ${esc(w.usgs)} ${esc(w.gname||'')}</a>`,w.link&&`<a href="${w.link.u}">${esc(w.link.t)}</a>`,`<a href="${wx}">Full NWS forecast</a>`,w.st&&`<a href="${w.st}">Stocking schedule</a>`].filter(Boolean).join('');
@@ -151,6 +154,7 @@ ${w.usgs||w.link?'':'<p class="note">No live gauge on this water yet.</p>'}
 ${w.phone?`<p class="note"><b>${esc(w.phone)}</b></p>`:''}
 <div class="links">${links}</div>
 ${launches(w)}
+${access(w)}
 ${flies}${year}
 </article>`;
 }
