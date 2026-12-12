@@ -20,17 +20,39 @@ async function getJSON(url, headers = UA, tries = 3) {
   return null;
 }
 
-// Latest value for one gauge and parameter (00060 flow cfs, 00065 gauge height ft, 00010 water temp C).
-async function usgs(site, param) {
+// Reads the latest value per gauge and parameter from the USGS OGC API.
+// Parameters: 00060 flow (cfs), 00065 gauge height (ft), 00010 water temperature (C).
+const PARAMS = ['00060', '00065', '00010'];
+function parseLatest(features) {
+  const best = {};
+  for (const f of features || []) {
+    const p = f.properties || {};
+    if (p.value == null || !p.monitoring_location_id) continue;
+    const k = p.monitoring_location_id.replace(/^USGS-/, '') + '|' + p.parameter_code;
+    if (!best[k] || String(p.time) > String(best[k].time)) best[k] = { value: Number(p.value), unit: p.unit_of_measure, time: p.time };
+  }
+  return best;
+}
+async function usgsBatch(ids) {
+  const h = { ...UA };
+  if (KEY) h['X-Api-Key'] = KEY;
+  const out = {};
+  // One request per chunk of gauges, all three parameters at once.
+  for (let i = 0; i < ids.length; i += 12) {
+    const chunk = ids.slice(i, i + 12);
+    const q = new URLSearchParams({ f: 'json', limit: '1000', monitoring_location_id: chunk.map(x => 'USGS-' + x).join(','), parameter_code: PARAMS.join(',') });
+    const j = await getJSON(USGS + '?' + q, h);
+    Object.assign(out, parseLatest(j && j.features));
+  }
+  return out;
+}
+// Fallback: one gauge and parameter at a time.
+async function usgsOne(site, param) {
   const q = new URLSearchParams({ f: 'json', monitoring_location_id: 'USGS-' + site, parameter_code: param });
   const h = { ...UA };
   if (KEY) h['X-Api-Key'] = KEY;
   const j = await getJSON(USGS + '?' + q, h);
-  const feats = (j && j.features) || [];
-  // Prefer the most recent reading if several time series come back.
-  const best = feats.map(f => f.properties).filter(p => p && p.value != null)
-    .sort((a, b) => String(b.time).localeCompare(String(a.time)))[0];
-  return best ? { value: Number(best.value), unit: best.unit_of_measure, time: best.time } : null;
+  return parseLatest(j && j.features)[site + '|' + param] || null;
 }
 
 async function weather(w, cache) {
@@ -54,14 +76,24 @@ try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
 const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url]).filter(e => e[1]));
 
 const out = { updated: new Date().toISOString(), waters: {} };
+const ids = [...new Set(WATERS.flatMap(w => [w.usgs, w.usgs2, ...((w.xg || []).map(x => x.id))]).filter(Boolean))];
+const got = await usgsBatch(ids);
+console.log(`Batch returned ${Object.keys(got).length} readings for ${ids.length} gauges.`);
+async function reading(id, param) {
+  if (got[id + '|' + param]) return got[id + '|' + param];
+  // A gauge that does not report this parameter is normal; only retry flow one by one.
+  if (param === '00060' && !Object.keys(got).some(k => k.startsWith(id + '|'))) return usgsOne(id, param);
+  return null;
+}
 for (const w of WATERS) {
   const o = {};
   if (w.usgs) {
-    o.flow = await usgs(w.usgs, '00060');
-    o.height = await usgs(w.usgs, '00065');
-    o.temp = await usgs(w.usgs, '00010');
+    o.flow = await reading(w.usgs, '00060');
+    o.height = await reading(w.usgs, '00065');
+    o.temp = await reading(w.usgs, '00010');
   }
-  if (w.usgs2) o.flow2 = await usgs(w.usgs2, '00060');
+  if (w.usgs2) o.flow2 = await reading(w.usgs2, '00060');
+  if (w.xg) o.xg = await Promise.all(w.xg.map(async x => ({ id: x.id, label: x.label, flow: await reading(x.id, '00060') })));
   o.weather = await weather(w, cache);
   // Keep the last good reading if a fetch failed this run.
   const old = (prev.waters || {})[w.id] || {};
@@ -70,4 +102,5 @@ for (const w of WATERS) {
 }
 await writeFile(OUT, JSON.stringify(out, null, 1));
 const n = Object.values(out.waters).filter(x => x.flow && !x.flow.stale).length;
-console.log(`Wrote conditions for ${WATERS.length} waters; ${n} live flow readings.`);
+const g = WATERS.filter(w => w.usgs).length;
+console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged waters have live flow.`);

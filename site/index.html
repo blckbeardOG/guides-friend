@@ -66,6 +66,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .lk{display:flex;gap:12px;align-items:flex-start}.lk a{font-weight:600}
 .ease{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:4px;color:#fff;background:var(--mute)}
 .e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
+.sp{margin:2px 0 8px;font-size:15px}
 .warn{color:var(--acc);font-weight:600;font-size:15px}
 .upd{display:block;margin-top:6px;font-size:14px;color:#b9c6c1}
 </style>
@@ -87,12 +88,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <button id="f-all" aria-pressed="true">All waters</button>
 <button id="f-trout" aria-pressed="false">Trout</button>
 <button id="f-warm" aria-pressed="false">Warmwater</button>
+<input id="q" type="search" placeholder="Search waters" aria-label="Search waters" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
 </div>
 <div id="list"></div>
 </section>
 </main>
 <footer>
-<p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Data refreshes about every 30 minutes. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://www.ncwildlife.org/Portals/0/Fishing/documents/Trout%20Handling%20Advice.pdf">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
+<p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Data refreshes about every 30 minutes. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC regulations: <a href="https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations">warmwater</a> and mountain trout by county (<a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m">A to M</a>, <a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-n-z">N to Z</a>). NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://www.ncwildlife.org/Portals/0/Fishing/documents/Trout%20Handling%20Advice.pdf">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
 </footer>
 <script type="module">
 import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS} from './waters.js';
@@ -103,17 +105,18 @@ document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+n
 let filter='all',sel=null,C={};
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 const fT=c=>Math.round(c*9/5+32);
-const X=lon=>(lon+82.05)/2.3*600+20,Y=lat=>(36.95-lat)/1.05*340+20;
+const X=lon=>(lon+82.05)/3.1*600+20,Y=lat=>(36.95-lat)/1.3*340+20;
+let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
 function cfs(w){const c=C[w.id];return c&&c.flow&&c.flow.value!=null?Math.round(c.flow.value):null}
 function drawMap(){
 const st=Y(36.56),pw=[[36.10,-81.75],[36.20,-81.45],[36.33,-81.20],[36.46,-80.95],[36.58,-80.70],[36.70,-80.45],[36.80,-80.25]].map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ');
-const dots=W.map(w=>{const x=X(w.lon),y=Y(w.lat),right=x<480,q=cfs(w);return `<g class="dot${sel==w.id?' on':''}" data-id="${w.id}" tabindex="0" role="button" aria-label="${esc(w.n)}" style="${filter!='all'&&w.k!=filter?'opacity:.25':''}"><circle cx="${x}" cy="${y}" r="9" fill="${w.k=='warm'?'var(--warm)':'var(--water)'}"/><text x="${right?x+13:x-13}" y="${y+4}" text-anchor="${right?'start':'end'}">${esc(w.n.replace(/ (River|Creek|Creeks|tailwater|and Parkway streams)$/,''))}${q!=null?' · '+q+' cfs':''}</text></g>`}).join('');
+const dots=W.map(w=>{const x=X(w.lon),y=Y(w.lat),right=x<480,q=cfs(w),t=w.n+(q!=null?' · '+q+' cfs':'');return `<g class="dot${sel==w.id?' on':''}" data-id="${w.id}" tabindex="0" role="button" aria-label="${esc(t)}" style="${hit(w)?'':'opacity:.2'}"><title>${esc(t)}</title><circle cx="${x}" cy="${y}" r="${sel==w.id?9:7}" fill="${w.k=='warm'?'var(--warm)':'var(--water)'}"/>${sel==w.id?`<text x="${right?x+13:x-13}" y="${y+4}" text-anchor="${right?'start':'end'}">${esc(t)}</text>`:''}</g>`}).join('');
 document.getElementById('map').innerHTML=`<rect width="640" height="380" rx="6" fill="var(--land)"/>
 <line x1="0" y1="${st}" x2="640" y2="${st}" stroke="var(--mute)" stroke-dasharray="6 5" stroke-width="1.5"/>
 <text x="628" y="${st-8}" text-anchor="end" fill="var(--mute)" font-size="13" font-weight="600">VIRGINIA</text><text x="628" y="${st+18}" text-anchor="end" fill="var(--mute)" font-size="13" font-weight="600">NORTH CAROLINA</text>
 <polyline points="${pw}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-opacity=".45" stroke-linecap="round"/>
 <text x="${X(-81.25)}" y="${Y(36.29)}" fill="var(--acc)" font-size="12" font-weight="600" transform="rotate(-27 ${X(-81.25)} ${Y(36.29)})">Blue Ridge Parkway</text>
-${[['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61]].map(t=>`<g><rect x="${X(t[2])-3}" y="${Y(t[1])-3}" width="6" height="6" fill="var(--ink)"/><text x="${X(t[2])}" y="${Y(t[1])+18}" text-anchor="middle" font-size="12" fill="var(--mute)" font-style="italic">${t[0]}</text></g>`).join('')}
+${[['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Winston-Salem',36.10,-80.24],['Danville',36.585,-79.395]].map(t=>`<g><rect x="${X(t[2])-3}" y="${Y(t[1])-3}" width="6" height="6" fill="var(--ink)"/><text x="${X(t[2])}" y="${Y(t[1])+18}" text-anchor="middle" font-size="12" fill="var(--mute)" font-style="italic">${t[0]}</text></g>`).join('')}
 ${dots}`;
 }
 function live(w){
@@ -121,6 +124,7 @@ const c=C[w.id]||{},items=[];
 if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${ago(c.flow.time)}${c.flow.stale?' (old)':''}</span></div>`);
 if(c.height)items.push(`<div><b>${c.height.value.toFixed(2)} ft</b><span>Gauge height</span></div>`);
 if(c.temp)items.push(`<div><b>${fT(c.temp.value)}°F</b><span>Water temp</span></div>`);
+(c.xg||[]).forEach(x=>{if(x.flow)items.push(`<div><b>${Math.round(x.flow.value)} cfs</b><span>${esc(x.label)}</span></div>`)});
 if(c.flow2)items.push(`<div><b>${Math.round(c.flow2.value)} cfs</b><span>${esc(w.gname2||'Second gauge')}</span></div>`);
 let warn='';
 if(w.range&&c.flow){const v=c.flow.value;warn=v<w.range[0]?'Low for this water':v>w.range[1]?'High, likely blown out':'In the fishable range'}
@@ -148,9 +152,11 @@ const year=w.f.map(k=>`<details><summary>All seasons: ${FLIES[k].name}</summary>
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
 <h2 data-id="${w.id}">${esc(w.n)}</h2>
 <div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}</div>
+${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
 ${live(w)}
 ${w.usgs||w.link?'':'<p class="note">No live gauge on this water yet.</p>'}
 <div>${esc(w.reg)} ${w.v?'<span class="verify">Verify</span>':''}</div>
+${w.approx?'<p class="note">Map pin is approximate.</p>':''}
 ${w.phone?`<p class="note"><b>${esc(w.phone)}</b></p>`:''}
 <div class="links">${links}</div>
 ${launches(w)}
@@ -158,10 +164,11 @@ ${access(w)}
 ${flies}${year}
 </article>`;
 }
-function render(){drawMap();document.getElementById('list').innerHTML=W.filter(w=>filter=='all'||w.k==filter).map(card).join('')}
+function render(){drawMap();document.getElementById('list').innerHTML=W.filter(hit).map(card).join('')||'<p class="note">No waters match.</p>'}
 function pick(id){sel=id;const w=W.find(x=>x.id==id);if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
+document.getElementById('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();render()});
 const map=document.getElementById('map');
 map.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(g.dataset.id)});
 map.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(g.dataset.id)}});
