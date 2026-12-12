@@ -6,6 +6,13 @@
 <title>Fisherman's Friend - Piedmont Edition</title>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b2523">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Fisherman's Friend">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="gate.js?v=5"></script>
 <meta name="description" content="Live river flows, water temperature, weather, regulations, stocking and seasonal flies for fly fishing within 100 miles of Winston-Salem, NC, including the Blue Ridge Parkway and southwest Virginia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -304,6 +311,7 @@ catch(e){u.textContent='Live conditions are not available right now. Gauge and f
 load();setInterval(load,10*6e4);
 </script>
 <script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 addEventListener('scroll',()=>document.getElementById('totop-btn').classList.toggle('show',scrollY>600),{passive:true});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href="#top"]');if(!a)return;e.preventDefault();scrollTo({top:0,behavior:'smooth'})});
 </script>
