@@ -97,7 +97,7 @@ document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+n
 let filter='all',sel=null,C={};
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 const fT=c=>Math.round(c*9/5+32);
-const X=lon=>(lon+82.05)/2.3*600+20,Y=lat=>(36.85-lat)/0.95*340+20;
+const X=lon=>(lon+82.05)/2.3*600+20,Y=lat=>(36.95-lat)/1.05*340+20;
 function cfs(w){const c=C[w.id];return c&&c.flow&&c.flow.value!=null?Math.round(c.flow.value):null}
 function drawMap(){
 const st=Y(36.56),pw=[[36.10,-81.75],[36.20,-81.45],[36.33,-81.20],[36.46,-80.95],[36.58,-80.70],[36.70,-80.45],[36.80,-80.25]].map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ');
