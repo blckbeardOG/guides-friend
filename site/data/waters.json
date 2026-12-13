@@ -460,7 +460,12 @@
       "usgs": "02072000",
       "gname": "near Philpott",
       "phone": "Philpott generation schedule: 276-629-2432. Levels change daily; call before you go.",
-      "st": "https://dwr.virginia.gov/fishing/trout-stocking-schedule"
+      "st": "https://dwr.virginia.gov/fishing/trout-stocking-schedule",
+      "amap": {
+        "t": "Smith River access map, Henry County",
+        "u": "img/smith-river-access-map.jpg",
+        "src": "Supplied by Bill. Base map by West Piedmont PDC, April 2019 (D.W. Rakes). Numbers 1 to 11 match the Smith River Blueway access points in launches.smith, upstream to downstream."
+      }
     },
     {
       "id": "linville",

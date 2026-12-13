@@ -73,6 +73,7 @@
           "st": { "type": "string", "format": "uri", "description": "Stocking schedule page" },
           "sp": { "type": "string", "description": "Short species or character note" },
           "link": { "$ref": "#/$defs/link" },
+          "amap": { "type": "object", "required": ["t", "u"], "properties": { "t": { "type": "string" }, "u": { "type": "string", "description": "Image path under site/" }, "src": { "type": "string", "description": "Where the map came from" } }, "additionalProperties": false, "description": "Access map image shown under Boat launches; its numbers follow the launches order" },
           "phone": { "type": "string" }
         },
         "additionalProperties": false
