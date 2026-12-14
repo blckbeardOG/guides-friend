@@ -9,6 +9,11 @@ Sources (all public, no key):
   VA wild trout      Virginia DWR TroutApp layer 2 (class I-IV, brook/brown/rainbow flags).
   VA stocked trout   Virginia DWR Public/StockedTroutWaters layer 1.
   National Forest    USDA Forest Service EDW Basic Ownership (Forest Service owned land only).
+  NC game lands      NCWRC Game Lands - general (services1.arcgis.com, listed on NC OneMap).
+  NC state land      NC State-Owned Land (State Property Office, services3.arcgis.com, listed on NC OneMap):
+                     state parks (Parks and Recreation), state forests (NC Forest Service) and
+                     Wildlife Resources Commission land only.
+  VA WMAs            Virginia DWR Public/DGIF_WMAs (Wildlife Management Areas).
 """
 import json, math, re, subprocess, sys, urllib.parse, urllib.request
 from pathlib import Path
@@ -31,6 +36,9 @@ NC = 'https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOTApp_ESM/NCDOT_W
 VAW = 'https://services.dwr.virginia.gov/arcgis/rest/services/Projects/TroutApp/FeatureServer/2'
 VAS = 'https://services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters/FeatureServer/1'
 USFS = 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BasicOwnership_02/MapServer/0'
+NCGL = 'https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/gamelands_general/FeatureServer/21'
+NCSO = 'https://services3.arcgis.com/zMTrRjxZirPAKsKd/arcgis/rest/services/State_Owned_Land_NC_Latest_02/FeatureServer/0'
+VAWMA = 'https://services.dwr.virginia.gov/arcgis/rest/services/Public/DGIF_WMAs/MapServer/0'
 
 NCCODE = {'Hatchery Supported Trout Waters': 'HS', 'Delayed Harvest Trout Waters': 'DH', 'Wild Trout Waters': 'WT',
           'Wild Trout/Natural Bait Waters': 'WT', 'Catch and Release/Artificial Lures Only Trout Waters': 'CR',
@@ -74,6 +82,23 @@ for f in get(USFS, {'where': "ownerclassification='USDA FOREST SERVICE'", 'outFi
     m = rnd(g, 0.0015)
     if m: forest.append({'type': 'Feature', 'geometry': m, 'properties': {'n': f['properties']['forestname']}})
 
+# Other public land: NC game lands, NC state parks, state forests and WRC land, Virginia WMAs.
+# k: gl game land, sp state park, sf state forest, wrc Wildlife Resources Commission land, wma Virginia WMA.
+land, lraw = [], []
+def addland(g, n, k):
+    g = g.buffer(0)
+    lraw.append((g, n, k))
+    m = rnd(g, 0.0015)
+    if m: land.append({'type': 'Feature', 'geometry': m, 'properties': {'n': n, 'k': k}})
+for f in get(NCGL, {'where': '1=1', 'outFields': 'GML_HAB', 'maxAllowableOffset': 0.001}):
+    if f.get('geometry'): addland(shape(f['geometry']), (f['properties'].get('GML_HAB') or 'Game land').strip(), 'gl')
+SODIV = {'PARKS AND RECREATION': 'sp', 'PARKS AND RECREATIONPARKS AND RECREATION': 'sp', 'FOREST SERVICE': 'sf', 'WILDLIFE RESOURCES COMMISSION': 'wrc'}
+for f in get(NCSO, {'where': "DivName IN ('" + "','".join(SODIV) + "')", 'outFields': 'DivName,ComplexName', 'maxAllowableOffset': 0.001}):
+    p = f['properties']
+    if f.get('geometry'): addland(shape(f['geometry']), re.sub(r'^(Prks?|Dfr|Wrc|Ncfs)\s+', '', (p.get('ComplexName') or '').strip().title()) or 'State land', SODIV[p['DivName']])
+for f in get(VAWMA, {'where': '1=1', 'outFields': 'WMA_NAME', 'maxAllowableOffset': 0.001}):
+    if f.get('geometry'): addland(shape(f['geometry']), (f['properties'].get('WMA_NAME') or 'WMA').strip(), 'wma')
+
 # Tags per water: wild trout details (VA from DWR TroutApp; NC from the current digest in CLASSES)
 # and whether the pin sits on National Forest land.
 waters = json.loads(subprocess.check_output(['node', '-e', "import('./site/waters.js').then(m=>console.log(JSON.stringify(m.WATERS.map(w=>({id:w.id,n:w.n,a:w.a,lat:w.lat,lon:w.lon})))))"], cwd=ROOT))
@@ -81,12 +106,15 @@ def km(g, lon, lat):
     d = g.distance(Point(lon, lat))
     return d * 111 * (0.85)
 def key(n): return re.sub(r'\(.*?\)|\b(creek|river|fork|prong|east|west|north|south|middle|upper|lower)\b|[^a-z ]', ' ', n.lower()).split()
-derived = {'wild': {}, 'forest': {}}
+derived = {'wild': {}, 'forest': {}, 'land': {}}
+lpolys = [(g.buffer(0.004), n, k) for g, n, k in lraw]
 fpolys = [(g.buffer(0.004), n) for g, n in fraw]  # within about 400 m of Forest Service land
 for w in waters:
     pt = Point(w['lon'], w['lat'])
     for g, n in fpolys:
         if g.contains(pt): derived['forest'][w['id']] = n
+    for g, n, k in lpolys:
+        if g.contains(pt) and w['id'] not in derived['land']: derived['land'][w['id']] = {'n': n, 'k': k}
     if ', VA' not in w['a'] and 'VA ·' not in w['a']: continue
     k = set(key(w['n']))
     best = None
@@ -99,5 +127,6 @@ for w in waters:
 out = ROOT / 'site' / 'data'
 (out / 'streams.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'features': streams}, separators=(',', ':')))
 (out / 'forest.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'features': forest}, separators=(',', ':')))
+(out / 'land.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'features': land}, separators=(',', ':')))
 (out / 'derived.json').write_text(json.dumps(derived, indent=1))
-print(len(streams), 'stream reaches;', len(forest), 'forest areas;', 'wild', derived['wild'], 'forest', derived['forest'])
+print(len(streams), 'stream reaches;', len(forest), 'forest areas;', 'wild', derived['wild'], 'forest', derived['forest'], len(land), 'land areas', 'land', derived['land'])

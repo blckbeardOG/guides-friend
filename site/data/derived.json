@@ -147,5 +147,55 @@
   "cripple": "George Washington and Jefferson National Forest",
   "lostcove": "National Forests in North Carolina",
   "uwharrie": "National Forests in North Carolina"
+ },
+ "land": {
+  "boonefork": {
+   "n": "Pisgah",
+   "k": "gl"
+  },
+  "wilson": {
+   "n": "Pisgah WRC",
+   "k": "gl"
+  },
+  "roaring": {
+   "n": "Stone Mountain State Park",
+   "k": "sp"
+  },
+  "stonemtn": {
+   "n": "Stone Mountain State Park",
+   "k": "sp"
+  },
+  "mayo": {
+   "n": "Mayo River State Park",
+   "k": "sp"
+  },
+  "linville": {
+   "n": "Lake James State Park",
+   "k": "sp"
+  },
+  "haw": {
+   "n": "Lower Haw River State Natural Area",
+   "k": "sp"
+  },
+  "crooked": {
+   "n": "Crooked Creek",
+   "k": "wma"
+  },
+  "lostcove": {
+   "n": "Pisgah",
+   "k": "gl"
+  },
+  "henryfork": {
+   "n": "South Mountains",
+   "k": "gl"
+  },
+  "jacobfork": {
+   "n": "South Mountain State Park",
+   "k": "sp"
+  },
+  "uwharrie": {
+   "n": "Uwharrie",
+   "k": "gl"
+  }
  }
 }
