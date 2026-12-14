@@ -102,6 +102,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .lk{display:flex;gap:12px;align-items:flex-start}.lk a{font-weight:600}
 .ease{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:4px;color:#fff;background:var(--mute)}
 .e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
+.cardhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
 .rng{margin:8px 0}.rng p{margin:4px 0;font-size:15px}
 .bar{position:relative;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
 .bar i{display:block;height:100%}.bar .l{background:#8aa0ad}.bar .g{background:#2e8b57}.bar .a{background:var(--warm)}.bar .r{background:var(--acc)}
@@ -144,6 +145,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <button id="f-all" aria-pressed="true">All waters</button>
 <button id="f-trout" aria-pressed="false">Trout</button>
 <button id="f-warm" aria-pressed="false">Warmwater</button>
+<button id="f-mine" aria-pressed="false">★ My waters</button>
 <span class="states" role="group" aria-label="Filter by state"><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></span>
 <input id="q" type="search" placeholder="Search waters" aria-label="Search waters" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
 </div>
@@ -167,7 +169,7 @@ const usgs=id=>'https://waterdata.usgs.gov/monitoring-location/USGS-'+id+'/';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
 document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
-let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',ROADS={},BANDS=null;
+let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null;
 // State from the area line: Virginia waters say VA; the rest are in NC (Price Lake's area line names only the Parkway).
 const stateOf=w=>/\bVA\b|Virginia/.test(w.a)?'VA':'NC';
 // Trout regulation and stocking types: NC classes (CLASSES) and Virginia categories (VACLASS).
@@ -208,7 +210,10 @@ const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);re
 const fT=c=>Math.round(c*9/5+32);
 const X=lon=>(lon+82.15)/3.85*600+20,Y=lat=>(37.62-lat)/3.0*520+20;
 let simple=localStorage.getItem('ff-map')=='simple';
-let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||regOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
+// Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
+const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem('ff-fav')||'[]')}catch(e){return[]}})());
+function toggleFav(id){FAV.has(id)?FAV.delete(id):FAV.add(id);try{localStorage.setItem('ff-fav',JSON.stringify([...FAV]))}catch(e){}render()}
+let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!mine||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||regOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
 // A reading counts as current only if it is under 24 hours old. Older ones are shown as history, never as current.
 const fresh=r=>r&&r.value!=null&&r.time&&Date.now()-new Date(r.time)<864e5?r:null;
 const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
@@ -288,7 +293,7 @@ const links=[`<a href="https://www.google.com/maps/search/?api=1&query=${w.lat},
 const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}</b>${esc(FLIES[k].s[si])}${FLIES[k].tip?`<br><span class="note">${esc(FLIES[k].tip)}</span>`:''}</div>`).join('');
 const year=w.f.map(k=>`<details><summary>All seasons: ${FLIES[k].name}</summary><div class="yr">${SEASONS.map((s,i)=>`<div>${s}</div><div>${esc(FLIES[k].s[i])}</div>`).join('')}</div></details>`).join('');
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
-<h2 data-id="${w.id}">${esc(w.n)}</h2>
+<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button></div>
 <div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}</div>
 ${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${wildLine(w)}${landLine(w)}${roadLine(w)}
 ${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
@@ -304,7 +309,7 @@ ${flies}${year}
 <p class="totop"><a href="#top">Back to top ↑</a></p>
 </article>`;
 }
-function render(){drawMap();document.getElementById('list').innerHTML=W.filter(hit).map(card).join('')||'<p class="note">No waters match.</p>'}
+function render(){drawMap();document.getElementById('list').innerHTML=W.filter(hit).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
 function pick(id){sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!regOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
@@ -327,7 +332,8 @@ setTheme(document.documentElement.dataset.theme||'auto');
 const tb=document.getElementById('tagbar');
 tb.innerHTML=TAGS.map(([k,n])=>`<button data-tag="${k}" aria-pressed="false">${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
-document.getElementById('list').addEventListener('click',e=>{const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
+document.getElementById('list').addEventListener('click',e=>{const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
+document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.currentTarget.setAttribute('aria-pressed',mine);render()});
 function fromHash(){const h=location.hash.slice(1);if(h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))){sel=h.slice(2);render();document.getElementById(h)?.scrollIntoView({block:'start'})}}
 addEventListener('hashchange',fromHash);
 render();fromHash();
