@@ -110,6 +110,7 @@
     },
     "nc_signs": { "type": "object", "additionalProperties": { "type": "object", "required": ["name", "fill", "edge"], "properties": { "name": { "type": "string" }, "fill": { "type": "string" }, "edge": { "type": "string" } }, "additionalProperties": false }, "description": "NC trout classification -> sign name and colors" },
     "nc_classes": { "type": "object", "additionalProperties": { "type": "array", "items": { "enum": ["HS", "DH", "WT", "CR", "SR"] } } },
+    "nc_stock_note": { "type": "object", "description": "Short note shown with NC stocking info, with its sources", "required": ["t", "src"], "properties": { "t": { "type": "string" }, "src": { "type": "array", "items": { "$ref": "#/$defs/link" } } }, "additionalProperties": false },
     "nc_stock_match": { "type": "object", "additionalProperties": { "$ref": "#/$defs/stockMatch" } },
     "va_classes": { "type": "object", "additionalProperties": { "type": "array", "items": { "enum": ["A", "B", "C", "DH", "SR", "CR", "FF"] } } },
     "va_stock_match": { "type": "object", "additionalProperties": { "$ref": "#/$defs/stockMatch" } }

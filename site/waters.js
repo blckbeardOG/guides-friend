@@ -17,6 +17,7 @@ export const SEASONS = D.seasons;
 // Season index from a month (0 = January).
 export const seasonOf = m => (m === 11 || m < 2 ? 0 : m < 5 ? 1 : m < 8 ? 2 : 3);
 export const FLIES = D.flies;
+export const NC_STOCK_NOTE = D.nc_stock_note;
 export const WATERS = D.waters;
 export const LAUNCHES = D.launches;
 export const LAUNCH_SRC = D.launch_source;

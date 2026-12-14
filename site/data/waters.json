@@ -2477,6 +2477,19 @@
       }
     }
   },
+  "nc_stock_note": {
+    "t": "2026 NC trout stocking was reduced and delayed: Setzer hatchery is closed for renovation, and fall Delayed Harvest stocking moved from October to November after a July heat kill at Armstrong hatchery.",
+    "src": [
+      {
+        "t": "NCWRC, Jan 27 2026",
+        "u": "https://www.ncwildlife.gov/news/press-releases/2026/01/27/update-state-hatchery-renovations-and-impacts-2026-trout-stocking-schedule"
+      },
+      {
+        "t": "NewsChannel 9, Oct 5 2026",
+        "u": "https://newschannel9.com/news/local/trout-stocking-delayed-heat-kills-about-100k-fish-armstrong-state-fish-hatchery-mcdowell-county-fish-helene-temperatures-october-2026"
+      }
+    ]
+  },
   "va_classes": {
     "littlereed": [
       "A"

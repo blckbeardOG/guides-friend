@@ -160,19 +160,19 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 </main>
 <footer>
 <p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Data refreshes about every 30 minutes. "Typical for this time of year" bars come from USGS daily flow history. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC regulations: <a href="https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations">warmwater</a> and mountain trout by county (<a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m">A to M</a>, <a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-n-z">N to Z</a>). NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://www.ncwildlife.org/Portals/0/Fishing/documents/Trout%20Handling%20Advice.pdf">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
-<p>Data credits: Cited fly notes from the <a href="https://www.ncwildlife.gov/media/3078/download">NC trout hatch chart</a> (NCWRC site) and Virginia DWR smallmouth articles. Virginia trout waters and boat ramps from <a href="https://dwr.virginia.gov/">Virginia Department of Wildlife Resources</a> map layers. NC trout stockings from the <a href="https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx">NC Wildlife Resources Commission</a>; NC trout stream locations from the NCWRC Public Mountain Trout Waters layer. Virginia wild trout streams from the Virginia DWR trout layer. National Forest land from the USDA Forest Service. NC game lands from the <a href="https://www.ncwildlife.gov/">NC Wildlife Resources Commission</a>; NC state parks, state forests and WRC land from the NC State Property Office state-owned land layer (via <a href="https://www.nconemap.gov/">NC OneMap</a>); Virginia Wildlife Management Areas from Virginia DWR. NC road closures from <a href="https://www.drivenc.gov/">NCDOT DriveNC</a>. Land boundaries are approximate; private property is possible anywhere. Basemap from USGS The National Map. Parkway alerts and boundary from the National Park Service. Where USGS has no current gauge, gauge height comes from the <a href="https://fiman.nc.gov/">NC Emergency Management FIMAN</a> network (provisional).</p>
+<p>Data credits: Cited fly notes from the <a href="https://www.ncwildlife.gov/media/3078/download">NC trout hatch chart</a> (NCWRC site) and Virginia DWR smallmouth articles. Virginia trout waters and boat ramps from <a href="https://dwr.virginia.gov/">Virginia Department of Wildlife Resources</a> map layers. NC trout stockings from the <a href="https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx">NC Wildlife Resources Commission</a> and its <a href="https://www.ncwildlife.gov/delayed-harvest-schedule">Delayed Harvest schedule</a>, kept as a stocking history; 2026 stocking context from NCWRC and NewsChannel 9; NC trout stream locations from the NCWRC Public Mountain Trout Waters layer. Virginia wild trout streams from the Virginia DWR trout layer. National Forest land from the USDA Forest Service. NC game lands from the <a href="https://www.ncwildlife.gov/">NC Wildlife Resources Commission</a>; NC state parks, state forests and WRC land from the NC State Property Office state-owned land layer (via <a href="https://www.nconemap.gov/">NC OneMap</a>); Virginia Wildlife Management Areas from Virginia DWR. NC road closures from <a href="https://www.drivenc.gov/">NCDOT DriveNC</a>. Land boundaries are approximate; private property is possible anywhere. Basemap from USGS The National Map. Parkway alerts and boundary from the National Park Service. Where USGS has no current gauge, gauge height comes from the <a href="https://fiman.nc.gov/">NC Emergency Management FIMAN</a> network (provisional).</p>
 <p><a href="admin.html">Data health</a></p>
 <p>&copy; 2026 Fisherman's Friend - Piedmont Edition. All rights reserved. Site design, text and compilation may not be copied or republished without permission. Government data shown here (USGS, NWS, NCWRC, Virginia DWR, NC Emergency Management, USDA Forest Service, National Park Service) remains public and belongs to its sources, credited above. Maps and images supplied by others belong to their creators.</p>
 </footer>
 <a href="#top" id="totop-btn" aria-label="Back to top">↑ Top</a>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module">
-import {WATERS as W,FLIES,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS,VASTOCKMATCH} from './waters.js';
+import {WATERS as W,FLIES,NC_STOCK_NOTE,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS,VASTOCKMATCH} from './waters.js';
 const usgs=id=>'https://waterdata.usgs.gov/monitoring-location/USGS-'+id+'/';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
 document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
-let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null,HIST=null;
+let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null,HIST=null,SH=null;
 // State from the area line: Virginia waters say VA; the rest are in NC (Price Lake's area line names only the Parkway).
 const stateOf=w=>/\bVA\b|Virginia/.test(w.a)?'VA':'NC';
 // Trout regulation and stocking types: NC classes (CLASSES) and Virginia categories (VACLASS).
@@ -204,12 +204,14 @@ function wildLine(w){const d=D.wild[w.id];if(!d)return'';const sp=(d.sp||[]).joi
 // NC trout sign triangle in the official colors.
 function signs(w){const c=CLASSES[w.id];if(!c)return'';return`<div class="signs">${c.map(k=>{const s=NCSIGNS[k];return`<span class="sign" title="${s.name}"><svg viewBox="0 0 24 22" width="22" height="20" aria-hidden="true"><path d="M12 1.5 23 20.5H1Z" fill="${s.edge}" stroke="#555" stroke-width=".8"/><path d="M12 6.5 18.6 18H5.4Z" fill="${s.fill}"/></svg>${s.name}</span>`}).join('')}</div>`}
 // Recently stocked badge from the NCWRC Daily Trout Stockings table.
-function stocked(w){const va=!!VASTOCKMATCH[w.id];if(!STOCKMATCH[w.id]&&!va)return'';const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-if(!STK)return'';const src=va?(STK.va||{}).source:STK.source,since=va?(STK.va||{}).since:STK.since,org=va?'Virginia DWR':'NCWRC';if(!src)return'';
-const last=((STK.hits||{})[w.id]||[])[0];
-if(!last)return`<p class="note">Last stocked: none listed since tracking began${since?' on '+fmt(since):''}. <a href="${src}">${org} stocking schedule</a></p>`;
-const days=Math.floor((Date.now()-Date.parse(last.date+'T12:00:00'))/864e5);
-return days<=21?`<p class="stocked">Recently stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: <a href="${src}">${org} stocking report</a></p>`:`<p class="note">Last stocked: ${fmt(last.date)} (${esc(last.cls)}). <a href="${src}">${org} stocking schedule</a></p>`}
+function stocked(w){const va=!!VASTOCKMATCH[w.id],nc=!!STOCKMATCH[w.id];if(!nc&&!va)return'';const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const N=NC_STOCK_NOTE,note=nc&&N?`<p class="note">${esc(N.t)} Sources: ${N.src.map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(', ')}.</p>`:'';
+let recs=((SH&&SH.w)||{})[w.id]||[],S=(SH&&SH.sources)||{};
+if(!recs.length&&STK){recs=((STK.hits||{})[w.id]||[]).map(h=>({date:h.date,cls:h.cls,src:va?'va':'nc'}));S={nc:{t:'NCWRC daily trout stockings',u:STK.source},va:{t:'Virginia DWR trout stocking report',u:(STK.va||{}).source}}}
+const today=new Date().toISOString().slice(0,10),last=recs.filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date))[0];
+if(!last)return note;
+const src=S[last.src]||{},link=src.u?`<a href="${src.u}">${esc(src.t)}</a>`:esc(src.t||''),days=Math.floor((Date.now()-Date.parse(last.date+'T12:00:00'))/864e5);
+return(days<=21?`<p class="stocked">Recently stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}</p>`:`<p class="note">Last stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}</p>`)+note}
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 const fT=c=>Math.round(c*9/5+32);
 const X=lon=>(lon+82.15)/3.85*600+20,Y=lat=>(37.62-lat)/3.0*520+20;
@@ -374,6 +376,7 @@ document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.curr
 function fromHash(){const h=location.hash.slice(1);if(h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))){sel=h.slice(2);render();document.getElementById(h)?.scrollIntoView({block:'start'})}}
 addEventListener('hashchange',fromHash);
 render();fromHash();
+fetch('data/stocking-history.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){SH=j;render()}}).catch(()=>{});
 fetch('data/history.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){HIST=j;render()}}).catch(()=>{});
 fetch('data/bands.json').then(r=>r.ok?r.json():null).then(j=>{if(j){BANDS=j;render()}}).catch(()=>{});
 fetch('data/derived.json').then(r=>r.ok?r.json():null).then(j=>{if(j){D=j;render()}}).catch(()=>{});
