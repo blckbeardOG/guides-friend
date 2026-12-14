@@ -24,7 +24,7 @@ Fly fishing conditions for waters within 100 miles of Winston-Salem, NC (NC and 
 | `site/index.html` | The whole page: map (Leaflet in `site/vendor/`), filters, cards. |
 | `site/gate.js` | Client-side password screen (stores a SHA-256 in localStorage). Deters casual visitors only. |
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | Installable web app. Network first, cached fallback for offline. Bump `VERSION` in `sw.js` when its shell file list changes. |
-| `scripts/update.mjs` | USGS flow/height/temp, FIMAN gauge height (spartagis.ncem.org), NWS forecasts, NC and VA stocking, NPS alerts -> `conditions.json`. |
+| `scripts/update.mjs` | USGS flow/height/temp, FIMAN gauge height (spartagis.ncem.org), NWS forecasts, NC and VA stocking, NPS alerts, DriveNC road closures -> `conditions.json`. |
 | `scripts/validate.mjs` | `npm run validate`: schema plus cross-reference checks. Runs before every deploy; a failure stops the deploy. |
 | `scripts/check.mjs` | Weekly check: dead gauges, broken links, stale stocking. Opens a `data-check` issue. |
 | `scripts/discover.mjs` | Lists USGS gauges by HUC-8 (manual workflow). |
@@ -44,11 +44,11 @@ Workflows: `deploy.yml` (push, every 30 min, manual), `check.yml` (Mondays, manu
 The app reads the same two public files the page reads:
 
 - `https://fishing.wbmitchell.com/data/waters.json`: static reference data, versioned by `schema_version`. Bump it (and the schema) when a field is renamed or removed; adding optional fields is fine without a bump.
-- `https://fishing.wbmitchell.com/data/conditions.json`: `{ updated, waters: { <id>: { flow, height, temp, flow2, xg, weather } }, stocking: { fetched, since, source, hits: { <id>: [{ date, county, stream, cls }] }, va: { fetched, since, source } }, parkway: { alerts } }`. Each reading is `{ value, unit, time, site, stale? }` (`site` is the USGS gauge number). `stale: true` means the reading is more than 24 hours old, or this run failed and the last good value was kept. Clients should check `time` too and never present a reading over 24 hours old as current.
+- `https://fishing.wbmitchell.com/data/conditions.json`: `{ updated, waters: { <id>: { flow, height, temp, flow2, xg, weather } }, stocking: { fetched, since, source, hits: { <id>: [{ date, county, stream, cls }] }, va: { fetched, since, source } }, parkway: { alerts }, roads?: { fetched, source, near: { <id>: [{ road, desc, county, full, km, start, end, updated }] } } }`. `roads` holds NCDOT DriveNC closures within 8 km of NC pins, and is present only when `DRIVENC_API_KEY` is set. Each reading is `{ value, unit, time, site, stale? }` (`site` is the USGS gauge number). `stale: true` means the reading is more than 24 hours old, or this run failed and the last good value was kept. Clients should check `time` too and never present a reading over 24 hours old as current.
 
 ## Secrets
 
-`USGS_API_KEY` (optional, higher USGS limits), `NPS_API_KEY` (Parkway alerts and boundary).
+`USGS_API_KEY` (optional, higher USGS limits), `NPS_API_KEY` (Parkway alerts and boundary), `DRIVENC_API_KEY` (NCDOT DriveNC road closures).
 
 ## Local preview
 
