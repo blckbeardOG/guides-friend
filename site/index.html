@@ -104,6 +104,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
 .cardhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
 .tr{font:700 22px system-ui,sans-serif;vertical-align:2px}.tr-rising{color:#c4262e}.tr-falling{color:#2e8b57}.tr-steady{color:var(--mute)}.spark{display:block;color:var(--water)}.sparkbox span{font-size:13px;color:var(--mute)}
+.best{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:0 0 12px}.best summary{font:700 20px "Barlow Condensed",sans-serif}.best ol{margin:8px 0;padding-left:22px}.best li{margin:6px 0}
 .rng{margin:8px 0}.rng p{margin:4px 0;font-size:15px}
 .bar{position:relative;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
 .bar i{display:block;height:100%}.bar .l{background:#8aa0ad}.bar .g{background:#2e8b57}.bar .a{background:var(--warm)}.bar .r{background:var(--acc)}
@@ -153,6 +154,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
 <div class="regbar"><label for="reg">Trout regulation</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a></div>
 <div id="alerts"></div>
+<div id="best"></div>
 <div id="list"></div>
 </section>
 </main>
@@ -324,7 +326,26 @@ ${flies}${year}
 <p class="totop"><a href="#top">Back to top ↑</a></p>
 </article>`;
 }
-function render(){drawMap();document.getElementById('list').innerHTML=W.filter(hit).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
+// "Best water to fish today": ranks waters that have a live reading and a range (Bill's local estimate or the
+// typical-for-this-month band) using flow position, 3-hour trend, trout water temperature (Virginia DWR 68/77°F)
+// and today's NWS rain chance. Every point is listed as a reason, so the ranking can be checked.
+function bestToday(){
+  const mo=new Date().getMonth(),mn=new Date().toLocaleDateString('en-US',{month:'long'}),out=[];
+  for(const w of W){if(!hit(w))continue;const c0=C[w.id]||{},flow=fresh(c0.flow),ht=fresh(c0.height),R=RANGES[w.id],B=!R&&w.usgs&&BANDS&&BANDS.gauges[w.usgs];
+    let st=null,src='';
+    if(R){const rd=R.unit=='ft'?ht:flow;if(rd){const v=rd.value;st=v<R.ideal[0]?'low':v<=R.ideal[1]?'ok':v<=R.high?'mid':'high';src='local estimate'}}
+    else if(B&&flow){const[p25,p60,p85]=B.months[mo+1],v=flow.value;st=v<p25?'low':v<=p60?'ok':v<=p85?'mid':'high';src='typical for '+mn}
+    if(!st)continue;
+    let sc={ok:3,low:1,mid:1,high:-3}[st];const why=[R?{ok:'In the fishable range',low:'Below the fishable range',mid:'Above ideal, fishable with care',high:'High, likely blown out'}[st]+' (local estimate)':{ok:'Typical flow for '+mn,low:'Low for '+mn,mid:'Above typical for '+mn,high:'High for '+mn}[st]];
+    const T=typeof trend=='function'?trend(w):null;
+    if(T){if(T.dir=='falling'&&(st=='mid'||st=='high')){sc+=1;why.push('Dropping')}else if(T.dir=='rising'){sc-=1;why.push('Rising')}else if(T.dir=='steady'){why.push('Steady')}}
+    const tc=w.k=='trout'&&fresh(c0.temp);if(tc){const F=fT(tc.value);if(F>=77)continue;if(F>=68){sc-=2;why.push(F+'°F, too warm for trout')}else if(mo>=5&&mo<=8){sc+=1;why.push(F+'°F, cool')}}
+    const p=c0.weather&&c0.weather.periods&&c0.weather.periods[0];if(p&&p.rain>=60){sc-=1;why.push(p.rain+'% rain '+p.name.toLowerCase())}
+    out.push({w,sc,why})}
+  return out.sort((a,b)=>b.sc-a.sc||a.w.n.localeCompare(b.w.n)).slice(0,8)}
+function renderBest(){const el=document.getElementById('best');const L=bestToday();
+  el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the fishable range or the typical range for this month, the 3-hour trend, trout water temperature and today's rain chance. Only waters with a range and a current reading are ranked. Follows the filters above.</p></details>`:''}
+function render(){drawMap();renderBest();document.getElementById('list').innerHTML=W.filter(hit).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
 function pick(id){sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!regOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
@@ -348,6 +369,7 @@ const tb=document.getElementById('tagbar');
 tb.innerHTML=TAGS.map(([k,n])=>`<button data-tag="${k}" aria-pressed="false">${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
 document.getElementById('list').addEventListener('click',e=>{const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
+document.getElementById('best').addEventListener('click',e=>{const a=e.target.closest('a[data-best]');if(a){e.preventDefault();pick(a.dataset.best)}});
 document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.currentTarget.setAttribute('aria-pressed',mine);render()});
 function fromHash(){const h=location.hash.slice(1);if(h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))){sel=h.slice(2);render();document.getElementById(h)?.scrollIntoView({block:'start'})}}
 addEventListener('hashchange',fromHash);
