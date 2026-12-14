@@ -1,5 +1,5 @@
 // Fetches live river and weather data and writes site/data/conditions.json.
-// Runs on a schedule in GitHub Actions. Optional env: USGS_API_KEY.
+// Runs on a schedule in GitHub Actions. Optional env: USGS_API_KEY, NPS_API_KEY, DRIVENC_API_KEY.
 import { writeFile, readFile } from 'node:fs/promises';
 import { WATERS, STOCKMATCH, VASTOCKMATCH } from '../site/waters.js';
 
@@ -229,6 +229,29 @@ if (NPS) {
     await writeFile(PW, txt);
     console.log(`NPS: Parkway boundary written (${pw.type}, ${Math.round(txt.length / 1024)} KB).`);
   } else console.warn('NPS boundary: none', JSON.stringify(pw).slice(0, 200));
+}
+
+// NCDOT DriveNC road closures near NC waters. Only runs when the DRIVENC_API_KEY secret is set.
+// API: https://www.drivenc.gov/help/endpoint/event (developer key, 10 calls a minute; one call per run here).
+// Keeps closures (full closures, or EventType "closures") within 8 km of a water's pin.
+const DNC = process.env.DRIVENC_API_KEY;
+if (DNC) {
+  const ev = await getJSON('https://www.drivenc.gov/api/v2/get/event?format=json&key=' + encodeURIComponent(DNC), UA, 2);
+  if (Array.isArray(ev)) {
+    const kmTo = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371; };
+    const closures = ev.filter(e => e && e.Latitude != null && e.Longitude != null && (e.IsFullClosure || e.EventType === 'closures'));
+    const near = {};
+    for (const w of WATERS) {
+      if (/\bVA\b|Virginia/.test(w.a)) continue;
+      const hits = closures.map(e => {
+        const d = Math.min(kmTo(w.lat, w.lon, e.Latitude, e.Longitude), e.LatitudeSecondary != null ? kmTo(w.lat, w.lon, e.LatitudeSecondary, e.LongitudeSecondary) : Infinity);
+        return { e, d };
+      }).filter(x => x.d <= 8).sort((a, b) => a.d - b.d).slice(0, 5);
+      if (hits.length) near[w.id] = hits.map(({ e, d }) => ({ road: e.RoadwayName || '', desc: e.Description || '', county: e.County || '', full: !!e.IsFullClosure, km: Math.round(d * 10) / 10, start: e.StartDate ? new Date(e.StartDate * 1000).toISOString() : null, end: e.PlannedEndDate ? new Date(e.PlannedEndDate * 1000).toISOString() : null, updated: e.LastUpdated ? new Date(e.LastUpdated * 1000).toISOString() : null }));
+    }
+    out.roads = { fetched: new Date().toISOString(), source: 'https://www.drivenc.gov/', near };
+    console.log(`DriveNC: ${ev.length} events, ${closures.length} closures, ${Object.keys(near).length} waters with a closure within 8 km.`);
+  } else console.warn('DriveNC: no event list returned.');
 }
 
 await writeFile(OUT, JSON.stringify(out, null, 1));

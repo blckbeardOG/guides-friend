@@ -36,6 +36,7 @@ jobs:
         env:
           USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
           NPS_API_KEY: ${{ secrets.NPS_API_KEY }}
+          DRIVENC_API_KEY: ${{ secrets.DRIVENC_API_KEY }}
           PREV_URL: ${{ steps.pages.outputs.base_url }}/data/conditions.json
         run: node scripts/update.mjs
       - uses: actions/upload-pages-artifact@v3
