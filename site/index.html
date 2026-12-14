@@ -136,8 +136,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <div id="map" role="region" aria-label="Map of waters within 100 miles of Winston-Salem"></div>
 <div class="layers" id="layers">
 <label><input type="checkbox" id="l-streams" checked>Trout streams</label>
-<label><input type="checkbox" id="l-forest" checked>National Forest land</label>
-<label><input type="checkbox" id="l-land" checked>State and game lands</label>
+<label><input type="checkbox" id="l-forest">National Forest land</label>
+<label><input type="checkbox" id="l-land">State and game lands</label>
 <label id="l-parkway-box" hidden><input type="checkbox" id="l-parkway" checked>Blue Ridge Parkway</label>
 </div>
 <div class="legend"><span><i style="background:var(--water)"></i>Trout</span><span><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span class="lineleg"><b style="background:#1d4f9c"></b>Wild</span><span class="lineleg"><b style="background:#1f7a3a"></b>Stocked</span><span class="lineleg"><b style="background:#111"></b>Delayed Harvest</span><span class="lineleg"><b style="background:#c4262e"></b>Catch and release or special</span><span>Stream lines and pins are approximate</span></div>
@@ -248,7 +248,7 @@ ${[['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92]
 ${dots}`;
 }
 function drawMap(){if(simple){drawOld();return}for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w);m.setTooltipContent(esc(w.n)+(q!=null?' · '+q+' cfs':''))}}
-['streams','forest','land','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{const o=OV[id];if(!o)return;e.target.checked?o.addTo(LM):o.remove()}));
+['streams','forest','land','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{if(id!='parkway'){LON[id]=e.target.checked;try{localStorage.setItem(LKEY,JSON.stringify(LON))}catch(_){}}const o=OV[id];if(!o){if(e.target.checked&&LAZY[id])lazyLoad(id);return}e.target.checked?o.addTo(LM):o.remove()}));
 // 48-hour trend: last reading against the one about 3 hours earlier (from data/history.json).
 function trend(w){const H=HIST&&HIST.w[w.id];if(!H)return null;const v=H.v,idx=v.map((x,i)=>x==null?-1:i).filter(i=>i>=0);if(idx.length<2)return null;
 const last=idx[idx.length-1],prevI=idx.filter(i=>i<=last-3).pop();if(prevI==null)return null;const a=v[prevI],b=v[last],ft=H.u=='ft';
@@ -377,9 +377,14 @@ render();fromHash();
 fetch('data/history.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){HIST=j;render()}}).catch(()=>{});
 fetch('data/bands.json').then(r=>r.ok?r.json():null).then(j=>{if(j){BANDS=j;render()}}).catch(()=>{});
 fetch('data/derived.json').then(r=>r.ok?r.json():null).then(j=>{if(j){D=j;render()}}).catch(()=>{});
-layer('forest','data/forest.geojson',{style:{color:'#2e7d32',weight:1,fillColor:'#4caf50',fillOpacity:.15},onEachFeature:(f,l)=>l.bindPopup('<b>'+esc(f.properties.n)+'</b><br>Forest Service land')});
-layer('streams','data/streams.geojson',{style:f=>({color:SC[f.properties.c]||'#555',weight:f.properties.c=='WT'?2:3,opacity:.85,dashArray:f.properties.c=='SR'?'5 4':null}),onEachFeature:(f,l)=>l.bindPopup(streamPopup(f.properties))});
-layer('land','data/land.geojson',{style:f=>({color:f.properties.k=='sp'?'#8d6e63':'#6d8f3a',weight:1,fillColor:f.properties.k=='sp'?'#a1887f':'#9ccc65',fillOpacity:.15}),onEachFeature:(f,l)=>l.bindPopup('<b>'+esc(f.properties.n)+'</b><br>'+(LANDK[f.properties.k]||'Public land'))});
+// Overlay layers load only when switched on (the choice is remembered), so first visits skip ~1 MB of map data.
+const LAZY={
+forest:['data/forest.geojson',{style:{color:'#2e7d32',weight:1,fillColor:'#4caf50',fillOpacity:.15},onEachFeature:(f,l)=>l.bindPopup('<b>'+esc(f.properties.n)+'</b><br>Forest Service land')}],
+streams:['data/streams.geojson',{style:f=>({color:SC[f.properties.c]||'#555',weight:f.properties.c=='WT'?2:3,opacity:.85,dashArray:f.properties.c=='SR'?'5 4':null}),onEachFeature:(f,l)=>l.bindPopup(streamPopup(f.properties))}],
+land:['data/land.geojson',{style:f=>({color:f.properties.k=='sp'?'#8d6e63':'#6d8f3a',weight:1,fillColor:f.properties.k=='sp'?'#a1887f':'#9ccc65',fillOpacity:.15}),onEachFeature:(f,l)=>l.bindPopup('<b>'+esc(f.properties.n)+'</b><br>'+(LANDK[f.properties.k]||'Public land'))}]};
+const LKEY='ff-layers',LON=(()=>{try{return JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){return{}}})();
+const lazyLoad=id=>OV[id]||OV['_'+id]||(OV['_'+id]=layer(id,...LAZY[id]).finally(()=>delete OV['_'+id]));
+for(const id in LAZY){const box=document.getElementById('l-'+id);if(id in LON)box.checked=LON[id];if(box.checked)lazyLoad(id)}
 layer('parkway','data/parkway.geojson',{style:{color:'#d9482b',weight:1.5,fillColor:'#d9482b',fillOpacity:.12},onEachFeature:(f,l)=>l.bindPopup('<b>Blue Ridge Parkway</b><br>National Park Service land. NPS fishing rules apply.')}).then(j=>{if(j){PW=j;document.getElementById('l-parkway-box').hidden=false;render()}});
 // Blue Ridge Parkway alerts from the NPS API (only when the NPS_API_KEY secret is set).
 function alerts(p){const a=(p&&p.alerts)||[];document.getElementById('alerts').innerHTML=a.length?`<details class="alerts"><summary>Blue Ridge Parkway: ${a.length} current NPS alert${a.length>1?'s':''}</summary><ul>${a.map(x=>`<li><b>${esc(x.category||'Alert')}:</b> ${x.url?`<a href="${esc(x.url)}">${esc(x.title)}</a>`:esc(x.title)}${x.description?'<br><span class="note">'+esc(x.description)+'</span>':''}</li>`).join('')}</ul><p class="note">Source: <a href="https://www.nps.gov/blri/planyourvisit/conditions.htm">National Park Service</a>.</p></details>`:''}
