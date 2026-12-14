@@ -103,6 +103,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .ease{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:4px;color:#fff;background:var(--mute)}
 .e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
 .cardhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
+.tr{font:700 22px system-ui,sans-serif;vertical-align:2px}.tr-rising{color:#c4262e}.tr-falling{color:#2e8b57}.tr-steady{color:var(--mute)}.spark{display:block;color:var(--water)}.sparkbox span{font-size:13px;color:var(--mute)}
 .rng{margin:8px 0}.rng p{margin:4px 0;font-size:15px}
 .bar{position:relative;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
 .bar i{display:block;height:100%}.bar .l{background:#8aa0ad}.bar .g{background:#2e8b57}.bar .a{background:var(--warm)}.bar .r{background:var(--acc)}
@@ -169,7 +170,7 @@ const usgs=id=>'https://waterdata.usgs.gov/monitoring-location/USGS-'+id+'/';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
 document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
-let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null;
+let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null,HIST=null;
 // State from the area line: Virginia waters say VA; the rest are in NC (Price Lake's area line names only the Parkway).
 const stateOf=w=>/\bVA\b|Virginia/.test(w.a)?'VA':'NC';
 // Trout regulation and stocking types: NC classes (CLASSES) and Virginia categories (VACLASS).
@@ -245,12 +246,21 @@ ${dots}`;
 }
 function drawMap(){if(simple){drawOld();return}for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w);m.setTooltipContent(esc(w.n)+(q!=null?' · '+q+' cfs':''))}}
 ['streams','forest','land','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{const o=OV[id];if(!o)return;e.target.checked?o.addTo(LM):o.remove()}));
+// 48-hour trend: last reading against the one about 3 hours earlier (from data/history.json).
+function trend(w){const H=HIST&&HIST.w[w.id];if(!H)return null;const v=H.v,idx=v.map((x,i)=>x==null?-1:i).filter(i=>i>=0);if(idx.length<2)return null;
+const last=idx[idx.length-1],prevI=idx.filter(i=>i<=last-3).pop();if(prevI==null)return null;const a=v[prevI],b=v[last],ft=H.u=='ft';
+const d=ft?b-a:(a?(b-a)/a:0),th=ft?.05:.05;const dir=d>th?'rising':d<-th?'falling':'steady';
+const vals=idx.map(i=>v[i]),lo=Math.min(...vals),hi=Math.max(...vals),X=i=>(i/(v.length-1)*118+1).toFixed(1),Y=x=>(hi==lo?14:26-(x-lo)/(hi-lo)*24).toFixed(1);
+const pts=idx.map(i=>X(i)+','+Y(v[i])).join(' ');
+return{dir,arrow:dir=='rising'?'↑':dir=='falling'?'↓':'→',svg:`<svg class="spark" viewBox="0 0 120 28" width="120" height="28" role="img" aria-label="Last 48 hours, ${dir}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`,lo,hi,u:H.u}}
 function live(w){
 const c0=C[w.id]||{},items=[],c={...c0,flow:fresh(c0.flow),height:fresh(c0.height),temp:fresh(c0.temp),flow2:fresh(c0.flow2),xg:(c0.xg||[]).map(x=>({...x,flow:fresh(x.flow)}))};
 const gone=['flow','height','temp'].map(k=>c0[k]).find(r=>r&&r.time&&!fresh(r));
 if(!c.flow&&!c.height&&gone)items.push(`<div><b>No current reading</b><span>Gauge last reported ${esc(day(gone.time))} (${ago(gone.time)})</span></div>`);
-if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${ago(c.flow.time)}${c.flow.stale?' (last good reading)':''}</span></div>`);
-if(c.height)items.push(`<div><b>${c.height.value.toFixed(2)} ft</b><span>Gauge height${c.height.src=='fiman'?(w.gproxy?', '+esc(w.gproxy):'')+' · '+ago(c.height.time)+(c.height.stale?' (last good reading)':''):''}</span></div>`);
+const T=trend(w);
+if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs${T&&T.u=='cfs'?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${ago(c.flow.time)}${c.flow.stale?' (last good reading)':''}</span></div>`);
+if(c.height)items.push(`<div><b>${c.height.value.toFixed(2)} ft${T&&T.u=='ft'&&!c.flow?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Gauge height${c.height.src=='fiman'?(w.gproxy?', '+esc(w.gproxy):'')+' · '+ago(c.height.time)+(c.height.stale?' (last good reading)':''):''}</span></div>`);
+if(T&&(c.flow||c.height))items.push(`<div class="sparkbox">${T.svg}<span>Last 48 hours: ${T.dir}, ${T.u=='ft'?T.lo.toFixed(2)+' to '+T.hi.toFixed(2)+' ft':Math.round(T.lo).toLocaleString()+' to '+Math.round(T.hi).toLocaleString()+' cfs'}</span></div>`);
 if(c.temp)items.push(`<div><b>${fT(c.temp.value)}°F</b><span>Water temp</span></div>`);
 (c.xg||[]).forEach(x=>{if(x.flow)items.push(`<div><b>${Math.round(x.flow.value)} cfs</b><span>${esc(x.label)}</span></div>`)});
 if(c.flow2)items.push(`<div><b>${Math.round(c.flow2.value)} cfs</b><span>${esc(w.gname2||'Second gauge')}</span></div>`);
@@ -337,6 +347,7 @@ document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.curr
 function fromHash(){const h=location.hash.slice(1);if(h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))){sel=h.slice(2);render();document.getElementById(h)?.scrollIntoView({block:'start'})}}
 addEventListener('hashchange',fromHash);
 render();fromHash();
+fetch('data/history.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){HIST=j;render()}}).catch(()=>{});
 fetch('data/bands.json').then(r=>r.ok?r.json():null).then(j=>{if(j){BANDS=j;render()}}).catch(()=>{});
 fetch('data/derived.json').then(r=>r.ok?r.json():null).then(j=>{if(j){D=j;render()}}).catch(()=>{});
 layer('forest','data/forest.geojson',{style:{color:'#2e7d32',weight:1,fillColor:'#4caf50',fillOpacity:.15},onEachFeature:(f,l)=>l.bindPopup('<b>'+esc(f.properties.n)+'</b><br>Forest Service land')});

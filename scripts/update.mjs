@@ -279,6 +279,48 @@ const miss = WATERS.filter(w => w.usgs && !(out.waters[w.id].flow && !out.waters
 if (miss.length) console.log('No live flow for: ' + miss.join(', '));
 console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged waters have live flow.`);
 
+// --- 48-hour history (site/data/history.json) for trend arrows and sparklines ------------------
+// Hourly values for the last 48 hours: USGS flow (or gauge height where a water's range is in feet)
+// from the USGS "continuous" collection; FIMAN gauge height accumulates run to run from the last
+// published file. Format: { t0, step: 3600, w: { <id>: { u: 'cfs'|'ft', v: [48 values or null] } } }.
+{
+  const HOURS = 48, now = Math.floor(Date.now() / 3600e3) * 3600e3, t0 = now - (HOURS - 1) * 3600e3;
+  const slot = t => Math.round((Date.parse(t) - t0) / 3600e3);
+  const series = {}; // site|param -> array
+  const want = WATERS.filter(w => w.usgs);
+  const sites = [...new Set(want.map(w => w.usgs))];
+  const h = { ...UA }; if (KEY) h['X-Api-Key'] = KEY;
+  for (let i = 0; i < sites.length; i += 10) {
+    for (const param of ['00060', '00065']) {
+      const q = new URLSearchParams({ f: 'json', monitoring_location_id: sites.slice(i, i + 10).map(x => 'USGS-' + x).join(','), parameter_code: param, time: new Date(t0 - 1800e3).toISOString().slice(0, 19) + 'Z/..', properties: 'monitoring_location_id,time,value', skipGeometry: 'true', limit: '10000' });
+      const j = await getJSON('https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items?' + q, h, 2);
+      for (const f of (j && j.features) || []) {
+        const p = f.properties, k = p.monitoring_location_id.replace(/^USGS-/, '') + '|' + param, n = slot(p.time), v = Number(p.value);
+        if (n < 0 || n >= HOURS || !Number.isFinite(v)) continue;
+        (series[k] ||= Array(HOURS).fill(null))[n] = v; // the last value in each hour wins (results are in time order)
+      }
+    }
+  }
+  let prevH = null;
+  if (process.env.PREV_URL) prevH = await getJSON(process.env.PREV_URL.replace(/conditions\.json$/, 'history.json'), UA, 1);
+  const hist = { t0: new Date(t0).toISOString(), step: 3600, w: {} };
+  for (const w of WATERS) {
+    const ft = (DATA.ranges || {})[w.id]?.unit === 'ft';
+    let s = null, u = 'cfs';
+    if (w.usgs) { s = series[w.usgs + '|' + (ft ? '00065' : '00060')] || (!ft && series[w.usgs + '|00065']); if (ft || !series[w.usgs + '|00060']) u = 'ft'; }
+    else if (w.fiman) {
+      u = 'ft'; s = Array(HOURS).fill(null);
+      const old = prevH && prevH.w && prevH.w[w.id];
+      if (old && old.u === 'ft') { const shift = Math.round((t0 - Date.parse(prevH.t0)) / 3600e3); old.v.forEach((v, i) => { const n = i - shift; if (n >= 0 && n < HOURS && v != null) s[n] = v; }); }
+      const r = out.waters[w.id] && out.waters[w.id].height;
+      if (r && !r.stale) { const n = slot(r.time); if (n >= 0 && n < HOURS) s[n] = r.value; }
+    }
+    if (s && s.filter(v => v != null).length >= 2) hist.w[w.id] = { u, v: s };
+  }
+  await writeFile(new URL('../site/data/history.json', import.meta.url), JSON.stringify(hist));
+  console.log(`History: ${Object.keys(hist.w).length} waters with 48-hour series.`);
+}
+
 // --- Admin status file (site/data/status.json) ------------------------------------------------
 // Data health only, for site/admin.html. Holds no keys or request URLs.
 {
