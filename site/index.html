@@ -153,6 +153,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <button id="f-trout" aria-pressed="false">Trout</button>
 <button id="f-warm" aria-pressed="false">Warmwater</button>
 <button id="f-mine" aria-pressed="false">★ My waters</button>
+<button id="near" aria-pressed="false" title="Sort by distance from you. Your location stays on this device.">📍 Near me</button>
 <span class="states" role="group" aria-label="Filter by state"><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></span>
 <input id="q" type="search" placeholder="Search waters" aria-label="Search waters" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
 </div>
@@ -303,8 +304,8 @@ const wx=c.weather&&c.weather.periods?`<div class="wx">${c.weather.periods.map(p
 return (items.length?`<div class="live">${items.join('')}</div>`:'')+(warn?`<p class="warn">${esc(warn)} <a href="https://dwr.virginia.gov/blog/safe-practices-for-summer-trout-fishing/">Source</a></p>`:'')+(TT!=null&&TT<68&&new Date().getMonth()>=5&&new Date().getMonth()<=8?`<p class="note"><b>Cool enough for trout:</b> ${TT}°F, under the 68°F comfort limit (Virginia DWR).</p>`:'')+rng+raft+wx;
 }
 function launches(w){const L=LAUNCHES[w.id];if(!L)return'';
-const rows=L.map((l,i)=>{const e=LAUNCH_EASE[l.t]||LAUNCH_EASE['?'],g='https://www.google.com/maps/search/?api=1&query='+(l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q)),ap=l.lat!=null?`<a href="https://maps.apple.com/?ll=${l.lat},${l.lon}&q=${encodeURIComponent(l.n)}">Apple Maps</a>`:'';
-return `<div class="ln"><div><b>${w.amap?(i+1)+'. ':''}${esc(l.n)}</b> <span class="ease e-${l.t=='?'?'q':l.t=='ramp?'?'rq':l.t}" title="${esc(e[1])}">${esc(e[0])}</span>${l.note?`<br><span class="note">${esc(l.note)}</span>`:''}</div><div class="lk"><a href="${g}">Google Maps</a>${ap}</div></div>`}).join('');
+const rows=L.map((l,i)=>{const e=LAUNCH_EASE[l.t]||LAUNCH_EASE['?'],g='https://www.google.com/maps/dir/?api=1&destination='+(l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q)),ap=`<a href="https://maps.apple.com/?daddr=${l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q)}">Apple Maps</a>`;
+return `<div class="ln"><div><b>${w.amap?(i+1)+'. ':''}${esc(l.n)}</b> <span class="ease e-${l.t=='?'?'q':l.t=='ramp?'?'rq':l.t}" title="${esc(e[1])}">${esc(e[0])}</span>${l.note?`<br><span class="note">${esc(l.note)}</span>`:''}</div><div class="lk">Directions: <a href="${g}">Google Maps</a>${ap}</div></div>`}).join('');
 const ex=(LAUNCH_EXTRA[w.id]||[]).map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(' · ');
 const am=w.amap?`<a href="${w.amap.u}"><img src="${w.amap.u}" alt="${esc(w.amap.t)}" loading="lazy" style="display:block;width:100%;max-width:520px;height:auto;margin:10px 0 4px;border:1px solid var(--line);border-radius:6px"></a><p class="note">${esc(w.amap.t)}. Numbers match the list above. Base map by West Piedmont PDC, April 2019. Tap to enlarge.</p>`:'';
 return `<details><summary>Boat launches (${L.length})</summary>${rows}${am}${ex?`<p class="note">${ex}</p>`:''}<p class="note">Ease is inferred from the access type in the <a href="${LAUNCH_SRC.u}">${LAUNCH_SRC.t}</a>. The Smith River Blueway does not publish launch types. It is not a site visit.</p></details>`}
@@ -318,7 +319,7 @@ const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}
 const year=w.f.map(k=>`<details><summary>All seasons: ${FLIES[k].name}</summary><div class="yr">${SEASONS.map((s,i)=>`<div>${s}</div><div>${esc(FLIES[k].s[i])}</div>`).join('')}</div></details>`).join('');
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
 <div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button></div>
-<div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}</div>
+<div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</div>
 ${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${wildLine(w)}${landLine(w)}${roadLine(w)}
 ${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
 ${live(w)}
@@ -372,10 +373,15 @@ function bestToday(){
   return out.sort((a,b)=>b.sc-a.sc||a.w.n.localeCompare(b.w.n)).slice(0,8)}
 function renderBest(){const el=document.getElementById('best');const L=bestToday();
   el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the fishable range or the typical range for this month, the 3-hour trend, trout water temperature and today's rain chance. Only waters with a range and a current reading are ranked. Follows the filters above.</p></details>`:''}
-function render(){drawMap();renderBest();document.getElementById('list').innerHTML=W.filter(hit).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
+function render(){drawMap();renderBest();document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
 function pick(id){sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!regOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
+// "Near me": asks for the location only when tapped, keeps it in memory for this page view, sends and stores nothing.
+let ME=null;const dist=w=>{const R=3958.8,r=Math.PI/180,dl=(w.lat-ME[0])*r,dn=(w.lon-ME[1])*r,a=Math.sin(dl/2)**2+Math.cos(ME[0]*r)*Math.cos(w.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
+document.getElementById('near').addEventListener('click',e=>{const b=e.currentTarget;if(ME){ME=null;b.setAttribute('aria-pressed','false');b.textContent='📍 Near me';render();return}
+if(!navigator.geolocation){b.textContent='📍 Location not available';return}b.textContent='📍 Finding you…';
+navigator.geolocation.getCurrentPosition(p=>{ME=[p.coords.latitude,p.coords.longitude];b.setAttribute('aria-pressed','true');b.textContent='📍 Nearest first';render()},()=>{b.textContent='📍 Location blocked';setTimeout(()=>b.textContent='📍 Near me',3000)},{maximumAge:600000,timeout:15000})});
 document.querySelector('.states').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;state=b.dataset.s;document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x==b));render()});
 document.getElementById('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();render()});
 function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch(e){}document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);render();if(!simple)LM.invalidateSize()}
