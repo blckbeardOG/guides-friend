@@ -42,7 +42,7 @@
       "additionalProperties": {
         "type": "object",
         "required": ["name", "s"],
-        "properties": { "name": { "type": "string" }, "s": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4, "description": "One entry per season, same order as seasons" }, "tip": { "type": "string" } },
+        "properties": { "name": { "type": "string" }, "s": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4, "description": "One entry per season, same order as seasons" }, "tip": { "type": "string" }, "tipsrc": { "$ref": "#/$defs/link" } },
         "additionalProperties": false
       }
     },

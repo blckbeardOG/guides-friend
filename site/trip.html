@@ -51,7 +51,7 @@ else if(B){const[p25,p60,p85]=B.months[now.getMonth()+1];rng=`Typical ${mn} flow
 const TT=w.k=='trout'&&tp?fT(tp.value):null;
 const warn=TT>=77?`Water at ${TT}°F: can be lethal to trout if sustained (Virginia DWR).`:TT>=68?`Water at ${TT}°F: above the 68°F trout comfort limit (Virginia DWR).`:'';
 const wx=C.weather&&C.weather.periods?`<table>${C.weather.periods.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.temp)}°${esc(p.unit)} · ${esc(p.short)}${p.rain?' · '+esc(p.rain)+'% rain':''} · wind ${esc(p.wind)}</td></tr>`).join('')}</table>`:'<p class="note">No forecast in the last update.</p>';
-const flies=w.f.map(k=>`<li><b>${esc(FLIES[k].name)}</b> (${esc(SEASONS[si])}): ${esc(FLIES[k].s[si])}${FLIES[k].tip?` <span class="note">${esc(FLIES[k].tip)}</span>`:''}</li>`).join('');
+const flies=w.f.map(k=>`<li><b>${esc(FLIES[k].name)}</b> (${esc(SEASONS[si])}): ${esc(FLIES[k].s[si])}${FLIES[k].tip?` <span class="note">${esc(FLIES[k].tip)}${FLIES[k].tipsrc?' (fly list: '+esc(FLIES[k].tipsrc.t)+')':''}</span>`:''}</li>`).join('');
 const pt=l=>l.lat!=null?l.lat.toFixed(4)+', '+l.lon.toFixed(4):esc(l.q||'');
 const L=LAUNCHES[id]||[],A=ACCESS[id],F=FLOATS[id];
 document.title=w.n+' · Trip card';
