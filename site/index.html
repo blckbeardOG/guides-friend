@@ -46,6 +46,7 @@ main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) 
 .mapbox:not(.simple) #oldmap{display:none}
 @media(max-width:860px){#map{height:420px}}
 .layers{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;padding:8px 4px 0}
+.report{margin-top:8px;font-size:14px}.report summary{cursor:pointer;color:var(--mute)}
 .layers label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .layers label[hidden]{display:none}
 .layers input{width:auto;min-height:0}
@@ -323,9 +324,14 @@ ${w.phone?`<p class="note"><b>${esc(w.phone)}</b></p>`:''}
 ${launches(w)}
 ${access(w)}
 ${flies}${year}
+${report(w)}
 <p class="totop"><a href="#top">Back to top ↑</a></p>
 </article>`;
 }
+// "Report a problem": opens a pre-filled GitHub issue naming the water and the field. Nothing is sent from the page.
+const RFIELDS=['Flow or gauge','Regulations','Flies','Stocking','Launches or access','Map pin','Other'];
+function report(w){const u=f=>'https://github.com/blckbeardOG/guides-friend/issues/new?'+new URLSearchParams({title:`Data problem: ${w.n} (${w.id}): ${f}`,labels:'data-report',body:`Water: ${w.n}\nWater id: ${w.id}\nField: ${f}\nPage: ${location.origin}${location.pathname}#w-${w.id}\n\nWhat is wrong:\n\nWhat it should be, and your source (link, sign, agency page):\n`});
+return`<details class="report"><summary>Report a problem</summary><p class="note">Pick what is wrong. It opens a pre-filled GitHub issue (free account needed); add your source if you have one.</p><p>${RFIELDS.map(f=>`<a href="${u(f)}" target="_blank" rel="noopener">${f}</a>`).join(' · ')}</p></details>`}
 // "Best water to fish today": ranks waters that have a live reading and a range (Bill's local estimate or the
 // typical-for-this-month band) using flow position, 3-hour trend, trout water temperature (Virginia DWR 68/77°F)
 // and today's NWS rain chance. Every point is listed as a reason, so the ranking can be checked.
