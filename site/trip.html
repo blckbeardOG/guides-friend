@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trip card · Fisherman's Friend</title>
+<meta name="robots" content="noindex">
+<script>try{const t=localStorage.getItem('ff-theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="gate.js?v=5"></script>
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101716);--ink:light-dark(#1b2523,#e6ece9);--mute:light-dark(#56635f,#9aa8a3);--line:light-dark(#d6ddd9,#2a3532);--acc:#c4262e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px}
+h1{font-size:28px;margin:0 0 2px}h2{font-size:17px;margin:18px 0 6px;padding-bottom:3px;border-bottom:2px solid var(--line)}
+.mute,.note{color:var(--mute);font-size:13px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.bar a,.bar button{font:inherit;font-weight:600;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);text-decoration:none;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.grid div{border:1px solid var(--line);border-radius:6px;padding:8px}.grid b{display:block;font-size:22px}
+table{width:100%;border-collapse:collapse}td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.warn{color:var(--acc);font-weight:600}
+ul{margin:4px 0;padding-left:20px}
+@media print{.bar{display:none}body{font-size:12px;background:#fff;color:#000}:root{--line:#bbb;--mute:#444}main{padding:0}h2{break-after:avoid}table,ul{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main id="m"><p>Loading…</p></main>
+<script type="module">
+import {WATERS,FLIES,SEASONS,seasonOf,LAUNCHES,ACCESS,RANGES,FLOATS} from './waters.js';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const id=new URLSearchParams(location.search).get('id'),w=WATERS.find(x=>x.id==id),m=document.getElementById('m');
+if(!w){m.innerHTML='<p>Water not found. <a href="./">Back to the site</a></p>'}else{
+let C={},updated=null,BANDS=null,stk=[],roads=[];
+try{const r=await fetch('data/conditions.json?t='+Date.now());if(r.ok){const d=await r.json();C=(d.waters||{})[id]||{};updated=d.updated;stk=((d.stocking||{}).hits||{})[id]||[];roads=((d.roads||{}).near||{})[id]||[]}}catch(e){}
+try{const r=await fetch('data/bands.json');if(r.ok)BANDS=await r.json()}catch(e){}
+const fresh=r=>r&&r.value!=null&&r.time&&Date.now()-new Date(r.time)<864e5?r:null,fT=c=>Math.round(c*9/5+32);
+const when=t=>t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const now=new Date(),si=seasonOf(now.getMonth()),mn=now.toLocaleDateString('en-US',{month:'long'});
+const flow=fresh(C.flow),ht=fresh(C.height),tp=fresh(C.temp),R=RANGES[id],B=!R&&w.usgs&&BANDS&&BANDS.gauges[w.usgs];
+const cells=[];
+if(flow)cells.push(`<div><b>${Math.round(flow.value).toLocaleString()} cfs</b>Flow${w.gproxy?', '+esc(w.gproxy):''}</div>`);
+if(ht)cells.push(`<div><b>${ht.value.toFixed(2)} ft</b>Gauge height</div>`);
+if(tp)cells.push(`<div><b>${fT(tp.value)}°F</b>Water temp</div>`);
+let rng='';
+if(R){const rd=R.unit=='ft'?ht:flow,u=R.unit=='ft'?' ft':' cfs';rng=`Fishable ${R.ideal[0]} to ${R.ideal[1]}${u}, high above ${R.high}${u} (local estimate).${rd?' Now: '+(rd.value<R.ideal[0]?'low':rd.value<=R.ideal[1]?'in range':rd.value<=R.high?'above ideal':'high')+'.':''}`}
+else if(B){const[p25,p60,p85]=B.months[now.getMonth()+1];rng=`Typical ${mn} flow ${Math.round(p25)} to ${Math.round(p60)} cfs, high above ${Math.round(p85)} cfs (USGS history, not a fishability call).`}
+const TT=w.k=='trout'&&tp?fT(tp.value):null;
+const warn=TT>=77?`Water at ${TT}°F: can be lethal to trout if sustained (Virginia DWR).`:TT>=68?`Water at ${TT}°F: above the 68°F trout comfort limit (Virginia DWR).`:'';
+const wx=C.weather&&C.weather.periods?`<table>${C.weather.periods.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.temp)}°${esc(p.unit)} · ${esc(p.short)}${p.rain?' · '+esc(p.rain)+'% rain':''} · wind ${esc(p.wind)}</td></tr>`).join('')}</table>`:'<p class="note">No forecast in the last update.</p>';
+const flies=w.f.map(k=>`<li><b>${esc(FLIES[k].name)}</b> (${esc(SEASONS[si])}): ${esc(FLIES[k].s[si])}${FLIES[k].tip?` <span class="note">${esc(FLIES[k].tip)}</span>`:''}</li>`).join('');
+const pt=l=>l.lat!=null?l.lat.toFixed(4)+', '+l.lon.toFixed(4):esc(l.q||'');
+const L=LAUNCHES[id]||[],A=ACCESS[id],F=FLOATS[id];
+document.title=w.n+' · Trip card';
+m.innerHTML=`<div class="bar"><a href="./#w-${esc(id)}">Back to the site</a><button id="pr">Print</button></div>
+<h1>${esc(w.n)}</h1><div class="mute">${esc(w.a)} · ${w.k=='trout'?'Trout':'Warmwater'}</div>
+<p class="note">Conditions as of ${when(updated)||'unknown'}. Printed or offline copies go out of date, so check the live site before you go.</p>
+<h2>Conditions</h2>${cells.length?`<div class="grid">${cells.join('')}</div>`:'<p>No current reading.</p>'}${rng?`<p>${esc(rng)}</p>`:''}${warn?`<p class="warn">${esc(warn)}</p>`:''}${w.gnote?`<p class="note">${esc(w.gnote)}</p>`:''}${roads.length?`<p class="warn">Road closure${roads.length>1?'s':''} within 5 miles: ${roads.map(r=>esc(r.road+' ('+r.desc+')')).join('; ')} (NCDOT DriveNC).</p>`:''}
+<h2>Weather (NWS)</h2>${wx}
+<h2>Regulations</h2><p>${esc(w.reg)}${w.v?' <b>(verify)</b>':''}</p><p class="note">Always check the current NC regulations digest or Virginia DWR before you fish.</p>${stk.length?`<p>Last stocked: ${esc(stk[0].date)} (${esc(stk[0].stream)}).</p>`:''}
+<h2>Flies for ${esc(SEASONS[si].toLowerCase())}</h2><ul>${flies}</ul>
+${A?`<h2>Public access</h2><table>${A.pts.map(l=>`<tr><td><b>${esc(l.n)}</b>${l.note?'<br><span class="note">'+esc(l.note)+'</span>':''}</td><td>${pt(l)}</td></tr>`).join('')}</table><p class="note">Source: ${esc(A.src.t)}.</p>`:''}
+${L.length?`<h2>Boat launches</h2><table>${L.map((l,i)=>`<tr><td><b>${w.amap?(i+1)+'. ':''}${esc(l.n)}</b>${l.note?'<br><span class="note">'+esc(l.note)+'</span>':''}</td><td>${pt(l)}</td></tr>`).join('')}</table>`:''}
+${w.amap?`<p><img src="${esc(w.amap.u)}" alt="${esc(w.amap.t)}" style="max-width:100%;height:auto"></p>`:''}
+${F?`<h2>Floating</h2><p>${esc(F.from)}${F.est?' (minimum for bigger boats is an estimate)':''}.</p><p class="note">Source: ${esc(F.src)}</p>`:''}
+<p class="note">Fisherman's Friend - Piedmont Edition · Data from USGS, NWS, NCWRC, Virginia DWR and others credited on the main site.</p>`;
+document.getElementById('pr').addEventListener('click',()=>print());
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
