@@ -10,7 +10,7 @@ const USGS = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-contin
 
 // Per-source health for the admin page (site/data/status.json). Never store URLs here: some carry API keys.
 const SRC = {};
-const HOSTS = [['api.waterdata.usgs.gov', 'USGS'], ['api.weather.gov', 'NWS'], ['spartagis.ncem.org', 'FIMAN'], ['developer.nps.gov', 'NPS'], ['drivenc.gov', 'DriveNC'], ['ncpaws.org', 'NC stocking'], ['dwr.virginia.gov', 'VA stocking']];
+const HOSTS = [['api.waterdata.usgs.gov', 'USGS'], ['api.weather.gov', 'NWS'], ['spartagis.ncem.org', 'FIMAN'], ['developer.nps.gov', 'NPS'], ['drivenc.gov', 'DriveNC'], ['ncpaws.org', 'NC stocking'], ['ncwildlife.gov', 'NC DH schedule'], ['dwr.virginia.gov', 'VA stocking']];
 const srcOf = url => (HOSTS.find(([h]) => url.includes(h)) || [, 'Other'])[1];
 function track(name, ok, ms, err) {
   const s = SRC[name] ||= { calls: 0, failed: 0, ms_total: 0, ms_max: 0, last_ok: null, error: null };
@@ -222,6 +222,71 @@ if (!out.stocking.va.fetched || Date.now() - Date.parse(out.stocking.va.fetched)
     } else console.warn('VA stocking report', r.status);
   } catch (e) { track('VA stocking', false, 30000, e.message); console.warn('VA stocking report', e.message); }
 }
+// --- Stocking history (site/data/stocking-history.json) -----------------------------------------
+// Every stocking record seen, per water, so "last stocked" survives after the daily tables roll off.
+// Carried forward from the live site run to run (like history.json). Sources: the stockings matched
+// above, plus the NCWRC Delayed Harvest schedule table (CSV export; day numbers are days of the month
+// named in the column header, confirmed by Bill 2026-12-14). Display only, never used for training.
+const DH_PAGE = 'https://www.ncwildlife.gov/delayed-harvest-schedule';
+const stockHist = { updated: new Date().toISOString(), sources: {}, w: {}, unmatched: [] };
+{
+  let old = null;
+  if (process.env.PREV_URL) old = await getJSON(process.env.PREV_URL.replace(/conditions\.json$/, 'stocking-history.json'), UA, 1);
+  if (!old) try { old = JSON.parse(await readFile(new URL('../site/data/stocking-history.json', import.meta.url), 'utf8')); } catch {}
+  old ||= {};
+  Object.assign(stockHist.sources, old.sources || {});
+  stockHist.unmatched = old.unmatched || [];
+  const today = new Date().toISOString().slice(0, 10);
+  const add = (id, r) => {
+    if (!r.date || r.date > today) return; // never record a future date as stocked
+    const L = stockHist.w[id] ||= [];
+    if (!L.some(x => x.date === r.date && x.src === r.src)) L.push(r);
+  };
+  for (const [id, L] of Object.entries(old.w || {})) for (const r of L) add(id, r);
+  stockHist.sources.nc = { t: 'NCWRC daily trout stockings', u: NCSTOCK_URL };
+  stockHist.sources.va = { t: 'Virginia DWR trout stocking report', u: VASTOCK_URL };
+  for (const [id, L] of Object.entries(out.stocking.hits || {})) for (const h of L) add(id, { date: h.date, cls: h.cls, src: VASTOCKMATCH[id] ? 'va' : 'nc' });
+  const dh = stockHist.sources.dh;
+  if (!dh || !dh.fetched || Date.now() - Date.parse(dh.fetched) > 24 * 3600e3) {
+    const hdr = { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' };
+    const t0 = Date.now();
+    try {
+      const r = await fetch(DH_PAGE, { headers: hdr, signal: AbortSignal.timeout(30000) });
+      track('NC DH schedule', r.ok, Date.now() - t0, 'HTTP ' + r.status);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const html = await r.text();
+      const title = (html.match(/([A-Z][a-z]+)\s+(\d{4})\s+Delayed Harvest Schedule/) || []);
+      const href = (html.match(/href="([^"]+\.csv[^"]*)"/i) || [])[1];
+      if (!href || !MONTHS.includes((title[1] || '').toLowerCase())) throw new Error('schedule table or month not found');
+      const t1 = Date.now();
+      const c = await fetch(new URL(href.replace(/&amp;/g, '&'), DH_PAGE), { headers: hdr, signal: AbortSignal.timeout(30000) });
+      track('NC DH schedule', c.ok, Date.now() - t1, 'CSV HTTP ' + c.status);
+      if (!c.ok) throw new Error('CSV HTTP ' + c.status);
+      const rows = (await c.text()).replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()).map(l => (l.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(x => x.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim()));
+      const head = rows.shift().map(x => x.toLowerCase());
+      const ci = head.indexOf('county'), si = head.indexOf('stream'), di = head.indexOf(title[1].toLowerCase());
+      if (ci < 0 || si < 0 || di < 0) throw new Error('unexpected CSV columns: ' + head.join(','));
+      const mm = String(MONTHS.indexOf(title[1].toLowerCase()) + 1).padStart(2, '0');
+      const unmatched = [];
+      let n = 0;
+      for (const row of rows) {
+        const county = row[ci], stream = row[si], day = parseInt(row[di], 10);
+        if (!county || !stream || !(day >= 1 && day <= 31)) continue;
+        const date = `${title[2]}-${mm}-${String(day).padStart(2, '0')}`;
+        const ids = Object.entries(STOCKMATCH).filter(([, m]) => [].concat(m.county).some(x => x.toLowerCase() === county.toLowerCase()) && m.stream.test(stream)).map(([id]) => id);
+        if (!ids.length) { unmatched.push(`${county}: ${stream}`); continue; }
+        for (const id of ids) { add(id, { date, cls: 'Delayed Harvest', src: 'dh' }); n++; }
+      }
+      stockHist.sources.dh = { t: `NCWRC ${title[1]} ${title[2]} Delayed Harvest schedule`, u: DH_PAGE, fetched: new Date().toISOString() };
+      stockHist.unmatched = unmatched;
+      console.log(`DH schedule ${title[1]} ${title[2]}: ${rows.length} rows, ${n} matched, not on this site: ${unmatched.join('; ') || 'none'}.`);
+    } catch (e) { track('NC DH schedule', false, Date.now() - t0, e.message); console.warn('DH schedule', e.message); }
+  }
+  for (const L of Object.values(stockHist.w)) L.sort((a, b) => b.date.localeCompare(a.date));
+  await writeFile(new URL('../site/data/stocking-history.json', import.meta.url), JSON.stringify(stockHist));
+  console.log(`Stocking history: ${Object.keys(stockHist.w).length} waters with records.`);
+}
+
 // Blue Ridge Parkway (NPS) alerts and park boundary. Only runs when the NPS_API_KEY secret is set
 // (free key from https://www.nps.gov/subjects/developer/get-started.htm).
 const NPS = process.env.NPS_API_KEY;
@@ -361,12 +426,13 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     FIMAN: Object.keys(fiman).length + ' of ' + fimanIds.length + ' gauges',
     NWS: Object.values(out.waters).filter(x => x.weather && x.weather.periods).length + ' of ' + WATERS.length + ' forecasts',
     'NC stocking': out.stocking && out.stocking.fetched ? 'fetched ' + out.stocking.fetched : 'not fetched',
+    'NC DH schedule': stockHist.sources.dh ? stockHist.sources.dh.t + (stockHist.unmatched.length ? '; not on this site: ' + stockHist.unmatched.join('; ') : '') : 'not fetched',
     'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched ? 'fetched ' + out.stocking.va.fetched : 'not fetched',
     NPS: out.parkway ? (out.parkway.alerts || []).length + ' alerts' : 'not configured',
     DriveNC: out.roads ? Object.keys(out.roads.near).length + ' waters with closures' : 'not configured',
   };
   const sources = {};
-  for (const k of ['USGS', 'FIMAN', 'NWS', 'NC stocking', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
+  for (const k of ['USGS', 'FIMAN', 'NWS', 'NC stocking', 'NC DH schedule', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
     const s = SRC[k];
     sources[k] = s ? { calls: s.calls, failed: s.failed, ms_avg: Math.round(s.ms_total / s.calls), ms_max: s.ms_max, last_ok: s.last_ok, error: s.failed ? s.error : null, result: counts[k] || null }
       : { calls: 0, failed: 0, last_ok: null, error: null, result: counts[k] || 'skipped this run' };
