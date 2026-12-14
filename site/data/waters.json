@@ -12,7 +12,8 @@
     "nc_classes": "NC trout classifications per water, taken from the regulation text (same NC digest).",
     "nc_stock_match": "Matched against the NCWRC Daily Trout Stockings table (County and Stream columns). History builds up from Dec 12, 2026.",
     "va_classes": "Virginia trout regulation types per water. A, B, C = DWR stocking categories; DH Delayed Harvest; SR special regulation; CR catch and release; FF fee fishing.",
-    "va_stock_match": "Matched against the Virginia DWR trout stocking report (County and Waterbody columns). County names compared without \"County\" or \"City\". History builds up from Dec 12, 2026."
+    "va_stock_match": "Matched against the Virginia DWR trout stocking report (County and Waterbody columns). County names compared without \"County\" or \"City\". History builds up from Dec 12, 2026.",
+    "flies": "Season lines in s are general picks (the warm spring line has no published source and is marked verify). Entries in cited were read directly from the linked source on 2026-12-14: NC hatch chart on ncwildlife.gov (undated; footer links NCWRC and NC Trout Unlimited) and Virginia DWR blog posts. Only what the source states is shown."
   },
   "seasons": [
     "Winter",
@@ -42,7 +43,19 @@
       "tipsrc": {
         "t": "Blue Ridge TU, Flies, Gadgets & Tips",
         "u": "https://www.blueridgetu.org/flies-gadgets--tips.html"
-      }
+      },
+      "cited": [
+        {
+          "t": "NCWRC trout hatch chart",
+          "u": "https://www.ncwildlife.gov/media/3078/download",
+          "s": [
+            "Early black stonefly, size 18, all day (Feb to Mar and Oct to Dec)",
+            "Giant stonefly, size 4-8, early mornings mid-Apr to early May; Sulphur, size 14-18, late afternoon and evening from early May; green sedge, size 14-16, sporadic all day in May; Light Cahill, size 14-18, afternoon to evening in May",
+            "Sulphur, size 14-18, late afternoon and evening in Jun and Jul; green sedge, size 14-16, in June; Dun Variant, size 12, sporadic all day; golden stonefly, size 6-12, early morning and dusk in Jul and Aug",
+            "Light Cahill, size 14-18, usually at dusk in Sept; Dun Variant, size 12, in Sept; early black stonefly, size 18, from Oct"
+          ]
+        }
+      ]
     },
     "dh": {
       "name": "Delayed Harvest stocked water",
@@ -58,9 +71,31 @@
       "name": "River smallmouth",
       "s": [
         "Slow, deep crayfish and baitfish patterns on sinking lines",
-        "Clousers and crayfish as water warms; pre-spawn fish on slower flats",
+        "Clousers and crayfish as water warms; pre-spawn fish on slower flats (verify: no published source yet)",
         "Poppers, terrestrials, hellgrammites; topwater at dawn and dusk",
         "Poppers in Sept to Oct; then Clouser, Deceiver, Half & Half, Game Changer, conehead Woolly Buggers size 2 to 4 on a sinktip"
+      ],
+      "cited": [
+        {
+          "t": "Virginia DWR, Tips for wintertime river smallmouths",
+          "u": "https://dwr.virginia.gov/blog/tips-for-wintertime-river-smallmouths/",
+          "s": [
+            "Wait for 3 to 4 days of air temperatures above 50°F, which typically lift the water from about 40°F to 44-45°F; then sink-tip lines and big streamers in winter holes",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "t": "Virginia DWR, Fall smallmouth bass fishing in Virginia",
+          "u": "https://dwr.virginia.gov/blog/fall-smallmouth-bass-fishing-in-virginia/",
+          "s": [
+            "",
+            "",
+            "",
+            "Late Oct through Nov, as water drops into the mid to low 50s, most fish feed subsurface"
+          ]
+        }
       ]
     }
   },
