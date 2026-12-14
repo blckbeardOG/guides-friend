@@ -2,11 +2,13 @@
 // - Page, scripts and water data: network first, cached copy when offline.
 // - conditions.json: network first, so the app shows the last data it saw when offline
 //   (the page already says how old that data is).
-// - Map layers (geojson) and Leaflet: cached, refreshed in the background.
+// - Map layers (geojson), fonts and Leaflet: cached, refreshed in the background.
 // Map tiles are not cached. Bump VERSION when the list of shell files changes.
-const VERSION = 'ff-v2';
+const VERSION = 'ff-v3';
 const SHELL = ['./', 'index.html', 'gate.js', 'waters.js', 'data/waters.json', 'manifest.webmanifest',
-  'trip.html', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/leaflet.js', 'icons/icon-192.png'];
+  'trip.html', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/leaflet.js', 'icons/icon-192.png',
+  'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2',
+  'fonts/source-sans-3-latin-400-normal.woff2', 'fonts/source-sans-3-latin-600-normal.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -41,6 +43,6 @@ async function staleWhileRevalidate(e) {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  if (/\.geojson$|\/vendor\/|\/icons\//.test(u.pathname)) e.respondWith(staleWhileRevalidate(e));
+  if (/\.geojson$|\/vendor\/|\/icons\/|\/fonts\//.test(u.pathname)) e.respondWith(staleWhileRevalidate(e));
   else e.respondWith(networkFirst(e.request));
 });
