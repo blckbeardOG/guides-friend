@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  issues: read
   actions: write
   pages: write
   id-token: write
@@ -37,6 +38,7 @@ jobs:
           USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
           NPS_API_KEY: ${{ secrets.NPS_API_KEY }}
           DRIVENC_API_KEY: ${{ secrets.DRIVENC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
           PREV_URL: ${{ steps.pages.outputs.base_url }}/data/conditions.json
         run: node scripts/update.mjs
       - uses: actions/upload-pages-artifact@v3

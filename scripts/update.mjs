@@ -1,20 +1,32 @@
 // Fetches live river and weather data and writes site/data/conditions.json.
 // Runs on a schedule in GitHub Actions. Optional env: USGS_API_KEY, NPS_API_KEY, DRIVENC_API_KEY.
 import { writeFile, readFile } from 'node:fs/promises';
-import { WATERS, STOCKMATCH, VASTOCKMATCH } from '../site/waters.js';
+import { WATERS, STOCKMATCH, VASTOCKMATCH, DATA } from '../site/waters.js';
 
 const OUT = new URL('../site/data/conditions.json', import.meta.url);
 const UA = { 'User-Agent': 'GuidesFriend fishing conditions site', Accept: 'application/geo+json, application/json' };
 const KEY = process.env.USGS_API_KEY;
 const USGS = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items';
 
+// Per-source health for the admin page (site/data/status.json). Never store URLs here: some carry API keys.
+const SRC = {};
+const HOSTS = [['api.waterdata.usgs.gov', 'USGS'], ['api.weather.gov', 'NWS'], ['spartagis.ncem.org', 'FIMAN'], ['developer.nps.gov', 'NPS'], ['drivenc.gov', 'DriveNC'], ['ncpaws.org', 'NC stocking'], ['dwr.virginia.gov', 'VA stocking']];
+const srcOf = url => (HOSTS.find(([h]) => url.includes(h)) || [, 'Other'])[1];
+function track(name, ok, ms, err) {
+  const s = SRC[name] ||= { calls: 0, failed: 0, ms_total: 0, ms_max: 0, last_ok: null, error: null };
+  s.calls++; s.ms_total += ms; s.ms_max = Math.max(s.ms_max, ms);
+  if (ok) s.last_ok = new Date().toISOString(); else { s.failed++; s.error = String(err).slice(0, 120); }
+}
 async function getJSON(url, headers = UA, tries = 3) {
+  const name = srcOf(url);
   for (let i = 0; i < tries; i++) {
+    const t0 = Date.now();
     try {
       const r = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
-      if (r.ok) return await r.json();
+      if (r.ok) { const j = await r.json(); track(name, true, Date.now() - t0); return j; }
+      track(name, false, Date.now() - t0, 'HTTP ' + r.status);
       console.warn(url, r.status);
-    } catch (e) { console.warn(url, e.message); }
+    } catch (e) { track(name, false, Date.now() - t0, e.message); console.warn(url, e.message); }
     await new Promise(res => setTimeout(res, 1500 * (i + 1)));
   }
   return null;
@@ -160,7 +172,9 @@ const oldStock = prev.stocking || {};
 out.stocking = { fetched: oldStock.fetched || null, since: oldStock.since || new Date().toISOString().slice(0, 10), source: NCSTOCK_URL, hits: oldStock.hits || {} };
 if (!oldStock.fetched || Date.now() - Date.parse(oldStock.fetched) > 6 * 3600e3) {
   try {
+    const t0 = Date.now();
     const r = await fetch(NCSTOCK_URL, { headers: { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' }, signal: AbortSignal.timeout(30000) });
+    track('NC stocking', r.ok, Date.now() - t0, 'HTTP ' + r.status);
     if (r.ok) {
       const recs = parseStockings(await r.text());
       out.stocking.fetched = new Date().toISOString();
@@ -173,7 +187,7 @@ if (!oldStock.fetched || Date.now() - Date.parse(oldStock.fetched) > 6 * 3600e3)
           .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
       }
     } else console.warn('NC stocking page', r.status);
-  } catch (e) { console.warn('NC stocking page', e.message); }
+  } catch (e) { track('NC stocking', false, 30000, e.message); console.warn('NC stocking page', e.message); }
 }
 
 // Virginia trout stockings from the Virginia DWR stocking report (public page; recent stockings only),
@@ -183,7 +197,9 @@ const vaNorm = c => c.replace(/\s+County$/i, '').replace(/^City of\s+/i, '').rep
 out.stocking.va = { fetched: (oldStock.va || {}).fetched || null, since: (oldStock.va || {}).since || new Date().toISOString().slice(0, 10), source: VASTOCK_URL };
 if (!out.stocking.va.fetched || Date.now() - Date.parse(out.stocking.va.fetched) > 6 * 3600e3) {
   try {
+    const t0 = Date.now();
     const r = await fetch(VASTOCK_URL, { headers: { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' }, signal: AbortSignal.timeout(30000) });
+    track('VA stocking', r.ok, Date.now() - t0, 'HTTP ' + r.status);
     if (r.ok) {
       const html = await r.text();
       const recs = [];
@@ -204,7 +220,7 @@ if (!out.stocking.va.fetched || Date.now() - Date.parse(out.stocking.va.fetched)
           .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
       }
     } else console.warn('VA stocking report', r.status);
-  } catch (e) { console.warn('VA stocking report', e.message); }
+  } catch (e) { track('VA stocking', false, 30000, e.message); console.warn('VA stocking report', e.message); }
 }
 // Blue Ridge Parkway (NPS) alerts and park boundary. Only runs when the NPS_API_KEY secret is set
 // (free key from https://www.nps.gov/subjects/developer/get-started.htm).
@@ -262,3 +278,57 @@ const g = WATERS.filter(w => w.usgs).length;
 const miss = WATERS.filter(w => w.usgs && !(out.waters[w.id].flow && !out.waters[w.id].flow.stale)).map(w => `${w.id} (${w.usgs})`);
 if (miss.length) console.log('No live flow for: ' + miss.join(', '));
 console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged waters have live flow.`);
+
+// --- Admin status file (site/data/status.json) ------------------------------------------------
+// Data health only, for site/admin.html. Holds no keys or request URLs.
+{
+  let bands = {};
+  try { bands = JSON.parse(await readFile(new URL('../site/data/bands.json', import.meta.url), 'utf8')).gauges || {}; } catch {}
+  const RANGES = DATA.ranges || {};
+  const age = r => r && r.time ? Math.round((Date.now() - Date.parse(r.time)) / 60000) : null;
+  const waters = {};
+  for (const w of WATERS) {
+    const o = out.waters[w.id] || {}, r = o.flow || o.height;
+    const gauged = !!(w.usgs || w.fiman);
+    const status = !gauged ? 'no gauge' : !r ? 'no reading' : (r.stale || age(r) > 1440) ? 'stale' : 'live';
+    const hits = (out.stocking && out.stocking.hits && out.stocking.hits[w.id]) || [];
+    waters[w.id] = {
+      n: w.n, a: w.a, k: w.k, st: /\bVA\b|Virginia/.test(w.a) ? 'VA' : 'NC', usgs: w.usgs || null, fiman: w.fiman || null, status,
+      flow: o.flow ? o.flow.value : null, height: o.height ? o.height.value : null, temp: o.temp ? o.temp.value : null,
+      age_min: age(r), time: r ? r.time : null,
+      range: RANGES[w.id] ? 'local' : (w.usgs && bands[w.usgs]) ? 'bands' : 'none',
+      stocked: hits[0] ? hits[0].date : null,
+      closures: ((out.roads && out.roads.near) || {})[w.id] ? out.roads.near[w.id].length : 0,
+      note: w.gnote || null,
+    };
+  }
+  // Open findings from the weekly check (the public "data-check" issue), so the admin page shows one list.
+  let weekly = null;
+  try {
+    const repo = process.env.GITHUB_REPOSITORY || 'blckbeardOG/guides-friend';
+    const t0 = Date.now();
+    const r = await fetch(`https://api.github.com/repos/${repo}/issues?labels=data-check&state=open&per_page=1`, { headers: { 'User-Agent': 'FishermansFriend status', Accept: 'application/vnd.github+json', ...(process.env.GH_TOKEN ? { Authorization: 'Bearer ' + process.env.GH_TOKEN } : {}) }, signal: AbortSignal.timeout(15000) });
+    track('Weekly check', r.ok, Date.now() - t0, 'HTTP ' + r.status);
+    if (r.ok) {
+      const [i] = await r.json();
+      weekly = i ? { url: i.html_url, updated: i.updated_at, items: (i.body || '').split('\n').filter(l => /^\s*[-*] /.test(l)).map(l => l.replace(/^\s*[-*] /, '').trim()).slice(0, 40) } : { url: null, items: [] };
+    }
+  } catch (e) { track('Weekly check', false, 15000, e.message); }
+  const counts = {
+    USGS: Object.keys(got).length + ' readings for ' + ids.length + ' gauges',
+    FIMAN: Object.keys(fiman).length + ' of ' + fimanIds.length + ' gauges',
+    NWS: Object.values(out.waters).filter(x => x.weather && x.weather.periods).length + ' of ' + WATERS.length + ' forecasts',
+    'NC stocking': out.stocking && out.stocking.fetched ? 'fetched ' + out.stocking.fetched : 'not fetched',
+    'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched ? 'fetched ' + out.stocking.va.fetched : 'not fetched',
+    NPS: out.parkway ? (out.parkway.alerts || []).length + ' alerts' : 'not configured',
+    DriveNC: out.roads ? Object.keys(out.roads.near).length + ' waters with closures' : 'not configured',
+  };
+  const sources = {};
+  for (const k of ['USGS', 'FIMAN', 'NWS', 'NC stocking', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
+    const s = SRC[k];
+    sources[k] = s ? { calls: s.calls, failed: s.failed, ms_avg: Math.round(s.ms_total / s.calls), ms_max: s.ms_max, last_ok: s.last_ok, error: s.failed ? s.error : null, result: counts[k] || null }
+      : { calls: 0, failed: 0, last_ok: null, error: null, result: counts[k] || 'skipped this run' };
+  }
+  await writeFile(new URL('../site/data/status.json', import.meta.url), JSON.stringify({ updated: out.updated, finished: new Date().toISOString(), sources, waters, weekly }, null, 1));
+  console.log('Wrote status.json.');
+}
