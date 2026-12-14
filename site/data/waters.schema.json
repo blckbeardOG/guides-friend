@@ -42,7 +42,7 @@
       "additionalProperties": {
         "type": "object",
         "required": ["name", "s"],
-        "properties": { "name": { "type": "string" }, "s": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4, "description": "One entry per season, same order as seasons" }, "tip": { "type": "string" }, "cited": { "type": "array", "description": "Fly notes read directly from a source, shown with a link to it", "items": { "type": "object", "required": ["t", "u", "s"], "properties": { "t": { "type": "string", "description": "Source name" }, "u": { "type": "string", "format": "uri" }, "s": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4, "description": "One entry per season; empty string = nothing for that season" } }, "additionalProperties": false } } },
+        "properties": { "name": { "type": "string" }, "s": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4, "description": "One entry per season, same order as seasons" }, "tip": { "type": "string" }, "tipsrc": { "$ref": "#/$defs/link" }, "cited": { "type": "array", "description": "Fly notes read directly from a source, shown with a link to it", "items": { "type": "object", "required": ["t", "u", "s"], "properties": { "t": { "type": "string", "description": "Source name" }, "u": { "type": "string", "format": "uri" }, "s": { "type": "array", "items": { "type": "string" }, "minItems": 4, "maxItems": 4, "description": "One entry per season; empty string = nothing for that season" } }, "additionalProperties": false } } },
         "additionalProperties": false
       }
     },
