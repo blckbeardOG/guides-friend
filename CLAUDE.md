@@ -20,6 +20,7 @@ Fly fishing conditions for waters within 100 miles of Winston-Salem, NC (NC and 
 | `site/waters.js` | Loads `waters.json` (browser and Node) and exports the names `index.html` and the scripts use. No data here. |
 | `site/data/conditions.json` | Live data, written every 30 min by `scripts/update.mjs`. Not committed with real data; the deploy job builds it. |
 | `site/data/derived.json`, `streams.geojson`, `forest.geojson`, `land.geojson` | Map layers built by hand with `scripts/build_map_data.py` (NCWRC, Virginia DWR, USFS, NC State Property Office). `derived.json` holds per-water wild trout, National Forest and public land matches. |
+| `site/data/bands.json` | "Typical for this time of year" flow bands (25th/60th/85th percentile per month) per USGS gauge, from daily flows. Built by hand with `scripts/build_bands.mjs`. Shown only where `ranges` has no entry for the water, so adding Bill's numbers to `ranges` replaces a water's bands. |
 | `site/data/parkway.geojson` | Blue Ridge Parkway boundary, fetched by the updater when `NPS_API_KEY` is set. |
 | `site/index.html` | The whole page: map (Leaflet in `site/vendor/`), filters, cards. |
 | `site/gate.js` | Client-side password screen (stores a SHA-256 in localStorage). Deters casual visitors only. |
