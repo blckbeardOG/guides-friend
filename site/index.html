@@ -46,7 +46,7 @@ main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) 
 .mapbox:not(.simple) #oldmap{display:none}
 @media(max-width:860px){#map{height:420px}}
 .layers{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;padding:8px 4px 0}
-.report{margin-top:8px;font-size:14px}.report summary{cursor:pointer;color:var(--mute)}
+.cardfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:4px 16px;margin-top:8px;font-size:14px}.cardfoot details{flex:1 1 auto}.cardfoot summary{cursor:pointer;color:var(--mute);list-style:none;display:inline}.cardfoot summary::-webkit-details-marker{display:none}.cardfoot details[open]{flex-basis:100%}.srcs dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:8px 0}.srcs dt{font-weight:600}.srcs dd{margin:0}
 .layers label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .layers label[hidden]{display:none}
 .layers input{width:auto;min-height:0}
@@ -324,14 +324,29 @@ ${w.phone?`<p class="note"><b>${esc(w.phone)}</b></p>`:''}
 ${launches(w)}
 ${access(w)}
 ${flies}${year}
-${report(w)}
-<p class="totop"><a href="#top">Back to top ↑</a></p>
+<div class="cardfoot">${sources(w)}<a href="#top">Back to top ↑</a></div>
 </article>`;
 }
-// "Report a problem": opens a pre-filled GitHub issue naming the water and the field. Nothing is sent from the page.
+// "Sources and report a problem": one collapsed row per card. Lists where each block on the card comes from,
+// with the check date where one is recorded, and links that open a pre-filled GitHub issue (nothing is sent from the page).
 const RFIELDS=['Flow or gauge','Regulations','Flies','Stocking','Launches or access','Map pin','Other'];
-function report(w){const u=f=>'https://github.com/blckbeardOG/guides-friend/issues/new?'+new URLSearchParams({title:`Data problem: ${w.n} (${w.id}): ${f}`,labels:'data-report',body:`Water: ${w.n}\nWater id: ${w.id}\nField: ${f}\nPage: ${location.origin}${location.pathname}#w-${w.id}\n\nWhat is wrong:\n\nWhat it should be, and your source (link, sign, agency page):\n`});
-return`<details class="report"><summary>Report a problem</summary><p class="note">Pick what is wrong. It opens a pre-filled GitHub issue (free account needed); add your source if you have one.</p><p>${RFIELDS.map(f=>`<a href="${u(f)}" target="_blank" rel="noopener">${f}</a>`).join(' · ')}</p></details>`}
+const lk=(t,u)=>u?`<a href="${u}">${esc(t)}</a>`:esc(t),VER='<span class="verify">Verify</span>';
+function sources(w){const st=stateOf(w),out=[];
+const g=w.usgs?lk(`USGS gauge ${w.usgs}${w.gname?' '+w.gname:''}`,'https://waterdata.usgs.gov/monitoring-location/USGS-'+w.usgs+'/'):w.fiman?`NC Emergency Management FIMAN gauge ${esc(w.fiman)}${w.fname?' '+esc(w.fname):''}`:null;
+out.push(['Flow',g?g+(w.gproxy?' (nearby gauge, not on this water)':'')+', live':'No live gauge']);
+const R=RANGES[w.id];if(R)out.push(['Fishable range','Bill\'s local estimate']);else if(w.usgs&&BANDS&&BANDS.gauges&&BANDS.gauges[w.usgs])out.push(['Typical flow bars','USGS daily flow history']);
+const cty=(w.a.match(/^([A-Za-z]+)/)||[])[1]||'';
+const reg=st=='NC'?(w.k=='warm'?lk('NC regulations digest, warm water','https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations'):lk('NC regulations digest, mountain trout','https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-'+(cty.toUpperCase()<'N'?'a-m':'n-z'))):(w.k=='warm'?lk('Virginia DWR fishing regulations','https://dwr.virginia.gov/fishing/regulations/'):lk('Virginia DWR trout regulations','https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/'));
+out.push(['Regulations',reg+(w.v?' '+VER:'')]);
+const fl=[];for(const k of w.f){const F=FLIES[k];for(const c of F.cited||[])fl.push(lk(c.t,c.u)+' (read Dec 14, 2026)');if(F.tipsrc)fl.push(lk(F.tipsrc.t,F.tipsrc.u))}
+out.push(['Flies',[...new Set(fl)].join('; ')+(fl.length?'. ':'')+'Season lines are general picks '+VER]);
+if(STOCKMATCH[w.id]||VASTOCKMATCH[w.id])out.push(['Stocking',VASTOCKMATCH[w.id]?lk('Virginia DWR trout stocking report','https://dwr.virginia.gov/fishing/trout-stocking-schedule/'):lk('NCWRC daily trout stockings','https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx')+'; '+lk('NCWRC Delayed Harvest schedule','https://www.ncwildlife.gov/delayed-harvest-schedule')]);
+if(LAUNCHES[w.id])out.push(['Launches',w.amap?'Smith River Blueway access points':lk(LAUNCH_SRC.t,LAUNCH_SRC.u)+', checked Dec 2026']);
+const A=ACCESS[w.id];if(A&&A.src)out.push(['Walk-in access',lk(A.src.t,A.src.u)]);
+const FL=FLOATS[w.id];if(FL&&FL.src)out.push(['Float range',lk(typeof FL.src=='string'?new URL(FL.src).hostname.replace(/^www\./,''):FL.src.t,typeof FL.src=='string'?FL.src:FL.src.u)+(FL.est?'; large-water figure is an estimate':'')]);
+if(w.approx)out.push(['Map pin','Approximate '+VER]);
+const u=f=>'https://github.com/blckbeardOG/guides-friend/issues/new?'+new URLSearchParams({title:`Data problem: ${w.n} (${w.id}): ${f}`,labels:'data-report',body:`Water: ${w.n}\nWater id: ${w.id}\nField: ${f}\nPage: ${location.origin}${location.pathname}#w-${w.id}\n\nWhat is wrong:\n\nWhat it should be, and your source (link, sign, agency page):\n`});
+return`<details class="srcs"><summary>ⓘ Sources and report a problem</summary><dl>${out.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p><b>Report a problem:</b> ${RFIELDS.map(f=>`<a href="${u(f)}" target="_blank" rel="noopener">${f}</a>`).join(' · ')}</p><p class="note">Opens a pre-filled GitHub issue (free account needed).</p></details>`}
 // "Best water to fish today": ranks waters that have a live reading and a range (Bill's local estimate or the
 // typical-for-this-month band) using flow position, 3-hour trend, trout water temperature (Virginia DWR 68/77°F)
 // and today's NWS rain chance. Every point is listed as a reason, so the ranking can be checked.
