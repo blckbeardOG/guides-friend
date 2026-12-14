@@ -38,7 +38,11 @@
         "Light Cahill, Yellow Sally, terrestrials; fish early, small streams stay cooler",
         "BWOs, October caddis; streamers for pre-spawn browns"
       ],
-      "tip": "Blue Ridge Trout Unlimited favorites, no seasons given: Blue Winged Olive, Yallerhammer, Zebra Midge, RS2 Emerger, Pat's Rubber Legs, Blackburn Tellico Nymph, Bionic Ant, Pine Squirrel Zonker, Hot Head and Perdi-Worm Euro nymphs."
+      "tip": "Favorite flies for the season: Blue Winged Olive, Yallerhammer, Zebra Midge, RS2 Emerger, Pat's Rubber Legs, Blackburn Tellico Nymph, Bionic Ant, Pine Squirrel Zonker, Hot Head and Perdi-Worm Euro nymphs.",
+      "tipsrc": {
+        "t": "Blue Ridge TU, Flies, Gadgets & Tips",
+        "u": "https://www.blueridgetu.org/flies-gadgets--tips.html"
+      }
     },
     "dh": {
       "name": "Delayed Harvest stocked water",
