@@ -4,9 +4,9 @@
 //   (the page already says how old that data is).
 // - Map layers (geojson) and Leaflet: cached, refreshed in the background.
 // Map tiles are not cached. Bump VERSION when the list of shell files changes.
-const VERSION = 'ff-v1';
+const VERSION = 'ff-v2';
 const SHELL = ['./', 'index.html', 'gate.js', 'waters.js', 'data/waters.json', 'manifest.webmanifest',
-  'vendor/leaflet/leaflet.css', 'vendor/leaflet/leaflet.js', 'icons/icon-192.png'];
+  'trip.html', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/leaflet.js', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

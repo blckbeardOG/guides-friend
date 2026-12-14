@@ -25,6 +25,7 @@ Fly fishing conditions for waters within 100 miles of Winston-Salem, NC (NC and 
 | `site/data/history.json` | Last 48 hourly values per water (`{ t0, step, w: { <id>: { u, v[48] } } }`): USGS flow, or height where the range is in feet, from the USGS `continuous` collection; FIMAN height accumulates run to run. Drives trend arrows and sparklines. Written by `scripts/update.mjs`; not committed. |
 | `site/data/parkway.geojson` | Blue Ridge Parkway boundary, fetched by the updater when `NPS_API_KEY` is set. |
 | `site/index.html` | The whole page: map (Leaflet in `site/vendor/`), filters, cards. |
+| `site/trip.html` | Printable, offline trip card for one water (`trip.html?id=<id>`): conditions, forecast, regulations, flies, access, launches, floating. Reads the same data files; cached by the service worker. |
 | `site/gate.js` | Client-side password screen (stores a SHA-256 in localStorage). Deters casual visitors only. |
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | Installable web app. Network first, cached fallback for offline. Bump `VERSION` in `sw.js` when its shell file list changes. |
 | `scripts/update.mjs` | USGS flow/height/temp, FIMAN gauge height (spartagis.ncem.org), NWS forecasts, NC and VA stocking, NPS alerts, DriveNC road closures -> `conditions.json`. |
