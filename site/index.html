@@ -16,9 +16,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="gate.js?v=5"></script>
 <meta name="description" content="Live river flows, water temperature, weather, regulations, stocking and seasonal flies for fly fishing within 100 miles of Winston-Salem, NC, including the Blue Ridge Parkway and southwest Virginia.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Self-hosted fonts (SIL Open Font License, files in fonts/, from Fontsource) */
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format("woff2")}
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#101716);--card:light-dark(#fff,#18211f);--ink:light-dark(#1b2523,#e6ece9);--mute:light-dark(#56635f,#9aa8a3);--line:light-dark(#d6ddd9,#2a3532);--water:light-dark(#1f6f8b,#5fb3cf);--land:light-dark(#dfe6dc,#1a2422);--acc:#d9482b;--band:light-dark(#1b2523,#0a0f0e);--warm:light-dark(#b86e12,#e3a04a)}
 :root[data-theme=light]{color-scheme:light}
 .theme{display:inline-flex;gap:4px;margin:12px 0 0 10px;vertical-align:middle}
