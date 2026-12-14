@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Fisherman's Friend</title>
+<meta name="robots" content="noindex">
+<script>try{const t=localStorage.getItem('ff-theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="gate.js?v=5"></script>
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#101716);--card:light-dark(#fff,#18211f);--ink:light-dark(#1b2523,#e6ece9);--mute:light-dark(#5b6763,#9fb0aa);--line:light-dark(#d9e0dc,#2c3835);--ok:#2e8b57;--warn:#c98a12;--bad:#c4262e;--na:#7b8a85}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,main{max-width:1240px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
+h1{font-size:26px;margin:0}h2{font-size:19px;margin:24px 0 10px}
+a{color:light-dark(#1f6f8b,#7cc4de)}
+.mute{color:var(--mute);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.tile b{display:block;font-size:28px;line-height:1.1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+.card ul{margin:8px 0;padding-left:20px}.card li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--card);cursor:pointer;user-select:none;white-space:nowrap}
+th[aria-sort=ascending]::after{content:" ▲"}th[aria-sort=descending]::after{content:" ▼"}
+tbody tr{cursor:pointer}tbody tr:hover{background:light-dark(#eef3f1,#1f2a28)}
+tr.det td{background:light-dark(#f7f9f8,#141c1a);cursor:default;font-size:13px}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.live{background:var(--ok)}.stale{background:var(--warn)}.noreading{background:var(--bad)}.nogauge{background:var(--na)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.controls input,.controls select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header><h1>Data health</h1><span class="mute" id="upd">Loading…</span><a href="./">Back to the site</a></header>
+<main>
+<div class="tiles" id="tiles"></div>
+<h2>Needs attention</h2><div class="card" id="attn"></div>
+<h2>Data sources</h2><div class="wrap"><table id="srcs"><thead><tr><th>Source</th><th>Result this run</th><th>Last success</th><th class="num">Calls</th><th class="num">Failed</th><th class="num">Avg ms</th><th class="num">Max ms</th><th>Last error</th></tr></thead><tbody></tbody></table></div>
+<h2>Every water</h2>
+<div class="controls">
+<input id="q" type="search" placeholder="Search waters" aria-label="Search waters">
+<select id="fs" aria-label="Status"><option value="">Any status</option><option>live</option><option>stale</option><option>no reading</option><option>no gauge</option></select>
+<select id="fst" aria-label="State"><option value="">NC and VA</option><option>NC</option><option>VA</option></select>
+<select id="fk" aria-label="Kind"><option value="">Trout and warmwater</option><option value="trout">Trout</option><option value="warm">Warmwater</option></select>
+<select id="fr" aria-label="Range"><option value="">Any range</option><option value="local">Local estimate</option><option value="bands">History bands</option><option value="none">No range</option></select>
+</div>
+<div class="wrap"><table id="tw"><thead><tr>
+<th data-k="n">Water</th><th data-k="st">State</th><th data-k="gauge">Gauge</th><th data-k="flow" class="num">Flow cfs</th><th data-k="height" class="num">Height ft</th><th data-k="temp" class="num">Temp °F</th><th data-k="age_min" class="num">Reading age</th><th data-k="status">Status</th><th data-k="range">Range</th><th data-k="stocked">Last stocked</th><th data-k="closures" class="num">Closures</th>
+</tr></thead><tbody></tbody></table></div>
+<p class="mute">From <code>data/status.json</code>, written by the 30-minute updater. Shows data health only. The weekly check's open findings appear under Needs attention.</p>
+</main>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago=m=>m==null?'':m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' d';
+const when=t=>t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'never';
+const RL={local:'Local estimate',bands:'History bands',none:'None'};
+let S,rows=[],sk='status',sd=1,open=null;
+const ORDER={'no reading':0,stale:1,live:2,'no gauge':3};
+function render(){
+  const W=Object.entries(S.waters).map(([id,w])=>({id,...w,gauge:w.usgs?'USGS '+w.usgs:w.fiman?'FIMAN '+w.fiman:''}));
+  const g=W.filter(w=>w.usgs||w.fiman),live=g.filter(w=>w.status=='live');
+  document.getElementById('upd').textContent='Updated '+when(S.updated)+' · run took '+Math.round((Date.parse(S.finished)-Date.parse(S.updated))/1000)+' s';
+  document.getElementById('tiles').innerHTML=[[live.length+' of '+g.length,'gauged waters live'],[W.length-g.length,'waters with no gauge'],[W.filter(w=>w.range=='none').length,'waters with no range'],[when(S.updated),'last update']].map(([b,s])=>`<div class="tile"><b>${esc(b)}</b><span class="mute">${esc(s)}</span></div>`).join('');
+  const att=[];
+  W.filter(w=>w.status=='no reading').forEach(w=>att.push(`<b>${esc(w.n)}</b>: no reading from ${esc(w.gauge)}`));
+  W.filter(w=>w.status=='stale').forEach(w=>att.push(`<b>${esc(w.n)}</b>: reading ${ago(w.age_min)} old from ${esc(w.gauge)}`));
+  Object.entries(S.sources).forEach(([k,s])=>{if(s.failed&&s.calls&&s.failed>=s.calls)att.push(`<b>${esc(k)}</b>: every call failed this run (${esc(s.error)})`);else if(s.failed)att.push(`<b>${esc(k)}</b>: ${s.failed} of ${s.calls} calls failed (${esc(s.error)})`);if(s.ms_max>15000)att.push(`<b>${esc(k)}</b>: slow, slowest call ${Math.round(s.ms_max/1000)} s`)});
+  const wk=S.weekly;if(wk&&wk.items&&wk.items.length)att.push(`<b>Weekly check</b> (<a href="${esc(wk.url)}">open issue</a>, updated ${when(wk.updated)}):<ul>${wk.items.map(i=>`<li>${esc(i.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))}</li>`).join('')}</ul>`);
+  document.getElementById('attn').innerHTML=att.length?`<ul>${att.map(a=>`<li>${a}</li>`).join('')}</ul>`:'<p>Nothing needs attention.</p>';
+  document.querySelector('#srcs tbody').innerHTML=Object.entries(S.sources).map(([k,s])=>`<tr><td><b>${esc(k)}</b></td><td>${esc((s.result||'').replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/,m=>when(m)))}</td><td>${when(s.last_ok)}</td><td class="num">${s.calls}</td><td class="num">${s.failed}</td><td class="num">${s.ms_avg??''}</td><td class="num">${s.ms_max??''}</td><td>${esc(s.error||'')}</td></tr>`).join('');
+  rows=W;table();
+}
+function table(){
+  const q=document.getElementById('q').value.toLowerCase(),fs=fsv('fs'),fst=fsv('fst'),fk=fsv('fk'),fr=fsv('fr');
+  const key=sk=='status'?w=>ORDER[w.status]:w=>w[sk];
+  const R=rows.filter(w=>(!q||(w.n+' '+w.a).toLowerCase().includes(q))&&(!fs||w.status==fs)&&(!fst||w.st==fst)&&(!fk||w.k==fk)&&(!fr||w.range==fr))
+    .sort((a,b)=>{const x=key(a),y=key(b);if(x==y)return a.n.localeCompare(b.n);if(x==null||x==='')return 1;if(y==null||y==='')return -1;return(x<y?-1:1)*sd});
+  document.querySelectorAll('#tw th').forEach(th=>th.setAttribute('aria-sort',th.dataset.k==sk?(sd>0?'ascending':'descending'):'none'));
+  document.querySelector('#tw tbody').innerHTML=R.map(w=>`<tr data-id="${w.id}"><td><b>${esc(w.n)}</b><br><span class="mute">${esc(w.a)}</span></td><td>${w.st}</td><td>${esc(w.gauge)}</td><td class="num">${w.flow!=null?Math.round(w.flow).toLocaleString():''}</td><td class="num">${w.height!=null?w.height.toFixed(2):''}</td><td class="num">${w.temp!=null?Math.round(w.temp*9/5+32):''}</td><td class="num">${ago(w.age_min)}</td><td><span class="pill ${w.status.replace(' ','')}">${w.status}</span></td><td>${RL[w.range]}</td><td>${esc(w.stocked||'')}</td><td class="num">${w.closures||''}</td></tr>`+(open==w.id?`<tr class="det"><td colspan="11">Id <code>${w.id}</code> · ${w.k=='trout'?'Trout':'Warmwater'}${w.time?' · last reading '+when(w.time):''}${w.usgs?` · <a href="https://waterdata.usgs.gov/monitoring-location/USGS-${w.usgs}/">USGS gauge page</a>`:''} · <a href="./#w-${w.id}">Tile on the site</a>${w.note?'<br>'+esc(w.note):''}</td></tr>`:'')).join('')||'<tr><td colspan="11">No waters match.</td></tr>';
+}
+const fsv=id=>document.getElementById(id).value;
+['q','fs','fst','fk','fr'].forEach(id=>document.getElementById(id).addEventListener('input',table));
+document.querySelector('#tw thead').addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;sd=sk==k?-sd:1;sk=k;table()});
+document.querySelector('#tw tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr||e.target.closest('a'))return;open=open==tr.dataset.id?null:tr.dataset.id;table()});
+fetch('data/status.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j;render()}).catch(()=>{document.getElementById('upd').textContent='No status file yet. It appears after the next 30-minute update.'});
+</script>
+</body>
+</html>
