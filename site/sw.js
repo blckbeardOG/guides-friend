@@ -4,7 +4,7 @@
 //   (the page already says how old that data is).
 // - Map layers (geojson), fonts and Leaflet: cached, refreshed in the background.
 // Map tiles are not cached. Bump VERSION when the list of shell files changes.
-const VERSION = 'ff-v3';
+const VERSION = 'ff-v4';
 const SHELL = ['./', 'index.html', 'gate.js', 'waters.js', 'data/waters.json', 'manifest.webmanifest',
   'trip.html', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/leaflet.js', 'icons/icon-192.png',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2',
@@ -25,6 +25,12 @@ async function networkFirst(req) {
   try {
     const r = await fetch(req);
     if (r.ok) c.put(key(req), r.clone());
+    // An error response (e.g. a GitHub Pages 404 or 5xx while the domain or certificate is changing) falls back
+    // to the last good copy instead of showing the error. Live data then shows its age, as it does offline.
+    else {
+      const hit = await c.match(key(req)) || (req.mode === 'navigate' && await c.match(new URL('index.html', self.registration.scope).href));
+      if (hit) return hit;
+    }
     return r;
   } catch (e) {
     const hit = await c.match(key(req)) || (req.mode === 'navigate' && await c.match(new URL('index.html', self.registration.scope).href));
