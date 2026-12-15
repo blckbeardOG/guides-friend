@@ -1,6 +1,6 @@
 # Fisherman's Friend - Piedmont Edition
 
-Fly fishing conditions for waters within 100 miles of Winston-Salem, NC (NC and VA): trout and warmwater, live flows, weather, regulations, access, launches, seasonal flies. Live at https://fishing.wbmitchell.com (GitHub Pages from `site/`). Pushing to `main` deploys.
+Fly fishing conditions for waters within 100 miles of Winston-Salem, NC (NC and VA): trout and warmwater, live flows, weather, regulations, access, launches, seasonal flies. Live at https://flyfishfriend.com (GitHub Pages from `site/`). Pushing to `main` deploys.
 
 ## Rules
 
@@ -48,8 +48,8 @@ Workflows: `deploy.yml` (push, every 30 min, manual), `check.yml` (Mondays, manu
 
 The app reads the same two public files the page reads:
 
-- `https://fishing.wbmitchell.com/data/waters.json`: static reference data, versioned by `schema_version`. Bump it (and the schema) when a field is renamed or removed; adding optional fields is fine without a bump.
-- `https://fishing.wbmitchell.com/data/conditions.json`: `{ updated, waters: { <id>: { flow, height, temp, flow2, xg, weather } }, stocking: { fetched, since, source, hits: { <id>: [{ date, county, stream, cls }] }, va: { fetched, since, source } }, parkway: { alerts }, roads?: { fetched, source, near: { <id>: [{ road, desc, county, full, km, start, end, updated }] } } }`. `roads` holds NCDOT DriveNC closures within 8 km of NC pins, and is present only when `DRIVENC_API_KEY` is set. Each reading is `{ value, unit, time, site, stale? }` (`site` is the USGS gauge number). `stale: true` means the reading is more than 24 hours old, or this run failed and the last good value was kept. Clients should check `time` too and never present a reading over 24 hours old as current.
+- `https://flyfishfriend.com/data/waters.json`: static reference data, versioned by `schema_version`. Bump it (and the schema) when a field is renamed or removed; adding optional fields is fine without a bump.
+- `https://flyfishfriend.com/data/conditions.json`: `{ updated, waters: { <id>: { flow, height, temp, flow2, xg, weather } }, stocking: { fetched, since, source, hits: { <id>: [{ date, county, stream, cls }] }, va: { fetched, since, source } }, parkway: { alerts }, roads?: { fetched, source, near: { <id>: [{ road, desc, county, full, km, start, end, updated }] } } }`. `roads` holds NCDOT DriveNC closures within 8 km of NC pins, and is present only when `DRIVENC_API_KEY` is set. Each reading is `{ value, unit, time, site, stale? }` (`site` is the USGS gauge number). `stale: true` means the reading is more than 24 hours old, or this run failed and the last good value was kept. Clients should check `time` too and never present a reading over 24 hours old as current.
 
 ## Secrets
 
