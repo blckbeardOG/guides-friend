@@ -1,13 +1,13 @@
 // Weekly health check. Looks for dead USGS and FIMAN gauges, broken links and stale stocking data,
 // and writes a Markdown report to check-report.md (and the Actions job summary).
 // Exit code is 0 even when problems are found; the workflow reads the report and opens an issue.
-// Optional env: USGS_API_KEY, SITE_URL (default https://flyfishfriend.com).
+// Optional env: USGS_API_KEY, SITE_URL (default: https:// plus the domain in site/CNAME).
 import { readFile, writeFile, appendFile } from 'node:fs/promises';
 
 const ROOT = new URL('../', import.meta.url);
 const D = JSON.parse(await readFile(new URL('site/data/waters.json', ROOT), 'utf8'));
 const HTML = await readFile(new URL('site/index.html', ROOT), 'utf8');
-const SITE = (process.env.SITE_URL || 'https://flyfishfriend.com').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://' + (await readFile(new URL('site/CNAME', ROOT), 'utf8')).trim()).replace(/\/$/, '');
 const UA = 'FishermansFriend weekly link check (personal fishing conditions site)';
 const DAY = 864e5;
 const problems = { gauges: [], links: [], manual: [], stocking: [] };

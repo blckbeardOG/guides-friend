@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://flyfishfriend.com/data/waters.schema.json",
   "title": "Fisherman's Friend water data",
   "description": "Static reference data: waters, regulations, launches, access, ranges, flies and stocking matchers. Keys of the per-water maps (launches, floats, access, ranges, nc_classes, va_classes, *_stock_match) are water ids from waters[].id. Bump schema_version when a field is renamed or removed.",
   "type": "object",

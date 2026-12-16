@@ -2,6 +2,8 @@
 
 Fly fishing conditions for waters within 100 miles of Winston-Salem, NC (NC and VA): trout and warmwater, live flows, weather, regulations, access, launches, seasonal flies. Live at https://flyfishfriend.com (GitHub Pages from `site/`). Pushing to `main` deploys.
 
+**Domain:** the one place to change it is `site/CNAME` (scripts read it; the page uses relative URLs only). The live domain itself is set in GitHub Pages settings, because the Actions deploy ignores the CNAME file. To move domains: add the new DNS records first, wait until they resolve, then change Pages settings and `site/CNAME` together. `redirect/` holds a page for an old address to forward visitors (see `redirect/README.md`).
+
 ## Rules
 
 - **Accuracy first.** Every regulation, gauge, range or pin needs a cited source, or a visible "verify" (`v: 1`) or "local estimate" label. Never invent numbers.
