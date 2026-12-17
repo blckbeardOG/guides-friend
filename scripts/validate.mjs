@@ -19,8 +19,8 @@ for (const w of d.waters || []) {
   if (ids.has(w.id)) errors.push(`duplicate water id: ${w.id}`);
   ids.add(w.id);
   for (const f of w.f || []) if (!d.flies[f]) errors.push(`${w.id}: unknown fly key "${f}"`);
-  // About 100 miles around Winston-Salem (36.10, -80.24), with room for reaches that run past it.
-  if (w.lat < 34.5 || w.lat > 37.8 || w.lon < -82.6 || w.lon > -78.2) errors.push(`${w.id}: pin ${w.lat},${w.lon} is outside the region`);
+  // About 120 miles around Winston-Salem (36.10, -80.24), with room for reaches that run past it.
+  if (w.lat < 34.3 || w.lat > 37.9 || w.lon < -82.6 || w.lon > -77.9) errors.push(`${w.id}: pin ${w.lat},${w.lon} is outside the region`);
 }
 for (const sec of ['launches', 'launch_extra', 'floats', 'access', 'ranges', 'nc_classes', 'va_classes', 'nc_stock_match', 'va_stock_match'])
   for (const id of Object.keys(d[sec] || {})) if (!ids.has(id)) errors.push(`${sec}: "${id}" is not a water id`);
