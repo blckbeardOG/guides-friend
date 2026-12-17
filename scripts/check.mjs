@@ -105,9 +105,54 @@ else {
   }
 }
 
+// --- Regulation class cross-check ----------------------------------------------------------
+// Compares each trout water's class codes (nc_classes, va_classes) with the state layers near its pin,
+// on the same stream name. Findings are for review: the NCWRC layer reflects the 2015-16 digest, so the
+// current digest decides. Neither layer is used for regulation text.
+problems.classes = [];
+const NCL = 'https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOTApp_ESM/NCDOT_WRCPMTWStreams/MapServer/0/query';
+const VAL = 'https://services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters/FeatureServer/1/query';
+const NCCODE = { 'Hatchery Supported Trout Waters': 'HS', 'Delayed Harvest Trout Waters': 'DH', 'Wild Trout Waters': 'WT', 'Wild Trout/Natural Bait Waters': 'WT', 'Catch and Release/Artificial Lures Only Trout Waters': 'CR', 'Catch and Release/Artificial Flies Only Trout Waters': 'CR', 'Special Regulation Trout Waters': 'SR' };
+const km = (a, b, c, d) => { const r = x => x * Math.PI / 180; return 12742 * Math.asin(Math.sqrt(Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2)); };
+// Stream key: the name without generic words, e.g. "Big Horse Creek" -> "big horse".
+const key = n => String(n || '').toLowerCase().replace(/\b(creek|river|fork|prong|ck|cr|r|the|of|and|north|south|east|west|n|s|e|w|nf|sf|ef|wf|lake)\b\.?/g, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+async function near(url, w, nameField, extra) {
+  const q = new URLSearchParams({ where: '1=1', outFields: nameField + ',' + extra, geometry: `${w.lon - 0.03},${w.lat - 0.03},${w.lon + 0.03},${w.lat + 0.03}`, geometryType: 'esriGeometryEnvelope', inSR: '4326', outSR: '4326', spatialRel: 'esriSpatialRelIntersects', returnGeometry: 'true', f: 'json' });
+  const r = await fetch(url + '?' + q, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const wk = key(w.n);
+  return ((await r.json()).features || []).filter(f => {
+    const nk = key(f.attributes[nameField]); if (!nk || !wk.includes(nk.split(' ')[0])) return false;
+    return (f.geometry.paths || []).some(p => p.some(([x, y]) => km(w.lat, w.lon, y, x) < 2));
+  }).map(f => f.attributes);
+}
+let classChecked = 0;
+// Lakes are not in the stream layers.
+for (const w of D.waters.filter(w => w.k === 'trout' && !/\bLake\b/.test(w.n))) {
+  const nc = (D.nc_classes || {})[w.id], va = (D.va_classes || {})[w.id];
+  if (!nc && !va) continue;
+  try {
+    let site, layer, src;
+    if (nc) {
+      site = new Set(nc.filter(c => ['HS', 'DH', 'WT', 'CR', 'SR'].includes(c)));
+      layer = new Set((await near(NCL, w, 'Displ_Name', 'FIRST_WRC_')).map(a => NCCODE[a.FIRST_WRC_]).filter(Boolean));
+      src = 'NCWRC trout waters layer';
+    } else {
+      site = new Set(va.filter(c => ['A', 'B', 'C', 'DH', 'FF', 'SR', 'CR'].includes(c)).map(c => c === 'CR' ? 'SR' : c));
+      layer = new Set((await near(VAL, w, 'Waterbody', 'Designation,StockSched')).flatMap(a => [['A', 'B', 'C'].includes(a.StockSched) ? a.StockSched : null, ['DH', 'FF', 'SR'].includes(a.Designation) ? a.Designation : null]).filter(Boolean));
+      src = 'Virginia DWR stocked trout layer';
+    }
+    classChecked++;
+    if (!layer.size) { problems.classes.push(`${w.id} (${w.n}): no ${src} reach with this name within 2 km of the pin. Check the pin or the name.`); continue; }
+    const miss = [...site].filter(c => !layer.has(c)), extra = [...layer].filter(c => !site.has(c));
+    if (miss.length || extra.length) problems.classes.push(`${w.id} (${w.n}): site has ${[...site].join(', ') || 'none'}; ${src} near the pin has ${[...layer].join(', ')}.${miss.length ? ' Not in the layer: ' + miss.join(', ') + '.' : ''}${extra.length ? ' Only in the layer: ' + extra.join(', ') + '.' : ''} Check the current ${nc ? 'NC digest' : 'Virginia DWR list'}.`);
+  } catch (e) { problems.classes.push(`${w.id}: could not check (${e.message})`); }
+  await sleep(250);
+}
+
 // --- Report -------------------------------------------------------------------------------
 const sec = (title, list, empty) => `### ${title}\n\n${list.length ? list.map(x => '- ' + x).join('\n') : empty}\n`;
-const count = problems.gauges.length + problems.links.length + problems.stocking.length;
+const count = problems.gauges.length + problems.links.length + problems.stocking.length + problems.classes.length;
 const md = [
   `## Weekly data check, ${new Date().toISOString().slice(0, 10)}`,
   count ? `${count} problem(s) found.` : 'No problems found.',
@@ -115,6 +160,7 @@ const md = [
   sec('Broken links', problems.links, `All ${urls.size} links answered.`),
   sec('Links to check by hand', problems.manual, 'None.'),
   sec('Stocking data', problems.stocking, 'Stocking data is current.'),
+  sec('Regulation class vs state layers (review against the current digest)', problems.classes, `All ${classChecked} trout waters with class codes match the state layers near their pins.`),
 ].join('\n\n');
 await writeFile(new URL('check-report.md', ROOT), md + '\n');
 if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, md + '\n');
