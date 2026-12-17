@@ -42,6 +42,7 @@ tr.det td{background:light-dark(#f7f9f8,#141c1a);cursor:default;font-size:13px}
 <main>
 <div class="tiles" id="tiles"></div>
 <h2>Needs attention</h2><div class="card" id="attn"></div>
+<h2>Coverage gaps</h2><div class="card" id="gaps"></div>
 <h2>Data sources</h2><div class="wrap"><table id="srcs"><thead><tr><th>Source</th><th>Result this run</th><th>Last success</th><th class="num">Calls</th><th class="num">Failed</th><th class="num">Avg ms</th><th class="num">Max ms</th><th>Last error</th></tr></thead><tbody></tbody></table></div>
 <h2>Every water</h2>
 <div class="controls">
@@ -67,13 +68,24 @@ function render(){
   const W=Object.entries(S.waters).map(([id,w])=>({id,...w,gauge:w.usgs?(/-/.test(w.usgs)?w.usgs:'USGS '+w.usgs):w.fiman?'FIMAN '+w.fiman:''}));
   const g=W.filter(w=>w.usgs||w.fiman),live=g.filter(w=>w.status=='live');
   document.getElementById('upd').textContent='Updated '+when(S.updated)+' · run took '+Math.round((Date.parse(S.finished)-Date.parse(S.updated))/1000)+' s';
-  document.getElementById('tiles').innerHTML=[[live.length+' of '+g.length,'gauged waters live'],[W.length-g.length,'waters with no gauge'],[W.filter(w=>w.range=='none').length,'waters with no range'],[when(S.updated),'last update']].map(([b,s])=>`<div class="tile"><b>${esc(b)}</b><span class="mute">${esc(s)}</span></div>`).join('');
+  document.getElementById('tiles').innerHTML=[[live.length+' of '+g.length,'gauged waters live'],[W.length-g.length,'waters with no gauge'],[W.filter(w=>w.range=='none').length,'waters with no range'],[W.filter(w=>w.status!='live').length,'waters with no live data'],[when(S.updated),'last update']].map(([b,s])=>`<div class="tile"><b>${esc(b)}</b><span class="mute">${esc(s)}</span></div>`).join('');
   const att=[];
   W.filter(w=>w.status=='no reading').forEach(w=>att.push(`<b>${esc(w.n)}</b>: no reading from ${esc(w.gauge)}`));
   W.filter(w=>w.status=='stale').forEach(w=>att.push(`<b>${esc(w.n)}</b>: reading ${ago(w.age_min)} old from ${esc(w.gauge)}`));
   Object.entries(S.sources).forEach(([k,s])=>{if(s.failed&&s.calls&&s.failed>=s.calls)att.push(`<b>${esc(k)}</b>: every call failed this run (${esc(s.error)})`);else if(s.failed)att.push(`<b>${esc(k)}</b>: ${s.failed} of ${s.calls} calls failed (${esc(s.error)})`);if(s.ms_max>15000)att.push(`<b>${esc(k)}</b>: slow, slowest call ${Math.round(s.ms_max/1000)} s`)});
+  Object.entries(S.sources).forEach(([k,s])=>{if(k!='Weekly check'&&s.calls&&!s.cached&&s.last_ok&&Date.now()-Date.parse(s.last_ok)>72e5)att.push(`<b>${esc(k)}</b>: no success since ${when(s.last_ok)}`)});
   const wk=S.weekly;if(wk&&wk.items&&wk.items.length)att.push(`<b>Weekly check</b> (<a href="${esc(wk.url)}">open issue</a>, updated ${when(wk.updated)}):<ul>${wk.items.map(i=>`<li>${esc(i.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))}</li>`).join('')}</ul>`);
   document.getElementById('attn').innerHTML=att.length?`<ul>${att.map(a=>`<li>${a}</li>`).join('')}</ul>`:'<p>Nothing needs attention.</p>';
+  // Gaps in coverage: not broken, but places where the site shows less than it could.
+  const nm=L=>L.map(w=>esc(w.n)).join(', ');
+  const gaps=[
+    [W.filter(w=>w.range=='local'&&!w.usgs&&!w.fiman),'have your range but no gauge, so the range can never show a live reading'],
+    [g.filter(w=>w.status=='live'&&w.temp==null&&w.usgs),'have a live USGS gauge with no water temperature'],
+    [W.filter(w=>w.proxy),'use a gauge that is not on the water itself (proxy)'],
+    [W.filter(w=>w.status!='live'),'show no live reading at all (no gauge, stale or no reading)'],
+  ].filter(([L])=>L.length).map(([L,t])=>`<details><summary><b>${L.length}</b> ${L.length==1?"water":"waters"} ${t.replace(/^have /,L.length==1?"has ":"have ").replace(/^use /,L.length==1?"uses ":"use ").replace(/^show /,L.length==1?"shows ":"show ")}</summary><p>${nm(L)}</p></details>`);
+  const un=S.dh_unmatched||[];if(un.length)gaps.push(`<details><summary><b>${un.length}</b> NC Delayed Harvest streams are not on the site</summary><p>${un.map(esc).join('; ')}</p></details>`);
+  document.getElementById('gaps').innerHTML=gaps.length?gaps.join(''):'<p>No gaps.</p>';
   document.querySelector('#srcs tbody').innerHTML=Object.entries(S.sources).map(([k,s])=>`<tr><td><b>${esc(k)}</b></td><td>${esc((s.result||'').replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/,m=>when(m)))}</td><td>${when(s.last_ok)}</td><td class="num">${s.calls}</td><td class="num">${s.failed}</td><td class="num">${s.ms_avg??''}</td><td class="num">${s.ms_max??''}</td><td>${esc(s.error||'')}</td></tr>`).join('');
   rows=W;table();
 }
