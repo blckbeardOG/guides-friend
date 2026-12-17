@@ -27,7 +27,7 @@ const h = { 'User-Agent': UA, Accept: 'application/geo+json, application/json' }
 if (process.env.USGS_API_KEY) h['X-Api-Key'] = process.env.USGS_API_KEY;
 let usgsOk = true;
 for (let i = 0; i < ids.length; i += 12) {
-  const q = new URLSearchParams({ f: 'json', limit: '1000', monitoring_location_id: ids.slice(i, i + 12).map(x => 'USGS-' + x).join(','), parameter_code: '00060,00065,00010' });
+  const q = new URLSearchParams({ f: 'json', limit: '1000', monitoring_location_id: ids.slice(i, i + 12).map(x => (/-/.test(x) ? x : 'USGS-' + x)).join(','), parameter_code: '00060,00065,00010' });
   try {
     const r = await fetch('https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?' + q, { headers: h, signal: AbortSignal.timeout(30000) });
     if (!r.ok) { usgsOk = false; console.warn('USGS', r.status); continue; }
@@ -41,8 +41,8 @@ for (let i = 0; i < ids.length; i += 12) {
 }
 if (usgsOk) for (const [id, used] of gauges) {
   const t = newest[id];
-  if (!t) problems.gauges.push(`USGS ${id}: no current reading. Used by ${used.join(', ')}. [Gauge page](https://waterdata.usgs.gov/monitoring-location/USGS-${id}/)`);
-  else if (Date.now() - Date.parse(t) > 3 * DAY) problems.gauges.push(`USGS ${id}: last reading ${t.slice(0, 10)}. Used by ${used.join(', ')}. [Gauge page](https://waterdata.usgs.gov/monitoring-location/USGS-${id}/)`);
+  if (!t) problems.gauges.push(`USGS ${id}: no current reading. Used by ${used.join(', ')}. [Gauge page](https://waterdata.usgs.gov/monitoring-location/${/-/.test(id) ? id : 'USGS-' + id}/)`);
+  else if (Date.now() - Date.parse(t) > 3 * DAY) problems.gauges.push(`USGS ${id}: last reading ${t.slice(0, 10)}. Used by ${used.join(', ')}. [Gauge page](https://waterdata.usgs.gov/monitoring-location/${/-/.test(id) ? id : 'USGS-' + id}/)`);
 }
 else problems.gauges.push('The USGS API did not answer every request, so gauges were not checked this week.');
 // NC Emergency Management FIMAN gauges (height only), flagged the same way.

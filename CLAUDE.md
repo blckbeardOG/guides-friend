@@ -42,7 +42,7 @@ Workflows: `deploy.yml` (push, every 30 min, manual), `check.yml` (Mondays, manu
 ## Adding or changing a water
 
 1. Edit `site/data/waters.json`. Field meanings are in `waters.schema.json`; provenance per section goes in `notes`.
-2. Water fields: `id`, `n` name, `a` area line, `k` `trout`|`warm`, `f` fly keys, `reg` regulation text, `v` 1 = show Verify, `lat`/`lon` pin, optional `usgs` gauge (+ `gname`; `fiman` NC Emergency Management FIMAN gauge SITE_ID + `fname` for gauge height where no USGS gauge reports; `gproxy` when the gauge is not at this water; `gnote` for gauge history or why there is none), `st` stocking page, `sp`, `link`, `xg` extra gauges.
+2. Water fields: `id`, `n` name, `a` area line, `k` `trout`|`warm`, `f` fly keys, `reg` regulation text, `v` 1 = show Verify, `lat`/`lon` pin, optional `usgs` gauge (a USGS number, or another agency's gauge in USGS Water Data with its prefix, e.g. `VA087-03167217` for Virginia DEQ) (+ `gname`; `fiman` NC Emergency Management FIMAN gauge SITE_ID + `fname` for gauge height where no USGS gauge reports; `gproxy` when the gauge is not at this water; `gnote` for gauge history or why there is none), `st` stocking page, `sp`, `link`, `xg` extra gauges.
 3. Per-water extras are maps keyed by water id: `ranges`, `floats`, `launches`, `access`, `nc_classes`/`va_classes`, `nc_stock_match`/`va_stock_match` (regex stored as `{pattern, flags}`).
 4. Check a new gauge actually reports now: `https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=USGS-<id>` (many old stations stopped years ago).
 5. `npm ci && npm run validate`.
