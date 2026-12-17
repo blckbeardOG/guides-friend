@@ -114,6 +114,7 @@ Promise.all(['waters','bands'].map(f=>fetch('data/'+f+'.json').then(r=>r.json())
     R.push(`<tr><td><b>${esc(w.n)}</b><br><span class="mute">USGS ${w.usgs}</span></td><td class="num">${f(r.ideal[0])}–${f(r.ideal[1])}<br><span class="mute">high ${f(r.high)}</span></td>${cells.join('')}</tr>`)}
   document.querySelector('#rh thead').innerHTML=`<tr><th>Water</th><th>Your ideal</th>${M.map(m=>`<th class="num">${m}</th>`).join('')}</tr>`;
   document.querySelector('#rh tbody').innerHTML=R.join('');
+  const np=D.waters.filter(w=>!w.prov);if(np.length)document.getElementById('gaps').insertAdjacentHTML('beforeend',`<details><summary><b>${np.length}</b> waters have no source labels yet (prov), from before the Dec 2026 rule; any edit to one requires them</summary><p>${np.map(w=>esc(w.n)).join(', ')}</p></details>`);
   document.querySelector('#rhd summary').insertAdjacentHTML('beforeend',` (${R.length} ranges, ${nf} months flagged)`);
 }).catch(()=>{document.getElementById('rhd').hidden=true});
 fetch('data/status.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j;render()}).catch(()=>{document.getElementById('upd').textContent='No status file yet. It appears after the next 30-minute update.'});

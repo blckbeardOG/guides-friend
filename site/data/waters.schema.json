@@ -5,6 +5,17 @@
   "type": "object",
   "required": ["schema_version", "region", "seasons", "flies", "waters"],
   "$defs": {
+    "prov1": {
+      "type": "object",
+      "required": ["conf", "ver"],
+      "properties": {
+        "conf": { "enum": ["verified", "estimate", "verify"], "description": "verified: read from the primary source; estimate: a local estimate, labeled so; verify: shown with a Verify label" },
+        "t": { "type": "string", "description": "Source title" },
+        "u": { "type": "string", "format": "uri", "description": "Source URL (required when verified)" },
+        "ver": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Date last checked against the source" }
+      },
+      "additionalProperties": false
+    },
     "region": {
       "type": "object",
       "required": ["name", "lat", "lon", "radius_mi"],
@@ -81,6 +92,7 @@
           "usgs2": { "type": "string", "pattern": "^[0-9]{8,15}$", "description": "Second gauge" },
           "gname2": { "type": "string" },
           "gproxy": { "type": "string", "description": "Set when the gauge is not at this water (a neighboring stream, or elsewhere on the same river); shown next to the flow" },
+          "prov": { "type": "object", "description": "Where each part of the entry comes from. Required on new or edited waters (see scripts/baseline-waters.json): reg and pin always, gauge when usgs or fiman is set", "properties": { "reg": { "$ref": "#/$defs/prov1" }, "pin": { "$ref": "#/$defs/prov1" }, "gauge": { "$ref": "#/$defs/prov1" }, "access": { "$ref": "#/$defs/prov1" }, "launches": { "$ref": "#/$defs/prov1" } }, "additionalProperties": false },
           "edge": { "type": "string", "description": "Why a pin past region.radius_mi is allowed (a reach that starts inside and runs past the edge)" },
           "gnote": { "type": "string", "description": "Gauge history shown on the card: why there is no live gauge, or how a nearby gauge differs from this water" },
           "xg": { "type": "array", "items": { "type": "object", "required": ["id", "label"], "properties": { "id": { "type": "string" }, "label": { "type": "string" } }, "additionalProperties": false }, "description": "Extra gauges shown on the card" },
