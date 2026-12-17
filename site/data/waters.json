@@ -177,6 +177,9 @@
       "v": 0,
       "lat": 36.55,
       "lon": -81.55,
+      "fiman": "30073",
+      "fname": "Big Horse Creek at Lansing",
+      "gnote": "Gauge height comes from the NC Emergency Management FIMAN gauge on Big Horse Creek at Lansing, within the Delayed Harvest reach (checked Dec 2026). No gauge on Helton Creek. Height only, not flow.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
     },
     {
@@ -816,6 +819,9 @@
       "v": 0,
       "lat": 36.1683,
       "lon": -81.6471,
+      "fiman": "30254",
+      "fname": "Middle Fork New River at Deerfield Rd",
+      "gnote": "Gauge height comes from the Town of Boone gauge at Deerfield Rd, on the Hatchery Supported reach, through NC Emergency Management FIMAN (checked Dec 2026). Height only, not flow.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
     },
     {
@@ -1384,6 +1390,9 @@
       "v": 0,
       "lat": 36.4326,
       "lon": -81.6354,
+      "fiman": "25180",
+      "fname": "North Fork New River at Ashland",
+      "gnote": "Gauge height comes from the NC Emergency Management FIMAN gauge at Ashland, on the Hatchery Supported reach (checked Dec 2026). Height only, not flow.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
     },
     {
@@ -1413,6 +1422,9 @@
       "v": 0,
       "lat": 36.0295,
       "lon": -81.8356,
+      "fiman": "1835B",
+      "fname": "Lost Cove Creek at NC 90",
+      "gnote": "Gauge height comes from the NC Emergency Management FIMAN gauge at NC 90, about 1.3 km below the game land section (checked Dec 2026). Height only, not flow.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
     },
     {
@@ -1428,6 +1440,9 @@
       "v": 0,
       "lat": 36.066,
       "lon": -82.0018,
+      "fiman": "25210",
+      "fname": "North Toe River between Plumtree and Frank",
+      "gnote": "Gauge height comes from the NC Emergency Management FIMAN gauge between Plumtree and Frank, on the lower Hatchery Supported section (SR 1164 to the Mitchell line); another FIMAN gauge sits on the Newland section (checked Dec 2026). Height only, not flow.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
     },
     {
@@ -1492,6 +1507,9 @@
       "v": 0,
       "lat": 35.9135,
       "lon": -81.9407,
+      "fiman": "25530",
+      "fname": "North Fork Catawba River at US 221",
+      "gnote": "Gauge height comes from the NC Emergency Management FIMAN gauge at US 221, on the Hatchery Supported reach (checked Dec 2026). Height only, not flow.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
     },
     {
