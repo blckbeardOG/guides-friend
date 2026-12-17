@@ -404,6 +404,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     const hits = (out.stocking && out.stocking.hits && out.stocking.hits[w.id]) || [];
     waters[w.id] = {
       n: w.n, a: w.a, k: w.k, st: /\bVA\b|Virginia/.test(w.a) ? 'VA' : 'NC', usgs: w.usgs || null, fiman: w.fiman || null, proxy: !!w.gproxy, status,
+      tier: !gauged ? 'ref' : (RANGES[w.id] || (w.usgs && bands[w.usgs])) ? 'full' : 'gauge',
       flow: o.flow ? o.flow.value : null, height: o.height ? o.height.value : null, temp: o.temp ? o.temp.value : null,
       age_min: age(r), time: r ? r.time : null,
       range: RANGES[w.id] ? 'local' : (w.usgs && bands[w.usgs]) ? 'bands' : 'none',

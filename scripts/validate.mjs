@@ -48,6 +48,29 @@ for (const w of d.waters || []) {
   const anyVerify = Object.values(w.prov || {}).some(p => p.conf === 'verify');
   if (w.prov && anyVerify !== (w.v === 1)) errors.push(`${w.id}: v ${w.v} but ${anyVerify ? 'a' : 'no'} prov part is "verify" (the Verify label shows when v is 1, so they must agree)`);
 }
+// Gauge rule for new or changed waters: a gauge, if set, must have reported in the last 30 days.
+// Network trouble is a warning, not an error, so a service outage never blocks a deploy.
+const warnings = [];
+const checkG = (d.waters || []).filter(w => (w.usgs || w.fiman) && !(base[w.id] && base[w.id] === hashWater(w)));
+const MONTH = 30 * 864e5, UA = { 'User-Agent': 'FishermansFriend data check' };
+for (const w of checkG) {
+  try {
+    let t = null;
+    if (w.usgs) {
+      const id = /-/.test(w.usgs) ? w.usgs : 'USGS-' + w.usgs;
+      const r = await fetch(`https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=${id}&properties=time&skipGeometry=true`, { headers: UA, signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error('USGS HTTP ' + r.status);
+      t = ((await r.json()).features || []).map(f => f.properties.time).sort().pop() || null;
+    } else {
+      const q = new URLSearchParams({ where: `SITE_ID='${w.fiman}'`, outFields: 'HYDRO_ALL_DATE', returnGeometry: 'false', f: 'json' });
+      const r = await fetch('https://spartagis.ncem.org/arcgis/rest/services/FIMAN/GAGES_ALL/MapServer/0/query?' + q, { headers: UA, signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error('FIMAN HTTP ' + r.status);
+      const a = ((await r.json()).features || [])[0];
+      t = a && a.attributes.HYDRO_ALL_DATE ? new Date(a.attributes.HYDRO_ALL_DATE).toISOString() : null;
+    }
+    if (!t || Date.now() - Date.parse(t) > MONTH) errors.push(`${w.id}: gauge ${w.usgs || 'FIMAN ' + w.fiman} has ${t ? 'not reported since ' + t.slice(0, 10) : 'no readings'}. Remove it and set gnote, so the card says "no live gauge".`);
+  } catch (e) { warnings.push(`${w.id}: could not check gauge (${e.message})`); }
+}
 for (const id of Object.keys(base)) if (!ids.has(id)) errors.push(`baseline-waters.json lists "${id}", which is not a water; remove it`);
 for (const sec of ['launches', 'launch_extra', 'floats', 'access', 'ranges', 'nc_classes', 'va_classes', 'nc_stock_match', 'va_stock_match'])
   for (const id of Object.keys(d[sec] || {})) if (!ids.has(id)) errors.push(`${sec}: "${id}" is not a water id`);
@@ -58,5 +81,6 @@ for (const [id, f] of Object.entries(d.floats || {})) if (f.max != null && f.min
 for (const id of Object.keys(d.floats || {})) { const w = d.waters.find(x => x.id === id); if (w && !w.usgs) errors.push(`floats.${id}: water has no usgs gauge to compare with`); }
 for (const id of Object.keys(d.ranges || {})) { const w = d.waters.find(x => x.id === id); if (w && !w.usgs && !w.gnote) errors.push(`ranges.${id}: water has no usgs gauge to compare with (set gnote to explain)`); }
 
+if (warnings.length) console.warn(warnings.map(e => '! ' + e).join('\n'));
 if (errors.length) { console.error(errors.map(e => '✗ ' + e).join('\n')); console.error(`\n${errors.length} problem(s) in site/data/waters.json`); process.exit(1); }
 console.log(exempt ? `(${exempt} older waters have no prov yet and are listed on the admin page)` : ''), console.log(`✓ waters.json is valid: ${ids.size} waters, schema v${d.schema_version}`);
