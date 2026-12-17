@@ -1,10 +1,13 @@
 # Fisherman's Friend - Piedmont Edition
 
-Fly fishing conditions for waters within 120 miles of Winston-Salem (widened from 100 in Dec 2026), NC (NC and VA): trout and warmwater, live flows, weather, regulations, access, launches, seasonal flies. Live at https://flyfishfriend.com (GitHub Pages from `site/`). Pushing to `main` deploys.
+Fly fishing conditions for waters within 120 miles of Winston-Salem, NC (NC and VA): trout and warmwater, live flows, weather, regulations, access, launches, seasonal flies. Live at https://flyfishfriend.com (GitHub Pages from `site/`). Pushing to `main` deploys.
 
 **Domain:** the one place to change it is `site/CNAME` (scripts read it; the page uses relative URLs only). The live domain itself is set in GitHub Pages settings, because the Actions deploy ignores the CNAME file. To move domains: add the new DNS records first, wait until they resolve, then change Pages settings and `site/CNAME` together. `redirect/` holds a page for an old address to forward visitors (see `redirect/README.md`).
 
 ## Rules
+
+- **Area: 120 miles is the maximum** (Bill, Dec 2026). It is `region` in `waters.json` (`radius_mi`, ceiling `max_mi`); validate, the map circle and the map layers read it. Before adding a water outside it or raising the radius, remind Bill of this limit and wait for his OK.
+- **Add waters by value, not distance:** a live gauge, or something distinctive and sourced (Delayed Harvest, stocked, wild trout, public access).
 
 - **Accuracy first.** Every regulation, gauge, range or pin needs a cited source, or a visible "verify" (`v: 1`) or "local estimate" label. Never invent numbers.
 - Regulations: NC digest (eregulations.com/northcarolina) and Virginia DWR. Fishable ranges in `ranges` are Bill's local estimates and are labeled as such on the site.

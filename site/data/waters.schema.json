@@ -3,8 +3,21 @@
   "title": "Fisherman's Friend water data",
   "description": "Static reference data: waters, regulations, launches, access, ranges, flies and stocking matchers. Keys of the per-water maps (launches, floats, access, ranges, nc_classes, va_classes, *_stock_match) are water ids from waters[].id. Bump schema_version when a field is renamed or removed.",
   "type": "object",
-  "required": ["schema_version", "seasons", "flies", "waters"],
+  "required": ["schema_version", "region", "seasons", "flies", "waters"],
   "$defs": {
+    "region": {
+      "type": "object",
+      "required": ["name", "lat", "lon", "radius_mi"],
+      "properties": {
+        "name": { "type": "string", "description": "Center town" },
+        "lat": { "type": "number", "description": "Center latitude" },
+        "lon": { "type": "number", "description": "Center longitude" },
+        "radius_mi": { "type": "number", "exclusiveMinimum": 0, "description": "Area the site covers, in miles from the center. Read by validate, the map circle and the page text" },
+        "max_mi": { "type": "number", "description": "Owner's ceiling for radius_mi; validate fails if radius_mi is larger" },
+        "note": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "link": { "type": "object", "required": ["t", "u"], "properties": { "t": { "type": "string", "description": "Link text" }, "u": { "type": "string", "format": "uri", "description": "URL" } }, "additionalProperties": false },
     "point": {
       "type": "object",
@@ -30,6 +43,7 @@
     }
   },
   "properties": {
+    "region": { "$ref": "#/$defs/region" },
     "$schema": { "type": "string" },
     "schema_version": { "const": 1 },
     "about": { "type": "string" },
@@ -67,6 +81,7 @@
           "usgs2": { "type": "string", "pattern": "^[0-9]{8,15}$", "description": "Second gauge" },
           "gname2": { "type": "string" },
           "gproxy": { "type": "string", "description": "Set when the gauge is not at this water (a neighboring stream, or elsewhere on the same river); shown next to the flow" },
+          "edge": { "type": "string", "description": "Why a pin past region.radius_mi is allowed (a reach that starts inside and runs past the edge)" },
           "gnote": { "type": "string", "description": "Gauge history shown on the card: why there is no live gauge, or how a nearby gauge differs from this water" },
           "xg": { "type": "array", "items": { "type": "object", "required": ["id", "label"], "properties": { "id": { "type": "string" }, "label": { "type": "string" } }, "additionalProperties": false }, "description": "Extra gauges shown on the card" },
           "st": { "type": "string", "format": "uri", "description": "Stocking schedule page" },
