@@ -74,7 +74,7 @@ function render(){
   const W=Object.entries(S.waters).map(([id,w])=>({id,...w,gauge:w.usgs?(/-/.test(w.usgs)?w.usgs:'USGS '+w.usgs):w.fiman?'FIMAN '+w.fiman:''}));
   const g=W.filter(w=>w.usgs||w.fiman),live=g.filter(w=>w.status=='live');
   document.getElementById('upd').textContent='Updated '+when(S.updated)+' · run took '+Math.round((Date.parse(S.finished)-Date.parse(S.updated))/1000)+' s';
-  document.getElementById('tiles').innerHTML=[[live.length+' of '+g.length,'gauged waters live'],[W.length-g.length,'waters with no gauge'],[W.filter(w=>w.range=='none').length,'waters with no range'],[W.filter(w=>w.status!='live').length,'waters with no live data'],[when(S.updated),'last update']].map(([b,s])=>`<div class="tile"><b>${esc(b)}</b><span class="mute">${esc(s)}</span></div>`).join('');
+  document.getElementById('tiles').innerHTML=[[live.length+' of '+g.length,'gauged waters live'],[W.length-g.length,'waters with no gauge'],[W.filter(w=>w.range=='none').length,'waters with no range'],[W.filter(w=>w.status!='live').length,'waters with no live data'],[W.filter(w=>w.tier=='full').length+' / '+W.filter(w=>w.tier=='gauge').length+' / '+W.filter(w=>w.tier=='ref').length,'full features / gauge only / reference only'],[when(S.updated),'last update']].map(([b,s])=>`<div class="tile"><b>${esc(b)}</b><span class="mute">${esc(s)}</span></div>`).join('');
   const att=[];
   W.filter(w=>w.status=='no reading').forEach(w=>att.push(`<b>${esc(w.n)}</b>: no reading from ${esc(w.gauge)}`));
   W.filter(w=>w.status=='stale').forEach(w=>att.push(`<b>${esc(w.n)}</b>: reading ${ago(w.age_min)} old from ${esc(w.gauge)}`));
