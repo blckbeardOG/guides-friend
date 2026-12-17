@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import Ajv from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { hashWater } from './baseline.mjs';
 
 const load = async p => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'));
 const schema = await load('../site/data/waters.schema.json');
@@ -29,6 +30,25 @@ for (const w of d.waters || []) {
   const mi = miles(R.lat, R.lon, w.lat, w.lon);
   if (mi > R.radius_mi && !w.edge) errors.push(`${w.id}: pin is ${mi.toFixed(1)} miles from ${R.name}, past the ${R.radius_mi}-mile region`);
 }
+// Provenance: a new water, or one changed since the Dec 2026 snapshot, needs a label, source and date
+// for its regulations and pin (and its gauge, when it has one). Older untouched waters are listed by the admin page instead.
+const base = (await load('./baseline-waters.json')).w;
+const today = new Date().toISOString().slice(0, 10);
+let exempt = 0;
+for (const w of d.waters || []) {
+  if (base[w.id] && base[w.id] === hashWater(w)) { exempt++; continue; }
+  const why = base[w.id] ? 'changed since the Dec 2026 snapshot' : 'new';
+  const need = ['reg', 'pin'].concat(w.usgs || w.fiman ? ['gauge'] : []);
+  for (const k of need) {
+    const p = (w.prov || {})[k];
+    if (!p) { errors.push(`${w.id} (${why}): prov.${k} missing. Give conf, a source (t, u) and the date checked (ver).`); continue; }
+    if (p.conf === 'verified' && !p.u) errors.push(`${w.id}: prov.${k} is verified but has no source URL`);
+  }
+  for (const [k, p] of Object.entries(w.prov || {})) if (p.ver > today) errors.push(`${w.id}: prov.${k}.ver ${p.ver} is in the future`);
+  const anyVerify = Object.values(w.prov || {}).some(p => p.conf === 'verify');
+  if (w.prov && anyVerify !== (w.v === 1)) errors.push(`${w.id}: v ${w.v} but ${anyVerify ? 'a' : 'no'} prov part is "verify" (the Verify label shows when v is 1, so they must agree)`);
+}
+for (const id of Object.keys(base)) if (!ids.has(id)) errors.push(`baseline-waters.json lists "${id}", which is not a water; remove it`);
 for (const sec of ['launches', 'launch_extra', 'floats', 'access', 'ranges', 'nc_classes', 'va_classes', 'nc_stock_match', 'va_stock_match'])
   for (const id of Object.keys(d[sec] || {})) if (!ids.has(id)) errors.push(`${sec}: "${id}" is not a water id`);
 for (const sec of ['nc_stock_match', 'va_stock_match'])
@@ -39,4 +59,4 @@ for (const id of Object.keys(d.floats || {})) { const w = d.waters.find(x => x.i
 for (const id of Object.keys(d.ranges || {})) { const w = d.waters.find(x => x.id === id); if (w && !w.usgs && !w.gnote) errors.push(`ranges.${id}: water has no usgs gauge to compare with (set gnote to explain)`); }
 
 if (errors.length) { console.error(errors.map(e => '✗ ' + e).join('\n')); console.error(`\n${errors.length} problem(s) in site/data/waters.json`); process.exit(1); }
-console.log(`✓ waters.json is valid: ${ids.size} waters, schema v${d.schema_version}`);
+console.log(exempt ? `(${exempt} older waters have no prov yet and are listed on the admin page)` : ''), console.log(`✓ waters.json is valid: ${ids.size} waters, schema v${d.schema_version}`);

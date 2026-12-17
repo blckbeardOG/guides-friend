@@ -208,6 +208,20 @@
       "link": {
         "t": "Beech Mountain: Lake Coffey",
         "u": "https://beechmtn.com/?p=1657"
+      },
+      "prov": {
+        "reg": {
+          "conf": "verified",
+          "t": "NC regulations digest, Watauga County",
+          "u": "https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-n-z",
+          "ver": "2026-12-17"
+        },
+        "pin": {
+          "conf": "verified",
+          "t": "NCWRC fishing areas map",
+          "u": "https://ncpaws.org/ncwrcmaps/fishingareas",
+          "ver": "2026-12-17"
+        }
       }
     },
     {
@@ -224,7 +238,27 @@
       "lon": -81.324166,
       "gnote": "A lake, so there is no flow gauge.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
-      "sp": "Owned by the Ashe County Wildlife Club and managed as a Delayed Harvest fishery with the Wildlife Resources Commission (Carolina Sportsman, 2009). Verify current access before you go."
+      "sp": "Owned by the Ashe County Wildlife Club and managed as a Delayed Harvest fishery with the Wildlife Resources Commission (Carolina Sportsman, 2009). Verify current access before you go.",
+      "prov": {
+        "reg": {
+          "conf": "verified",
+          "t": "NC regulations digest, Ashe County",
+          "u": "https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m",
+          "ver": "2026-12-17"
+        },
+        "pin": {
+          "conf": "verified",
+          "t": "NCWRC fishing areas map",
+          "u": "https://ncpaws.org/ncwrcmaps/fishingareas",
+          "ver": "2026-12-17"
+        },
+        "access": {
+          "conf": "verify",
+          "t": "Carolina Sportsman (2009)",
+          "u": "https://www.carolinasportsman.com/fishing/freshwater-fishing/trout-lake-in-ashe-county-still-closed/",
+          "ver": "2026-12-17"
+        }
+      }
     },
     {
       "id": "sfnew",
@@ -1510,7 +1544,27 @@
       "fname": "Cane Creek",
       "gnote": "Gauge height comes from the NC Emergency Management FIMAN gauge on Cane Creek, on the Delayed Harvest reach (checked Dec 2026). Height only, not flow.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
-      "sp": "Delayed Harvest water."
+      "sp": "Delayed Harvest water.",
+      "prov": {
+        "reg": {
+          "conf": "verified",
+          "t": "NC regulations digest, Mitchell County",
+          "u": "https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m",
+          "ver": "2026-12-17"
+        },
+        "pin": {
+          "conf": "verified",
+          "t": "NCWRC Public Mountain Trout Waters layer (NCDOT ArcGIS)",
+          "u": "https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOTApp_ESM/NCDOT_WRCPMTWStreams/MapServer/0",
+          "ver": "2026-12-17"
+        },
+        "gauge": {
+          "conf": "verified",
+          "t": "NC Emergency Management FIMAN gauges",
+          "u": "https://fiman.nc.gov/",
+          "ver": "2026-12-17"
+        }
+      }
     },
     {
       "id": "northtoedh",
@@ -1529,7 +1583,27 @@
       "fname": "North Toe River at Spruce Pine",
       "gnote": "Gauge height comes from the NC Emergency Management FIMAN gauge at Spruce Pine, on the Delayed Harvest reach (checked Dec 2026). Height only, not flow.",
       "st": "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx",
-      "sp": "Delayed Harvest water through Spruce Pine."
+      "sp": "Delayed Harvest water through Spruce Pine.",
+      "prov": {
+        "reg": {
+          "conf": "verified",
+          "t": "NC regulations digest, Mitchell County",
+          "u": "https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m",
+          "ver": "2026-12-17"
+        },
+        "pin": {
+          "conf": "verified",
+          "t": "NCWRC Public Mountain Trout Waters layer (NCDOT ArcGIS)",
+          "u": "https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOTApp_ESM/NCDOT_WRCPMTWStreams/MapServer/0",
+          "ver": "2026-12-17"
+        },
+        "gauge": {
+          "conf": "verified",
+          "t": "NC Emergency Management FIMAN gauges",
+          "u": "https://fiman.nc.gov/",
+          "ver": "2026-12-17"
+        }
+      }
     },
     {
       "id": "catawba",

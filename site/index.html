@@ -352,7 +352,9 @@ out.push(['Flow',g?g+(w.gproxy?' (nearby gauge, not on this water)':'')+', live'
 const R=RANGES[w.id];if(R)out.push(['Fishable range','Bill\'s local estimate']);else if(w.usgs&&BANDS&&BANDS.gauges&&BANDS.gauges[w.usgs])out.push(['Typical flow bars','USGS daily flow history']);
 const cty=(w.a.match(/^([A-Za-z]+)/)||[])[1]||'';
 const reg=st=='NC'?(w.k=='warm'?lk('NC regulations digest, warm water','https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations'):lk('NC regulations digest, mountain trout','https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-'+(cty.toUpperCase()<'N'?'a-m':'n-z'))):(w.k=='warm'?lk('Virginia DWR fishing regulations','https://dwr.virginia.gov/fishing/regulations/'):lk('Virginia DWR trout regulations','https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/'));
-out.push(['Regulations',reg+(w.v?' '+VER:'')]);
+const PV=w.prov||{},ck=p=>p&&p.ver?', checked '+new Date(p.ver+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'',pl=p=>(p.u?lk(p.t||'source',p.u):esc(p.t||''))+ck(p)+(p.conf=='estimate'?' (estimate)':p.conf=='verify'?' '+VER:'');
+out.push(['Regulations',PV.reg?pl(PV.reg):reg+(w.v?' '+VER:'')]);
+if(PV.pin)out.push(['Map pin',pl(PV.pin)]);if(PV.gauge)out.push(['Gauge',pl(PV.gauge)]);if(PV.access)out.push(['Access',pl(PV.access)]);
 const fl=[];for(const k of w.f){const F=FLIES[k];for(const c of F.cited||[])fl.push(lk(c.t,c.u)+' (read Dec 14, 2026)');if(F.tipsrc)fl.push(lk(F.tipsrc.t,F.tipsrc.u))}
 out.push(['Flies',[...new Set(fl)].join('; ')+(fl.length?'. ':'')+'Season lines are general picks '+VER]);
 if(STOCKMATCH[w.id]||VASTOCKMATCH[w.id])out.push(['Stocking',VASTOCKMATCH[w.id]?lk('Virginia DWR trout stocking report','https://dwr.virginia.gov/fishing/trout-stocking-schedule/'):lk('NCWRC daily trout stockings','https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx')+'; '+lk('NCWRC Delayed Harvest schedule','https://www.ncwildlife.gov/delayed-harvest-schedule')]);
