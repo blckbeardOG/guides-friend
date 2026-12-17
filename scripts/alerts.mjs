@@ -1,8 +1,8 @@
 // Site alerts. Runs at the end of every deploy job (also when an earlier step failed).
 // Opens or updates one GitHub issue labeled "site-alert" when something needs a person, and closes it
 // once everything has recovered, so nobody has to watch the admin page.
-// Alerts when: a data source has had no success for 2 hours, more than 2 gauged waters are stale or have
-// no reading, the update script did not finish, or the deploy failed on two runs in a row
+// Alerts when: a data source has had no success for 2 hours, more than 2 gauged waters have no reading or one
+// over 2 hours old, the update script did not finish, or the deploy failed on two runs in a row
 // (single deploy failures are usually a transient GitHub Pages error and recover on the next run).
 // Env: GH_TOKEN, GITHUB_REPOSITORY, DEPLOY_OUTCOME (steps.deployment.outcome), UPDATE_OUTCOME, GITHUB_RUN_ID.
 import { readFile } from 'node:fs/promises';
@@ -31,7 +31,9 @@ if (S) {
     const age = s.last_ok ? (now - Date.parse(s.last_ok)) / 3600e3 : Infinity;
     if (age > HOURS) problems.push(`**${k}**: no successful fetch ${s.last_ok ? 'since ' + s.last_ok.replace('T', ' ').slice(0, 16) + ' UTC' : 'on record'}${s.error ? ` (last error: ${s.error})` : ''}.`);
   }
-  const bad = Object.entries(S.waters || {}).filter(([, w]) => w.status === 'stale' || w.status === 'no reading');
+  // A single failed fetch marks every gauge from that source stale while the last reading is minutes old,
+  // so count a gauge only once its reading is over 2 hours old (or it has none at all).
+  const bad = Object.entries(S.waters || {}).filter(([, w]) => (w.status === 'stale' && !(w.age_min < HOURS * 60)) || w.status === 'no reading');
   if (bad.length > STALE_MAX) problems.push(`**${bad.length} gauged waters** are stale or have no reading: ${bad.map(([id, w]) => `${w.n} (${w.usgs ? 'USGS ' + w.usgs : 'FIMAN ' + w.fiman}, ${w.status})`).join('; ')}.`);
 }
 if (process.env.DEPLOY_OUTCOME === 'failure') {
