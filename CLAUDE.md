@@ -33,6 +33,7 @@ Fly fishing conditions for waters within 100 miles of Winston-Salem, NC (NC and 
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | Installable web app. Network first, cached fallback for offline. Bump `VERSION` in `sw.js` when its shell file list changes. |
 | `scripts/update.mjs` | USGS flow/height/temp, FIMAN gauge height (spartagis.ncem.org), NWS forecasts, NC and VA stocking, NC Delayed Harvest schedule (stocking history), NPS alerts, DriveNC road closures -> `conditions.json`. |
 | `scripts/validate.mjs` | `npm run validate`: schema plus cross-reference checks. Runs before every deploy; a failure stops the deploy. |
+| `scripts/alerts.mjs` | Last step of every deploy run: opens or updates one `site-alert` issue when a source tried this run has had no success for 2 hours, more than 2 gauged waters are stale or have no reading, the update script failed, or the deploy failed twice in a row; comments and closes it on recovery. |
 | `scripts/check.mjs` | Weekly check: dead gauges, broken links, stale stocking. Opens a `data-check` issue. |
 | `scripts/discover.mjs` | Lists USGS gauges by HUC-8 (manual workflow). |
 

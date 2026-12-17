@@ -9,7 +9,7 @@ on:
 
 permissions:
   contents: read
-  issues: read
+  issues: write
   actions: write
   pages: write
   id-token: write
@@ -34,6 +34,7 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       - name: Fetch live river and weather data
+        id: update
         env:
           USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
           NPS_API_KEY: ${{ secrets.NPS_API_KEY }}
@@ -54,3 +55,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT repos/${{ github.repository }}/actions/workflows/deploy.yml/enable
+      # Open, update or close the "site-alert" issue (GitHub emails the repo owner), even when a step above failed.
+      - name: Site alerts
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATE_OUTCOME: ${{ steps.update.outcome }}
+          DEPLOY_OUTCOME: ${{ steps.deployment.outcome }}
+        run: node scripts/alerts.mjs
