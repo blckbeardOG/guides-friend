@@ -99,7 +99,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .live{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0;padding:10px 12px;border-radius:6px;background:var(--bg)}
 .live div{display:grid}.live b{font:700 26px/1 "Barlow Condensed",sans-serif}.live span{font-size:13px;color:var(--mute)}
-.wx{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0;font-size:14px}
+.wx{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0;font-size:14px}
+@media (min-width:700px){.wx{grid-template-columns:repeat(3,1fr)}}
 .wx div{border:1px solid var(--line);border-radius:6px;padding:6px 8px}.wx b{display:block}
 .raft{margin:6px 0;padding:8px 12px;border-radius:6px;border-left:4px solid var(--mute);background:var(--bg)}
 .raft.ok{border-color:#2e8b57}.raft.mid{border-color:var(--warm)}.raft.low,.raft.high{border-color:var(--acc)}

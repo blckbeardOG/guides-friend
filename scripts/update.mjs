@@ -80,7 +80,7 @@ async function weather(w, cache) {
   if (!per.length) return { url };
   return {
     url,
-    periods: per.slice(0, 4).map(p => ({ name: p.name, temp: p.temperature, unit: p.temperatureUnit, wind: p.windSpeed + ' ' + p.windDirection, short: p.shortForecast, rain: p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value })),
+    periods: per.slice(0, 6).map(p => ({ name: p.name, temp: p.temperature, unit: p.temperatureUnit, wind: p.windSpeed + ' ' + p.windDirection, short: p.shortForecast, rain: p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value })),
   };
 }
 
