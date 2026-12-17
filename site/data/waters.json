@@ -1043,6 +1043,10 @@
       "v": 0,
       "lat": 36.9016,
       "lon": -80.414,
+      "usgs": "VA087-03169244",
+      "gname": "Little River at Gallimore Lane near Floyd",
+      "gproxy": "about 2 km upstream of the Category A reach",
+      "gnote": "Virginia DEQ gauge, served by USGS Water Data, reporting flow and gauge height. It sits on Little River about 2 km upstream of the Virginia DWR Category A stocked reach (checked Dec 2026).",
       "st": "https://dwr.virginia.gov/fishing/trout-stocking-schedule"
     },
     {
