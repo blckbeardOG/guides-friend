@@ -221,7 +221,7 @@ function stockNote(w){const N=NC_STOCK_NOTE;return STOCKMATCH[w.id]&&N?`<p class
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 const fT=c=>Math.round(c*9/5+32);
 const X=lon=>(lon+82.15)/3.85*600+20,Y=lat=>(37.62-lat)/3.0*520+20;
-let simple=localStorage.getItem('ff-map')=='simple';
+let simple=(localStorage.getItem('ff-map')||'simple')=='simple'; // simple map is the default
 // Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
 const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem('ff-fav')||'[]')}catch(e){return[]}})());
 function toggleFav(id){FAV.has(id)?FAV.delete(id):FAV.add(id);try{localStorage.setItem('ff-fav',JSON.stringify([...FAV]))}catch(e){}render()}
@@ -232,6 +232,8 @@ const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeri
 function cfs(w){const c=C[w.id],f=c&&fresh(c.flow);return f?Math.round(f.value):null}
 // Real map: USGS topo basemap, trout stream lines, National Forest land, water pins.
 const LM=L.map('map',{scrollWheelZoom:false}).fitBounds([[34.65,-82.05],[37.55,-78.45]]);
+// Fit the topo map to the waters once it is visible and sized (a hidden map measures 0 and zooms far out).
+const fitWaters=()=>{LM.invalidateSize();LM.fitBounds(L.latLngBounds(W.map(w=>[w.lat,w.lon])),{padding:[16,16]})};let fitted=false;
 // 100 mile radius around Winston-Salem, the area this site covers.
 L.circle([36.0999,-80.2442],{radius:160934,color:'#d9482b',weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(LM);
 L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'}).addTo(LM);
@@ -385,10 +387,10 @@ if(!navigator.geolocation){b.textContent='📍 Location not available';return}b.
 navigator.geolocation.getCurrentPosition(p=>{ME=[p.coords.latitude,p.coords.longitude];b.setAttribute('aria-pressed','true');b.textContent='📍 Nearest first';render()},()=>{b.textContent='📍 Location blocked';setTimeout(()=>b.textContent='📍 Near me',3000)},{maximumAge:600000,timeout:15000})});
 document.querySelector('.states').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;state=b.dataset.s;document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x==b));render()});
 document.getElementById('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();render()});
-function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch(e){}document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);render();if(!simple)LM.invalidateSize()}
+function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch(e){}document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);render();if(!simple){if(fitted)LM.invalidateSize();else{fitWaters();fitted=true}}}
 document.getElementById('m-topo').addEventListener('click',()=>setMap('topo'));
 document.getElementById('m-simple').addEventListener('click',()=>setMap('simple'));
-document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);
+document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);if(!simple)requestAnimationFrame(()=>{fitWaters();fitted=true});
 const om=document.getElementById('oldmap');
 om.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(g.dataset.id)});
 om.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(g.dataset.id)}});
