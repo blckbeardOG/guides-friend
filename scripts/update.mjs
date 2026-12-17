@@ -432,10 +432,13 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     DriveNC: out.roads ? Object.keys(out.roads.near).length + ' waters with closures' : 'not configured',
   };
   const sources = {};
+  // Sources fetched less often than every run (stocking every 6 h, DH schedule daily) are skipped on most runs;
+  // report their last successful fetch from the cached data instead of "never".
+  const cachedAt = { 'NC stocking': out.stocking && out.stocking.fetched, 'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched, 'NC DH schedule': stockHist.sources.dh && stockHist.sources.dh.fetched };
   for (const k of ['USGS', 'FIMAN', 'NWS', 'NC stocking', 'NC DH schedule', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
     const s = SRC[k];
-    sources[k] = s ? { calls: s.calls, failed: s.failed, ms_avg: Math.round(s.ms_total / s.calls), ms_max: s.ms_max, last_ok: s.last_ok, error: s.failed ? s.error : null, result: counts[k] || null }
-      : { calls: 0, failed: 0, last_ok: null, error: null, result: counts[k] || 'skipped this run' };
+    sources[k] = s ? { calls: s.calls, failed: s.failed, ms_avg: Math.round(s.ms_total / s.calls), ms_max: s.ms_max, last_ok: s.last_ok || cachedAt[k] || null, error: s.failed ? s.error : null, result: counts[k] || null }
+      : { calls: 0, failed: 0, last_ok: cachedAt[k] || null, error: null, cached: !!cachedAt[k], result: (cachedAt[k] ? 'cached, not due this run; ' : '') + (counts[k] || 'skipped this run') };
   }
   await writeFile(new URL('../site/data/status.json', import.meta.url), JSON.stringify({ updated: out.updated, finished: new Date().toISOString(), sources, waters, weekly }, null, 1));
   console.log('Wrote status.json.');
