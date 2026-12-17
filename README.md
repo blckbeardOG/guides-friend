@@ -2,7 +2,7 @@
 
 Live fly fishing conditions for northwest North Carolina to southern Virginia: USGS river flow, gauge height and water temperature, NWS forecasts, seasonal flies and regulations.
 
-Live site: https://fishing.wbmitchell.com
+Live site: https://flyfishfriend.com
 
 ## How it works
 
