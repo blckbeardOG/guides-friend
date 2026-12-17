@@ -108,7 +108,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .lk{display:flex;gap:12px;align-items:flex-start}.lk a{font-weight:600}
 .ease{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:4px;color:#fff;background:var(--mute)}
 .e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
-.cardhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
+.cardhead{display:flex;align-items:flex-start;gap:8px}.cardhead h2{flex:1}.unsel{min-height:40px;min-width:44px;padding:0 10px;font-size:20px;line-height:1;border-radius:20px;color:var(--mute);margin-left:6px}
+.fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
 .tr{font:700 22px system-ui,sans-serif;vertical-align:2px}.tr-rising{color:#c4262e}.tr-falling{color:#2e8b57}.tr-steady{color:var(--mute)}.spark{display:block;color:var(--water)}.sparkbox span{font-size:13px;color:var(--mute)}
 .best{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:0 0 12px}.best summary{font:700 20px "Barlow Condensed",sans-serif}.best ol{margin:8px 0;padding-left:22px}.best li{margin:6px 0}
 .rng{margin:8px 0}.rng p{margin:4px 0;font-size:15px}
@@ -244,7 +245,7 @@ const OV={};
 function streamPopup(p){const vaStock=p.s=='VA'&&p.c=='HS'?'Stocked trout water'+(p.cat?', Category '+p.cat:''):SN[p.c];return`<b>${esc(p.n)}</b><br>${esc(vaStock)}${p.cls?', class '+esc(p.cls):''}${p.sp?'<br>Species: '+esc(p.sp.join(', ')):''}<br><span class="note">${p.s=='NC'?'NCWRC trout waters layer (2015-16 classes, location only)':'Virginia DWR'}. Check current regulations.</span>`}
 async function layer(id,url,opts){try{const r=await fetch(url);if(!r.ok)return null;const j=await r.json();OV[id]=L.geoJSON(j,opts);if(document.getElementById('l-'+id).checked)OV[id].addTo(LM);OV[id].bringToBack&&(id=='forest'||id=='land')&&OV[id].bringToBack();return j}catch(e){return null}}
 const pins={};
-for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',()=>pick(w.id)).bindTooltip(esc(w.n))}
+for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',()=>pick(w.id,true)).bindTooltip(esc(w.n))}
 // Old schematic map, kept as the "Simple map" option.
 function drawOld(){
 const st=Y(36.56),pw=[[36.10,-81.75],[36.20,-81.45],[36.33,-81.20],[36.46,-80.95],[36.58,-80.70],[36.70,-80.45],[36.80,-80.25],[36.98,-80.10],[37.17,-80.02],[37.30,-79.85]].map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ');
@@ -321,7 +322,7 @@ const links=[`<a href="https://www.google.com/maps/search/?api=1&query=${w.lat},
 const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}</b>${esc(FLIES[k].s[si])}</div>`).join('');
 const year=w.f.map(k=>{const F=FLIES[k],cit=(F.cited||[]).filter(c=>c.s[si]).map(c=>`<p>${esc(c.s[si])} <span class="note">(<a href="${c.u}">${esc(c.t)}</a>)</span></p>`).join(''),tip=F.tip?`<p class="note">${esc(F.tip)}${F.tipsrc?` (fly list: <a href="${F.tipsrc.u}">${esc(F.tipsrc.t)}</a>)`:''}</p>`:'';return`<details><summary>${cit?'Hatches and all seasons':'All seasons'}: ${F.name}</summary>${cit}${tip}<div class="yr">${SEASONS.map((x,i)=>`<div>${x}</div><div>${esc(F.s[i])}</div>`).join('')}</div></details>`}).join('');
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
-<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button></div>
+<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button>${sel==w.id?'<button class="unsel" data-unsel aria-label="Deselect this water and go back to the top" title="Deselect and go back to the top">✕</button>':''}</div>
 <div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</div>
 ${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${roadLine(w)}
 ${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
@@ -378,7 +379,9 @@ function bestToday(){
 function renderBest(){const el=document.getElementById('best');const L=bestToday();
   el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the fishable range or the typical range for this month, the 3-hour trend, trout water temperature and today's rain chance. Only waters with a range and a current reading are ranked. Follows the filters above.</p></details>`:''}
 function render(){drawMap();renderBest();document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
-function pick(id){sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!regOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
+// Deselect: clears the highlight and the #w- link, then returns to the top of the page (map and filters).
+function unpick(){sel=null;history.replaceState(null,'',location.pathname+location.search);render();scrollTo({top:0,behavior:'smooth'})}
+function pick(id,fromMap){if(fromMap&&sel==id)return unpick();sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!regOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
 // "Near me": asks for the location only when tapped, keeps it in memory for this page view, sends and stores nothing.
@@ -393,8 +396,9 @@ document.getElementById('m-topo').addEventListener('click',()=>setMap('topo'));
 document.getElementById('m-simple').addEventListener('click',()=>setMap('simple'));
 document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);if(!simple)requestAnimationFrame(()=>{fitWaters();fitted=true});
 const om=document.getElementById('oldmap');
-om.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(g.dataset.id)});
-om.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(g.dataset.id)}});
+om.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(g.dataset.id,true)});
+om.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(g.dataset.id,true)}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&sel)unpick()});
 const rs=document.getElementById('reg');
 rs.innerHTML='<option value="">All types</option>'+REGT.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 rs.addEventListener('change',()=>{reg=rs.value;render()});
@@ -405,7 +409,7 @@ setTheme(document.documentElement.dataset.theme||'auto');
 const tb=document.getElementById('tagbar');
 tb.innerHTML=TAGS.map(([k,n])=>`<button data-tag="${k}" aria-pressed="false">${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
-document.getElementById('list').addEventListener('click',e=>{const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
+document.getElementById('list').addEventListener('click',e=>{if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
 document.getElementById('best').addEventListener('click',e=>{const a=e.target.closest('a[data-best]');if(a){e.preventDefault();pick(a.dataset.best)}});
 document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.currentTarget.setAttribute('aria-pressed',mine);render()});
 function fromHash(){const h=location.hash.slice(1);if(h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))){sel=h.slice(2);render();document.getElementById(h)?.scrollIntoView({block:'start'})}}
