@@ -76,6 +76,8 @@ for (const u of [...urls].sort()) {
     } catch (e) { err = e.cause ? e.cause.code || e.message : e.message; }
   }
   if (status >= 200 && status < 400) {}
+  // These hosts answer automated requests with 403 but open normally in a browser; not worth a finding each week.
+  else if (status === 403 && /(^|\.)(usgs\.gov|drivenc\.gov)$/.test(new URL(u).hostname)) {}
   else if ([401, 403, 405, 429].includes(status)) problems.manual.push(`${u} (HTTP ${status}, the site may block automated checks)`);
   else problems.links.push(`${u} (${status ? 'HTTP ' + status : err || 'no answer'})`);
   await sleep(300);

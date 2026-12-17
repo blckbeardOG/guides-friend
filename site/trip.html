@@ -47,7 +47,7 @@ if(flow)cells.push(`<div><b>${Math.round(flow.value).toLocaleString()} cfs</b>Fl
 if(ht)cells.push(`<div><b>${ht.value.toFixed(2)} ft</b>Gauge height</div>`);
 if(tp)cells.push(`<div><b>${fT(tp.value)}°F</b>Water temp</div>`);
 let rng='';
-if(R){const rd=R.unit=='ft'?ht:flow,u=R.unit=='ft'?' ft':' cfs';rng=`Fishable ${R.ideal[0]} to ${R.ideal[1]}${u}, high above ${R.high}${u} (local estimate).${rd?' Now: '+(rd.value<R.ideal[0]?'low':rd.value<=R.ideal[1]?'in range':rd.value<=R.high?'above ideal':'high')+'.':''}`}
+if(R&&!w.usgs&&!w.fiman)rng='No live gauge on this water, so flow can\'t be checked here.';else if(R){const rd=R.unit=='ft'?ht:flow,u=R.unit=='ft'?' ft':' cfs';rng=`Fishable ${R.ideal[0]} to ${R.ideal[1]}${u}, high above ${R.high}${u} (local estimate).${rd?' Now: '+(rd.value<R.ideal[0]?'low':rd.value<=R.ideal[1]?'in range':rd.value<=R.high?'above ideal':'high')+'.':''}`}
 else if(B){const[p25,p60,p85]=B.months[now.getMonth()+1];rng=`Typical ${mn} flow ${Math.round(p25)} to ${Math.round(p60)} cfs, high above ${Math.round(p85)} cfs (USGS history, not a fishability call).`}
 const TT=w.k=='trout'&&tp?fT(tp.value):null;
 const warn=TT>=77?`Water at ${TT}°F: can be lethal to trout if sustained (Virginia DWR).`:TT>=68?`Water at ${TT}°F: above the 68°F trout comfort limit (Virginia DWR).`:'';
