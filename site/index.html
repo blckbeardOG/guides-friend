@@ -217,8 +217,9 @@ let recs=((SH&&SH.w)||{})[w.id]||[],S=(SH&&SH.sources)||{};
 if(!recs.length&&STK){recs=((STK.hits||{})[w.id]||[]).map(h=>({date:h.date,cls:h.cls,src:va?'va':'nc'}));S={nc:{t:'NCWRC daily trout stockings',u:STK.source},va:{t:'Virginia DWR trout stocking report',u:(STK.va||{}).source}}}
 const today=new Date().toISOString().slice(0,10),last=recs.filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date))[0];
 if(!last)return'';
+const since=new Date(((SH&&SH.since)||'2026-11-01')+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}),rec=` Records on this site start ${since}.`;
 const src=S[last.src]||{},link=src.u?`<a href="${src.u}">${esc(src.t)}</a>`:esc(src.t||''),days=Math.floor((Date.now()-Date.parse(last.date+'T12:00:00'))/864e5);
-return(days<=21?`<p class="stocked">Recently stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}</p>`:`<p class="note">Last stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}</p>`)}
+return(days<=21?`<p class="stocked">Recently stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}.${rec}</p>`:`<p class="note">Last stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}.${rec}</p>`)}
 function stockNote(w){const N=NC_STOCK_NOTE;return STOCKMATCH[w.id]&&N?`<p class="note">${esc(N.t)} Sources: ${N.src.map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(', ')}.</p>`:''}
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 const fT=c=>Math.round(c*9/5+32);

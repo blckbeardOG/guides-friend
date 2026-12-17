@@ -36,7 +36,7 @@ const id=new URLSearchParams(location.search).get('id'),w=WATERS.find(x=>x.id==i
 if(!w){m.innerHTML='<p>Water not found. <a href="./">Back to the site</a></p>'}else{
 let C={},updated=null,BANDS=null,stk=[],roads=[];
 try{const r=await fetch('data/conditions.json?t='+Date.now());if(r.ok){const d=await r.json();C=(d.waters||{})[id]||{};updated=d.updated;stk=((d.stocking||{}).hits||{})[id]||[];roads=((d.roads||{}).near||{})[id]||[]}}catch(e){}
-let lastStk=null;try{const r=await fetch('data/stocking-history.json');if(r.ok){const h=await r.json();const t=new Date().toISOString().slice(0,10),x=((h.w||{})[id]||[]).filter(r=>r.date<=t)[0];if(x)lastStk={...x,s:(h.sources||{})[x.src]||{}}}}catch(e){}
+let lastStk=null;try{const r=await fetch('data/stocking-history.json');if(r.ok){const h=await r.json();const t=new Date().toISOString().slice(0,10),x=((h.w||{})[id]||[]).filter(r=>r.date<=t)[0];if(x)lastStk={...x,s:(h.sources||{})[x.src]||{},since:h.since||'2026-11-01'}}}catch(e){}
 try{const r=await fetch('data/bands.json');if(r.ok)BANDS=await r.json()}catch(e){}
 const fresh=r=>r&&r.value!=null&&r.time&&Date.now()-new Date(r.time)<864e5?r:null,fT=c=>Math.round(c*9/5+32);
 const when=t=>t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
@@ -61,7 +61,7 @@ m.innerHTML=`<div class="bar"><a href="./#w-${esc(id)}">Back to the site</a><but
 <p class="note">Conditions as of ${when(updated)||'unknown'}. Printed or offline copies go out of date, so check the live site before you go.</p>
 <h2>Conditions</h2>${cells.length?`<div class="grid">${cells.join('')}</div>`:'<p>No current reading.</p>'}${rng?`<p>${esc(rng)}</p>`:''}${warn?`<p class="warn">${esc(warn)}</p>`:''}${w.gnote?`<p class="note">${esc(w.gnote)}</p>`:''}${roads.length?`<p class="warn">Road closure${roads.length>1?'s':''} within 5 miles: ${roads.map(r=>esc(r.road+' ('+r.desc+')')).join('; ')} (NCDOT DriveNC).</p>`:''}
 <h2>Weather (NWS)</h2>${wx}
-<h2>Regulations</h2><p>${esc(w.reg)}${w.v?' <b>(verify)</b>':''}</p><p class="note">Always check the current NC regulations digest or Virginia DWR before you fish.</p>${lastStk?`<p>Last stocked: ${esc(lastStk.date)} (${esc(lastStk.cls)}). Source: ${esc(lastStk.s.t||'')}.</p>`:stk.length?`<p>Last stocked: ${esc(stk[0].date)} (${esc(stk[0].stream)}).</p>`:''}
+<h2>Regulations</h2><p>${esc(w.reg)}${w.v?' <b>(verify)</b>':''}</p><p class="note">Always check the current NC regulations digest or Virginia DWR before you fish.</p>${lastStk?`<p>Last stocked: ${esc(lastStk.date)} (${esc(lastStk.cls)}). Source: ${esc(lastStk.s.t||'')}. Records on this site start ${new Date(lastStk.since+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'})}.</p>`:stk.length?`<p>Last stocked: ${esc(stk[0].date)} (${esc(stk[0].stream)}).</p>`:''}
 <h2>Flies for ${esc(SEASONS[si].toLowerCase())}</h2><ul>${flies}</ul>
 ${A?`<h2>Public access</h2><table>${A.pts.map(l=>`<tr><td><b>${esc(l.n)}</b>${l.note?'<br><span class="note">'+esc(l.note)+'</span>':''}</td><td>${pt(l)}</td></tr>`).join('')}</table><p class="note">Source: ${esc(A.src.t)}.</p>`:''}
 ${L.length?`<h2>Boat launches</h2><table>${L.map((l,i)=>`<tr><td><b>${w.amap?(i+1)+'. ':''}${esc(l.n)}</b>${l.note?'<br><span class="note">'+esc(l.note)+'</span>':''}</td><td>${pt(l)}</td></tr>`).join('')}</table>`:''}
