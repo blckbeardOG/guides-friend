@@ -228,7 +228,8 @@ if (!out.stocking.va.fetched || Date.now() - Date.parse(out.stocking.va.fetched)
 // above, plus the NCWRC Delayed Harvest schedule table (CSV export; day numbers are days of the month
 // named in the column header, confirmed by Bill 2026-12-14). Display only, never used for training.
 const DH_PAGE = 'https://www.ncwildlife.gov/delayed-harvest-schedule';
-const stockHist = { updated: new Date().toISOString(), sources: {}, w: {}, unmatched: [] };
+// since: first day the site kept records (Bill: start from November 2026). Older stockings are not known here.
+const stockHist = { updated: new Date().toISOString(), since: '2026-11-01', sources: {}, w: {}, unmatched: [] };
 {
   let old = null;
   if (process.env.PREV_URL) old = await getJSON(process.env.PREV_URL.replace(/conditions\.json$/, 'stocking-history.json'), UA, 1);
