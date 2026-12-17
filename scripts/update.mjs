@@ -12,7 +12,7 @@ const USGS = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-contin
 
 // Per-source health for the admin page (site/data/status.json). Never store URLs here: some carry API keys.
 const SRC = {};
-const HOSTS = [['api.waterdata.usgs.gov', 'USGS'], ['api.weather.gov', 'NWS'], ['spartagis.ncem.org', 'FIMAN'], ['developer.nps.gov', 'NPS'], ['drivenc.gov', 'DriveNC'], ['ncpaws.org', 'NC stocking'], ['ncwildlife.gov', 'NC DH schedule'], ['dwr.virginia.gov', 'VA stocking']];
+const HOSTS = [['api.waterdata.usgs.gov', 'USGS'], ['api.weather.gov/stations', 'NWS observations'], ['api.weather.gov', 'NWS'], ['spartagis.ncem.org', 'FIMAN'], ['developer.nps.gov', 'NPS'], ['drivenc.gov', 'DriveNC'], ['ncpaws.org', 'NC stocking'], ['ncwildlife.gov', 'NC DH schedule'], ['dwr.virginia.gov', 'VA stocking']];
 const srcOf = url => (HOSTS.find(([h]) => url.includes(h)) || [, 'Other'])[1];
 function track(name, ok, ms, err) {
   const s = SRC[name] ||= { calls: 0, failed: 0, ms_total: 0, ms_max: 0, last_ok: null, error: null };
@@ -71,19 +71,61 @@ async function usgsOne(site, param) {
 }
 
 async function weather(w, cache) {
-  let url = cache[w.id];
-  if (!url) {
+  const c = cache[w.id] || {};
+  let { url, stations } = c;
+  if (!url || !stations) {
     const p = await getJSON(`https://api.weather.gov/points/${w.lat},${w.lon}`);
-    url = p && p.properties && p.properties.forecast;
+    url = (p && p.properties && p.properties.forecast) || url;
+    stations = (p && p.properties && p.properties.observationStations) || stations;
     if (!url) return null;
   }
   const f = await getJSON(url);
   const per = (f && f.properties && f.properties.periods) || [];
-  if (!per.length) return { url };
+  const elev = f && f.properties && f.properties.elevation && f.properties.elevation.value;
+  const base = { url, stations, elev_m: elev != null ? Math.round(elev) : c.elev_m };
+  if (!per.length) return base;
   return {
-    url,
+    ...base,
     periods: per.slice(0, 6).map(p => ({ name: p.name, temp: p.temperature, unit: p.temperatureUnit, wind: p.windSpeed + ' ' + p.windDirection, short: p.shortForecast, rain: p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value })),
   };
+}
+
+// Estimated water temperature from air temperature, for streams with no water temperature gauge.
+// Model and error: scripts/temp-calibration.md (fit by scripts/calibrate_temp.mjs on USGS daily water
+// temperature and ERA5 air temperature, 41 free-flowing stream gauges, 2024-2025). Not for tailwaters or
+// lakes, whose temperature the dam or the lake sets. Air temperature: the nearest NWS observation station.
+let CAL = null;
+try { CAL = JSON.parse(await readFile(new URL('./temp-calibration.json', import.meta.url), 'utf8')); } catch {}
+const noEstimate = w => (w.f || []).includes('tail') || /tailwater|below .*\bdam\b|\b(lake|reservoir|pond)\b/i.test(w.n + ' ' + (w.gproxy || ''));
+const OBS = {};
+async function airMeans(stationsUrl, stnCache) {
+  let ids = stnCache;
+  if (!ids) {
+    const s = await getJSON(stationsUrl);
+    ids = ((s && s.features) || []).slice(0, 3).map(f => f.properties && f.properties.stationIdentifier).filter(Boolean);
+  }
+  const start = new Date(Date.now() - 7.2 * 864e5).toISOString().slice(0, 19) + 'Z';
+  for (const sid of ids.slice(0, 2)) {
+    OBS[sid] ??= getJSON(`https://api.weather.gov/stations/${sid}/observations?start=${start}`, UA, 2).then(j =>
+      ((j && j.features) || []).map(o => [Date.parse(o.properties.timestamp), o.properties.temperature && o.properties.temperature.value]).filter(x => x[1] != null));
+    const T = await OBS[sid], now = Date.now();
+    // Each mean needs at least one reading per 3 hours of its window, or the station is skipped.
+    const avg = h => { const L = T.filter(x => now - x[0] <= h * 36e5).map(x => x[1]); return L.length >= h / 3 ? L.reduce((a, b) => a + b, 0) / L.length : null; };
+    const A1 = avg(24), A3 = avg(72), A7 = avg(168);
+    if (A1 != null && A3 != null && A7 != null) return { sid, ids, A1, A3, A7 };
+  }
+  return { ids };
+}
+async function tempEstimate(w, wx, old) {
+  if (!CAL || !wx || !wx.stations || wx.elev_m == null || noEstimate(w)) return null;
+  // Air means move slowly: recompute at most every 3 hours.
+  if (old && old.time && Date.now() - Date.parse(old.time) < 3 * 36e5) return old;
+  const m = await airMeans(wx.stations, old && old.stations_near);
+  if (!m.sid) return null;
+  const t = new Date(), doy = (t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 864e5, a = 2 * Math.PI * doy / 365.25;
+  const x = [1, m.A1, m.A3, m.A7, wx.elev_m * 3.28084 / 1000, Math.sin(a), Math.cos(a)];
+  const c = Math.max(0, CAL.b.reduce((s, v, i) => s + v * x[i], 0));
+  return { value: +c.toFixed(1), unit: 'degC', time: t.toISOString(), est: true, station: m.sid, stations_near: m.ids, elev_m: wx.elev_m, mae_f: CAL.mae_f };
 }
 
 let prev = {};
@@ -91,7 +133,7 @@ try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
 // Each Actions run starts from a fresh checkout, so read the last published data
 // from the live site to keep stale fallbacks and cached forecast URLs between runs.
 if (!prev.updated && process.env.PREV_URL) prev = (await getJSON(process.env.PREV_URL, UA, 1)) || {};
-const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url]).filter(e => e[1]));
+const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url && { url: v.weather.url, stations: v.weather.stations, elev_m: v.weather.elev_m }]).filter(e => e[1]));
 
 const out = { updated: new Date().toISOString(), waters: {} };
 const ids = [...new Set(WATERS.flatMap(w => [w.usgs, w.usgs2, ...((w.xg || []).map(x => x.id))]).filter(Boolean))];
@@ -142,6 +184,10 @@ for (const w of WATERS) {
     if (o[k] || !old[k]) continue;
     if (k !== 'weather' && (!site[k] || (old[k].site && old[k].site !== site[k]))) continue;
     o[k] = { ...old[k], stale: true };
+  }
+  if (!(o.temp && !o.temp.stale && Date.now() - Date.parse(o.temp.time) <= MAXAGE)) {
+    const oe = old.temp_est && old.temp_est.station ? old.temp_est : null;
+    o.temp_est = await tempEstimate(w, o.weather, oe);
   }
   // A reading more than 24 hours old is never current (USGS keeps serving the last value of a retired gauge).
   for (const r of [o.flow, o.height, o.temp, o.flow2, ...(o.xg || []).map(x => x.flow)]) if (r && r.time && Date.now() - Date.parse(r.time) > MAXAGE) r.stale = true;
@@ -405,7 +451,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     waters[w.id] = {
       n: w.n, a: w.a, k: w.k, st: /\bVA\b|Virginia/.test(w.a) ? 'VA' : 'NC', usgs: w.usgs || null, fiman: w.fiman || null, proxy: !!w.gproxy, status,
       tier: !gauged ? 'ref' : (RANGES[w.id] || (w.usgs && bands[w.usgs])) ? 'full' : 'gauge',
-      flow: o.flow ? o.flow.value : null, height: o.height ? o.height.value : null, temp: o.temp ? o.temp.value : null,
+      flow: o.flow ? o.flow.value : null, height: o.height ? o.height.value : null, temp: o.temp ? o.temp.value : null, temp_est: o.temp_est ? o.temp_est.value : null,
       age_min: age(r), time: r ? r.time : null,
       range: RANGES[w.id] ? 'local' : (w.usgs && bands[w.usgs]) ? 'bands' : 'none',
       stocked: hits[0] ? hits[0].date : null,
@@ -429,6 +475,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     USGS: Object.keys(got).length + ' readings for ' + ids.length + ' gauges',
     FIMAN: Object.keys(fiman).length + ' of ' + fimanIds.length + ' gauges',
     NWS: Object.values(out.waters).filter(x => x.weather && x.weather.periods).length + ' of ' + WATERS.length + ' forecasts',
+    'NWS observations': Object.values(out.waters).filter(x => x.temp_est).length + ' waters with an estimated water temperature (recomputed every 3 hours)',
     'NC stocking': out.stocking && out.stocking.fetched ? 'fetched ' + out.stocking.fetched : 'not fetched',
     'NC DH schedule': stockHist.sources.dh ? stockHist.sources.dh.t + (stockHist.unmatched.length ? '; not on this site: ' + stockHist.unmatched.join('; ') : '') : 'not fetched',
     'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched ? 'fetched ' + out.stocking.va.fetched : 'not fetched',
@@ -443,7 +490,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
   // Sources fetched less often than every run (stocking every 6 h, DH schedule daily) are skipped on most runs;
   // report their last successful fetch from the cached data instead of "never".
   const cachedAt = { 'NC stocking': out.stocking && out.stocking.fetched, 'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched, 'NC DH schedule': stockHist.sources.dh && stockHist.sources.dh.fetched };
-  for (const k of ['USGS', 'FIMAN', 'NWS', 'NC stocking', 'NC DH schedule', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
+  for (const k of ['USGS', 'FIMAN', 'NWS', 'NWS observations', 'NC stocking', 'NC DH schedule', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
     const s = SRC[k];
     sources[k] = s ? { calls: s.calls, failed: s.failed, ms_avg: Math.round(s.ms_total / s.calls), ms_max: s.ms_max, last_ok: later(s.last_ok || cachedAt[k], (prevS[k] || {}).last_ok), error: s.failed ? s.error : null, result: counts[k] || null }
       : { calls: 0, failed: 0, last_ok: later(cachedAt[k], (prevS[k] || {}).last_ok), error: null, cached: !!cachedAt[k], result: (cachedAt[k] ? 'cached, not due this run; ' : '') + (counts[k] || 'skipped this run') };
