@@ -35,6 +35,8 @@ tr.det td{background:light-dark(#f7f9f8,#141c1a);cursor:default;font-size:13px}
 .controls input,.controls select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
 .wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
 .num{text-align:right;font-variant-numeric:tabular-nums}
+#rh td{cursor:default;white-space:nowrap}#rh tbody tr{cursor:default}#rh tbody tr:hover{background:none}
+#rh td.over{background:light-dark(#fbe7c6,#4a3510)}#rh td.under{background:light-dark(#d6e8f7,#16324a)}
 </style>
 </head>
 <body>
@@ -43,6 +45,10 @@ tr.det td{background:light-dark(#f7f9f8,#141c1a);cursor:default;font-size:13px}
 <div class="tiles" id="tiles"></div>
 <h2>Needs attention</h2><div class="card" id="attn"></div>
 <h2>Coverage gaps</h2><div class="card" id="gaps"></div>
+<h2>Your ranges and flow history</h2>
+<details class="card" id="rhd"><summary>How each of your local-estimate ranges compares with USGS daily flows, by month</summary>
+<p class="mute">Each month shows the 25th to 85th percentile of daily mean flow (cfs) at the water's gauge. Orange: the typical day (60th percentile) is above your ideal range. Blue: it is below. This flags months to look at again; it does not change your ranges.</p>
+<div class="wrap"><table id="rh"><thead></thead><tbody></tbody></table></div></details>
 <h2>Data sources</h2><div class="wrap"><table id="srcs"><thead><tr><th>Source</th><th>Result this run</th><th>Last success</th><th class="num">Calls</th><th class="num">Failed</th><th class="num">Avg ms</th><th class="num">Max ms</th><th>Last error</th></tr></thead><tbody></tbody></table></div>
 <h2>Every water</h2>
 <div class="controls">
@@ -101,6 +107,15 @@ const fsv=id=>document.getElementById(id).value;
 ['q','fs','fst','fk','fr'].forEach(id=>document.getElementById(id).addEventListener('input',table));
 document.querySelector('#tw thead').addEventListener('click',e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;sd=sk==k?-sd:1;sk=k;table()});
 document.querySelector('#tw tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr||e.target.closest('a'))return;open=open==tr.dataset.id?null:tr.dataset.id;table()});
+Promise.all(['waters','bands'].map(f=>fetch('data/'+f+'.json').then(r=>r.json()))).then(([D,B])=>{
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],f=x=>Math.round(x).toLocaleString(),R=[];let nf=0;
+  for(const [id,r] of Object.entries(D.ranges||{})){const w=D.waters.find(w=>w.id==id);const g=w&&w.usgs&&r.unit!='ft'&&B.gauges[w.usgs];if(!g)continue;
+    const cells=M.map((m,i)=>{const[p25,p60,p85]=g.months[i+1],c=p60>r.ideal[1]?'over':p60<r.ideal[0]?'under':'';if(c)nf++;return`<td class="num ${c}" title="${m}: typical ${f(p60)} cfs">${f(p25)}–${f(p85)}</td>`});
+    R.push(`<tr><td><b>${esc(w.n)}</b><br><span class="mute">USGS ${w.usgs}</span></td><td class="num">${f(r.ideal[0])}–${f(r.ideal[1])}<br><span class="mute">high ${f(r.high)}</span></td>${cells.join('')}</tr>`)}
+  document.querySelector('#rh thead').innerHTML=`<tr><th>Water</th><th>Your ideal</th>${M.map(m=>`<th class="num">${m}</th>`).join('')}</tr>`;
+  document.querySelector('#rh tbody').innerHTML=R.join('');
+  document.querySelector('#rhd summary').insertAdjacentHTML('beforeend',` (${R.length} ranges, ${nf} months flagged)`);
+}).catch(()=>{document.getElementById('rhd').hidden=true});
 fetch('data/status.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j;render()}).catch(()=>{document.getElementById('upd').textContent='No status file yet. It appears after the next 30-minute update.'});
 </script>
 </body>
