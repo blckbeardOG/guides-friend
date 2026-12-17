@@ -1,6 +1,14 @@
 {
   "$schema": "./waters.schema.json",
   "schema_version": 1,
+  "region": {
+    "name": "Winston-Salem, NC",
+    "lat": 36.0999,
+    "lon": -80.2442,
+    "radius_mi": 120,
+    "max_mi": 120,
+    "note": "radius_mi is the area the site covers; every pin must fall inside it unless the water has an edge note. max_mi is Bill's ceiling (Dec 2026): do not raise radius_mi past it without his OK."
+  },
   "about": "Static reference data for Fisherman's Friend - Piedmont Edition. Edit this file to add or change a water. Field meanings: waters.schema.json and CLAUDE.md. Live readings are in conditions.json.",
   "notes": {
     "waters": "NC regulations from the current NC regulations digest (eregulations.com/northcarolina). Pins for mitchell, ararat, roaring, elkcreek, reddies, littleriver, bigelkin, littlefisher, meatcamp, mfnew and covecreek sit at the middle of the stocked section on the NCWRC Public Mountain Trout Waters streams layer (checked Dec 2026); that layer reflects the 2015-16 digest, so regulation text still comes from the current digest. Virginia trout waters and pins from the Virginia DWR stocked trout waters layer (services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters), pins at the middle of the stocked reach. Gauges are USGS stations on the same stream within about 6 km of the reach. v = 1 shows a Verify label. Where the stream's own gauge stopped reporting, gnote says so; a gauge elsewhere on the same river is labeled with gproxy. Checked against the USGS latest-continuous API Dec 12, 2026. Where no USGS gauge reports, fiman names an NC Emergency Management FIMAN gauge (mostly NCDOT stream gauges, height only) from spartagis.ncem.org FIMAN/GAGES_ALL, checked Dec 12, 2026. Lake Coffey and Trout Lake pins are the NCWRC public fishing area points (ncpaws.org fishing areas map, checked Dec 2026). Cane Creek and North Toe River (Spruce Pine) pins sit at the middle of the Delayed Harvest reach on the NCWRC trout waters layer (checked Dec 2026).",

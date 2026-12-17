@@ -13,6 +13,10 @@ const D = typeof window === 'undefined'
 const rx = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { county: v.county, stream: new RegExp(v.stream.pattern, v.stream.flags) }]));
 
 export const DATA = D;
+// Area the site covers: { name, lat, lon, radius_mi, max_mi }. The one place to change it.
+export const REGION = D.region;
+// Great-circle distance in miles.
+export const miles = (a, b, c, d) => { const r = x => x * Math.PI / 180; return 2 * 3958.8 * Math.asin(Math.sqrt(Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2)); };
 export const SEASONS = D.seasons;
 // Season index from a month (0 = January).
 export const seasonOf = m => (m === 11 || m < 2 ? 0 : m < 5 ? 1 : m < 8 ? 2 : 3);

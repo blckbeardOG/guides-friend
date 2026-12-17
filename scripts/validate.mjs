@@ -14,13 +14,20 @@ const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);
 if (!ajv.validate(schema, d)) for (const e of ajv.errors) errors.push(`schema: ${e.instancePath || '/'} ${e.message}${e.params && e.params.additionalProperty ? ' (' + e.params.additionalProperty + ')' : ''}`);
 
+const R = d.region || {};
+const miles = (a, b, c, e) => { const r = x => x * Math.PI / 180; return 2 * 3958.8 * Math.asin(Math.sqrt(Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(e - b) / 2) ** 2)); };
+if (R.max_mi != null && R.radius_mi > R.max_mi) errors.push(`region: radius_mi ${R.radius_mi} is past max_mi ${R.max_mi}. Bill set the ceiling; ask him before widening.`);
+// The page's static description text must name the same radius.
+const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
+for (const m of html.matchAll(/within (\d+) miles of/g)) if (+m[1] !== R.radius_mi) errors.push(`site/index.html says "within ${m[1]} miles"; region.radius_mi is ${R.radius_mi}`);
 const ids = new Set();
 for (const w of d.waters || []) {
   if (ids.has(w.id)) errors.push(`duplicate water id: ${w.id}`);
   ids.add(w.id);
   for (const f of w.f || []) if (!d.flies[f]) errors.push(`${w.id}: unknown fly key "${f}"`);
-  // About 120 miles around Winston-Salem (36.10, -80.24), with room for reaches that run past it.
-  if (w.lat < 34.3 || w.lat > 37.9 || w.lon < -82.6 || w.lon > -77.9) errors.push(`${w.id}: pin ${w.lat},${w.lon} is outside the region`);
+  // True distance from the region center. A water whose reach runs past the edge needs an edge note.
+  const mi = miles(R.lat, R.lon, w.lat, w.lon);
+  if (mi > R.radius_mi && !w.edge) errors.push(`${w.id}: pin is ${mi.toFixed(1)} miles from ${R.name}, past the ${R.radius_mi}-mile region`);
 }
 for (const sec of ['launches', 'launch_extra', 'floats', 'access', 'ranges', 'nc_classes', 'va_classes', 'nc_stock_match', 'va_stock_match'])
   for (const id of Object.keys(d[sec] || {})) if (!ids.has(id)) errors.push(`${sec}: "${id}" is not a water id`);

@@ -20,7 +20,10 @@ from pathlib import Path
 from shapely.geometry import shape, mapping, box, Point
 
 ROOT = Path(__file__).resolve().parent.parent
-BBOX = (-82.45, 34.35, -78.05, 37.85)  # covers 120 miles around Winston-Salem
+# Box around region in waters.json (center and radius_mi), with a small margin.
+_R = json.loads((ROOT / 'site/data/waters.json').read_text())['region']
+_dl, _dn = (_R['radius_mi'] + 5) / 69.0, (_R['radius_mi'] + 5) / (69.0 * math.cos(math.radians(_R['lat'])))
+BBOX = (round(_R['lon'] - _dn, 2), round(_R['lat'] - _dl, 2), round(_R['lon'] + _dn, 2), round(_R['lat'] + _dl, 2))
 UA = {'User-Agent': 'FishermansFriend map builder'}
 
 def get(url, params):

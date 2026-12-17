@@ -175,7 +175,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <a href="#top" id="totop-btn" aria-label="Back to top">↑ Top</a>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module">
-import {WATERS as W,FLIES,NC_STOCK_NOTE,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS,VASTOCKMATCH} from './waters.js';
+import {REGION,WATERS as W,FLIES,NC_STOCK_NOTE,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS,VASTOCKMATCH} from './waters.js';
 // Gauge ids: plain numbers are USGS; an agency prefix (VA087- = Virginia DEQ) is another agency's gauge served by USGS Water Data.
 const mlid=id=>/-/.test(id)?id:'USGS-'+id,usgs=id=>'https://waterdata.usgs.gov/monitoring-location/'+mlid(id)+'/',GAG={VA087:'Virginia DEQ'},gname=id=>{const m=/^([A-Z]{2}\d{3})-(.+)$/.exec(id);return m?(GAG[m[1]]||m[1])+' gauge '+m[2]:'USGS gauge '+id};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -238,8 +238,8 @@ function cfs(w){const c=C[w.id],f=c&&fresh(c.flow);return f?Math.round(f.value):
 const LM=L.map('map',{scrollWheelZoom:false}).fitBounds([[34.65,-82.05],[37.55,-78.45]]);
 // Fit the topo map to the waters once it is visible and sized (a hidden map measures 0 and zooms far out).
 const fitWaters=()=>{LM.invalidateSize();LM.fitBounds(L.latLngBounds(W.map(w=>[w.lat,w.lon])),{padding:[16,16]})};let fitted=false;
-// 120 mile radius around Winston-Salem, the area this site covers.
-L.circle([36.0999,-80.2442],{radius:193121,color:'#d9482b',weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(LM);
+// The area this site covers, from region in waters.json.
+L.circle([REGION.lat,REGION.lon],{radius:REGION.radius_mi*1609.344,color:'#d9482b',weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(LM);
 L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'}).addTo(LM);
 const SC={HS:'#1f7a3a',DH:'#111111',WT:'#1d4f9c',CR:'#c4262e',SR:'#c4262e',FF:'#7b3fa0'};
 const SN={HS:'Stocked (Hatchery Supported)',DH:'Delayed Harvest',WT:'Wild trout',CR:'Catch and release',SR:'Special regulation',FF:'Fee fishing area'};
