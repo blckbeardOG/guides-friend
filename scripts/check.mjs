@@ -150,6 +150,13 @@ for (const w of D.waters.filter(w => w.k === 'trout' && !/\bLake\b/.test(w.n))) 
   await sleep(250);
 }
 
+// --- Re-verification ------------------------------------------------------------------------
+// A source checked more than 12 months ago is due for a fresh look.
+for (const w of D.waters) for (const [k, p] of Object.entries(w.prov || {})) {
+  const d = new Date(p.ver + 'T12:00:00'); d.setFullYear(d.getFullYear() + 1);
+  if (d < new Date()) problems.classes.push(`${w.id} (${w.n}): ${k} source last checked ${p.ver}; due for re-verification${p.u ? ' at ' + p.u : ''}.`);
+}
+
 // --- Report -------------------------------------------------------------------------------
 const sec = (title, list, empty) => `### ${title}\n\n${list.length ? list.map(x => '- ' + x).join('\n') : empty}\n`;
 const count = problems.gauges.length + problems.links.length + problems.stocking.length + problems.classes.length;

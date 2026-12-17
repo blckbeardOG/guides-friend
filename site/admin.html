@@ -49,6 +49,10 @@ tr.det td{background:light-dark(#f7f9f8,#141c1a);cursor:default;font-size:13px}
 <details class="card" id="rhd"><summary>How each of your local-estimate ranges compares with USGS daily flows, by month</summary>
 <p class="mute">Each month shows the 25th to 85th percentile of daily mean flow (cfs) at the water's gauge. Orange: the typical day (60th percentile) is above your ideal range. Blue: it is below. This flags months to look at again; it does not change your ranges.</p>
 <div class="wrap"><table id="rh"><thead></thead><tbody></tbody></table></div></details>
+<h2>Re-verification</h2>
+<details class="card" id="rvd"><summary>When each water's sources were last checked</summary>
+<p class="mute">Each part (regulations, pin, gauge, access) is due for a fresh check 12 months after its date. Overdue parts also show under Needs attention. Waters from before the Dec 2026 rule have no dates yet and are listed under Coverage gaps.</p>
+<div class="wrap"><table id="rv"><thead><tr><th>Water</th><th>Part</th><th>Label</th><th>Source</th><th>Checked</th><th>Due</th></tr></thead><tbody></tbody></table></div></details>
 <h2>Data sources</h2><div class="wrap"><table id="srcs"><thead><tr><th>Source</th><th>Result this run</th><th>Last success</th><th class="num">Calls</th><th class="num">Failed</th><th class="num">Avg ms</th><th class="num">Max ms</th><th>Last error</th></tr></thead><tbody></tbody></table></div>
 <h2>Every water</h2>
 <div class="controls">
@@ -68,7 +72,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const ago=m=>m==null?'':m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' d';
 const when=t=>t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'never';
 const RL={local:'Local estimate',bands:'History bands',none:'None'};
-let S,rows=[],sk='status',sd=1,open=null;
+let OVD=[],S,rows=[],sk='status',sd=1,open=null;
 const ORDER={'no reading':0,stale:1,live:2,'no gauge':3};
 function render(){
   const W=Object.entries(S.waters).map(([id,w])=>({id,...w,gauge:w.usgs?(/-/.test(w.usgs)?w.usgs:'USGS '+w.usgs):w.fiman?'FIMAN '+w.fiman:''}));
@@ -80,6 +84,7 @@ function render(){
   W.filter(w=>w.status=='stale').forEach(w=>att.push(`<b>${esc(w.n)}</b>: reading ${ago(w.age_min)} old from ${esc(w.gauge)}`));
   Object.entries(S.sources).forEach(([k,s])=>{if(s.failed&&s.calls&&s.failed>=s.calls)att.push(`<b>${esc(k)}</b>: every call failed this run (${esc(s.error)})`);else if(s.failed)att.push(`<b>${esc(k)}</b>: ${s.failed} of ${s.calls} calls failed (${esc(s.error)})`);if(s.ms_max>15000)att.push(`<b>${esc(k)}</b>: slow, slowest call ${Math.round(s.ms_max/1000)} s`)});
   Object.entries(S.sources).forEach(([k,s])=>{if(k!='Weekly check'&&s.calls&&!s.cached&&s.last_ok&&Date.now()-Date.parse(s.last_ok)>72e5)att.push(`<b>${esc(k)}</b>: no success since ${when(s.last_ok)}`)});
+  OVD.forEach(x=>att.push(x));
   const wk=S.weekly;if(wk&&wk.items&&wk.items.length)att.push(`<b>Weekly check</b> (<a href="${esc(wk.url)}">open issue</a>, updated ${when(wk.updated)}):<ul>${wk.items.map(i=>`<li>${esc(i.replace(/\[([^\]]+)\]\([^)]+\)/g,'$1'))}</li>`).join('')}</ul>`);
   document.getElementById('attn').innerHTML=att.length?`<ul>${att.map(a=>`<li>${a}</li>`).join('')}</ul>`:'<p>Nothing needs attention.</p>';
   // Gaps in coverage: not broken, but places where the site shows less than it could.
@@ -114,6 +119,13 @@ Promise.all(['waters','bands'].map(f=>fetch('data/'+f+'.json').then(r=>r.json())
     R.push(`<tr><td><b>${esc(w.n)}</b><br><span class="mute">USGS ${w.usgs}</span></td><td class="num">${f(r.ideal[0])}–${f(r.ideal[1])}<br><span class="mute">high ${f(r.high)}</span></td>${cells.join('')}</tr>`)}
   document.querySelector('#rh thead').innerHTML=`<tr><th>Water</th><th>Your ideal</th>${M.map(m=>`<th class="num">${m}</th>`).join('')}</tr>`;
   document.querySelector('#rh tbody').innerHTML=R.join('');
+  // Re-verification: every prov part, oldest first; due 12 months after its date.
+  const due=v=>{const d=new Date(v+'T12:00:00');d.setFullYear(d.getFullYear()+1);return d},PL={reg:'Regulations',pin:'Map pin',gauge:'Gauge',access:'Access',launches:'Launches'};
+  const RV=D.waters.flatMap(w=>Object.entries(w.prov||{}).map(([k,p])=>({w,k,p,d:due(p.ver)}))).sort((a,b)=>a.d-b.d);
+  document.querySelector('#rv tbody').innerHTML=RV.map(x=>`<tr><td><b>${esc(x.w.n)}</b></td><td>${PL[x.k]||x.k}</td><td>${esc(x.p.conf)}</td><td>${x.p.u?`<a href="${esc(x.p.u)}">${esc(x.p.t||'source')}</a>`:esc(x.p.t||'')}</td><td>${esc(x.p.ver)}</td><td${x.d<new Date()?' style="color:var(--bad);font-weight:600"':''}>${x.d.toISOString().slice(0,10)}</td></tr>`).join('')||'<tr><td colspan="6">No dated sources yet.</td></tr>';
+  const od=RV.filter(x=>x.d<new Date());
+  document.querySelector('#rvd summary').insertAdjacentHTML('beforeend',` (${RV.length} parts on ${new Set(RV.map(x=>x.w.id)).size} waters, ${od.length} overdue)`);
+  OVD=od.map(x=>`<b>${esc(x.w.n)}</b>: ${PL[x.k]||x.k} last checked ${esc(x.p.ver)}, due for a fresh check`);if(S&&OVD.length)render();
   const np=D.waters.filter(w=>!w.prov);if(np.length)document.getElementById('gaps').insertAdjacentHTML('beforeend',`<details><summary><b>${np.length}</b> waters have no source labels yet (prov), from before the Dec 2026 rule; any edit to one requires them</summary><p>${np.map(w=>esc(w.n)).join(', ')}</p></details>`);
   document.querySelector('#rhd summary').insertAdjacentHTML('beforeend',` (${R.length} ranges, ${nf} months flagged)`);
 }).catch(()=>{document.getElementById('rhd').hidden=true});
