@@ -400,7 +400,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     const status = !gauged ? 'no gauge' : !r ? 'no reading' : (r.stale || age(r) > 1440) ? 'stale' : 'live';
     const hits = (out.stocking && out.stocking.hits && out.stocking.hits[w.id]) || [];
     waters[w.id] = {
-      n: w.n, a: w.a, k: w.k, st: /\bVA\b|Virginia/.test(w.a) ? 'VA' : 'NC', usgs: w.usgs || null, fiman: w.fiman || null, status,
+      n: w.n, a: w.a, k: w.k, st: /\bVA\b|Virginia/.test(w.a) ? 'VA' : 'NC', usgs: w.usgs || null, fiman: w.fiman || null, proxy: !!w.gproxy, status,
       flow: o.flow ? o.flow.value : null, height: o.height ? o.height.value : null, temp: o.temp ? o.temp.value : null,
       age_min: age(r), time: r ? r.time : null,
       range: RANGES[w.id] ? 'local' : (w.usgs && bands[w.usgs]) ? 'bands' : 'none',
@@ -444,6 +444,6 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     sources[k] = s ? { calls: s.calls, failed: s.failed, ms_avg: Math.round(s.ms_total / s.calls), ms_max: s.ms_max, last_ok: later(s.last_ok || cachedAt[k], (prevS[k] || {}).last_ok), error: s.failed ? s.error : null, result: counts[k] || null }
       : { calls: 0, failed: 0, last_ok: later(cachedAt[k], (prevS[k] || {}).last_ok), error: null, cached: !!cachedAt[k], result: (cachedAt[k] ? 'cached, not due this run; ' : '') + (counts[k] || 'skipped this run') };
   }
-  await writeFile(new URL('../site/data/status.json', import.meta.url), JSON.stringify({ updated: out.updated, finished: new Date().toISOString(), sources, waters, weekly }, null, 1));
+  await writeFile(new URL('../site/data/status.json', import.meta.url), JSON.stringify({ updated: out.updated, finished: new Date().toISOString(), sources, waters, weekly, dh_unmatched: stockHist.unmatched || [] }, null, 1));
   console.log('Wrote status.json.');
 }
