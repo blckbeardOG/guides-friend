@@ -984,6 +984,9 @@
       "v": 0,
       "lat": 36.8149,
       "lon": -80.5051,
+      "usgs": "VA087-03167217",
+      "gname": "Burkes Fork at Bolt Mill Rd near Dugspur",
+      "gnote": "Virginia DEQ gauge, served by USGS Water Data. Gauge height only, no flow. It sits at the lower end of the Virginia DWR stocked reach (checked Dec 2026).",
       "st": "https://dwr.virginia.gov/fishing/trout-stocking-schedule"
     },
     {

@@ -60,7 +60,7 @@
           "v": { "enum": [0, 1], "description": "1 = show a Verify label (regulation or pin not yet confirmed)" },
           "lat": { "type": "number", "description": "Pin latitude, WGS84" },
           "lon": { "type": "number", "description": "Pin longitude, WGS84" },
-          "usgs": { "type": "string", "pattern": "^[0-9]{8,15}$", "description": "USGS gauge number for live readings" },
+          "usgs": { "type": "string", "pattern": "^([A-Z]{2}[0-9]{3}-)?[0-9]{8,15}$", "description": "USGS gauge number for live readings. Another agency's gauge served by USGS Water Data keeps its agency prefix, e.g. VA087-03167217 (Virginia DEQ)" },
           "gname": { "type": "string", "description": "Gauge name suffix, e.g. 'near Sugar Grove'" },
           "fiman": { "type": "string", "pattern": "^[0-9]{3,8}$", "description": "NC Emergency Management FIMAN gauge SITE_ID (spartagis.ncem.org FIMAN/GAGES_ALL). Used for gauge height when there is no USGS gauge" },
           "fname": { "type": "string", "description": "FIMAN gauge name" },

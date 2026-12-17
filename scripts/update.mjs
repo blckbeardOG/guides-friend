@@ -5,6 +5,8 @@ import { WATERS, STOCKMATCH, VASTOCKMATCH, DATA } from '../site/waters.js';
 
 const OUT = new URL('../site/data/conditions.json', import.meta.url);
 const UA = { 'User-Agent': 'GuidesFriend fishing conditions site', Accept: 'application/geo+json, application/json' };
+// Gauge ids: plain numbers are USGS; an agency prefix such as VA087- (Virginia DEQ) is another agency's gauge in USGS Water Data, kept as is.
+const mlid = x => (/-/.test(x) ? x : 'USGS-' + x);
 const KEY = process.env.USGS_API_KEY;
 const USGS = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items';
 
@@ -53,7 +55,7 @@ async function usgsBatch(ids) {
   // One request per chunk of gauges, all three parameters at once.
   for (let i = 0; i < ids.length; i += 12) {
     const chunk = ids.slice(i, i + 12);
-    const q = new URLSearchParams({ f: 'json', limit: '1000', monitoring_location_id: chunk.map(x => 'USGS-' + x).join(','), parameter_code: PARAMS.join(',') });
+    const q = new URLSearchParams({ f: 'json', limit: '1000', monitoring_location_id: chunk.map(mlid).join(','), parameter_code: PARAMS.join(',') });
     const j = await getJSON(USGS + '?' + q, h);
     Object.assign(out, parseLatest(j && j.features));
   }
@@ -61,7 +63,7 @@ async function usgsBatch(ids) {
 }
 // Fallback: one gauge and parameter at a time.
 async function usgsOne(site, param) {
-  const q = new URLSearchParams({ f: 'json', monitoring_location_id: 'USGS-' + site, parameter_code: param });
+  const q = new URLSearchParams({ f: 'json', monitoring_location_id: mlid(site), parameter_code: param });
   const h = { ...UA };
   if (KEY) h['X-Api-Key'] = KEY;
   const j = await getJSON(USGS + '?' + q, h);
@@ -357,7 +359,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
   const h = { ...UA }; if (KEY) h['X-Api-Key'] = KEY;
   for (let i = 0; i < sites.length; i += 10) {
     for (const param of ['00060', '00065']) {
-      const q = new URLSearchParams({ f: 'json', monitoring_location_id: sites.slice(i, i + 10).map(x => 'USGS-' + x).join(','), parameter_code: param, time: new Date(t0 - 1800e3).toISOString().slice(0, 19) + 'Z/..', properties: 'monitoring_location_id,time,value', skipGeometry: 'true', limit: '10000' });
+      const q = new URLSearchParams({ f: 'json', monitoring_location_id: sites.slice(i, i + 10).map(mlid).join(','), parameter_code: param, time: new Date(t0 - 1800e3).toISOString().slice(0, 19) + 'Z/..', properties: 'monitoring_location_id,time,value', skipGeometry: 'true', limit: '10000' });
       const j = await getJSON('https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items?' + q, h, 2);
       for (const f of (j && j.features) || []) {
         const p = f.properties, k = p.monitoring_location_id.replace(/^USGS-/, '') + '|' + param, n = slot(p.time), v = Number(p.value);
