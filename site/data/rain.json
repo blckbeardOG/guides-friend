@@ -1,0 +1,202 @@
+{
+ "built": "2026-12-18",
+ "period": "2024-01-01 to 2026-12-18",
+ "method": "Rain gauges inside the USGS NLDI basin of each river gauge (below large dams only). Travel time: median hours from the rain-weighted middle of the rain (72 hours before the peak, 0.5 in or more on average) to the flow peak, over past rises where daily mean flow at least doubled.",
+ "gauges": {
+  "03479000": {
+   "rain": [
+    "03479000"
+   ],
+   "storms": 9,
+   "lag_h": {
+    "med": 10.5,
+    "lo": 8.3,
+    "hi": 11.9
+   },
+   "lags": [
+    7.9,
+    8.1,
+    8.3,
+    8.4,
+    10.5,
+    11.5,
+    11.9,
+    35.2,
+    35.8
+   ]
+  },
+  "03164000": {
+   "rain": [
+    "363703081224101",
+    "363000080584000",
+    "03164000",
+    "362954081303800"
+   ],
+   "storms": 5,
+   "lag_h": {
+    "med": 25,
+    "lo": 19.5,
+    "hi": 25.5
+   },
+   "lags": [
+    18.4,
+    19.5,
+    25,
+    25.5,
+    37.3
+   ]
+  },
+  "03165500": {
+   "rain": [
+    "363703081224101",
+    "363000080584000",
+    "03164000",
+    "362954081303800"
+   ],
+   "storms": 5,
+   "lag_h": {
+    "med": 29,
+    "lo": 25,
+    "hi": 35
+   },
+   "lags": [
+    21.6,
+    25,
+    29,
+    35,
+    38.2
+   ]
+  },
+  "02068500": {
+   "rain": [],
+   "note": "No active USGS rain gauge in the watershed"
+  },
+  "02111000": {
+   "rain": [
+    "02111000"
+   ],
+   "storms": 12,
+   "lag_h": {
+    "med": 9.9,
+    "lo": 7.2,
+    "hi": 14.1
+   },
+   "lags": [
+    1.3,
+    2.4,
+    7.1,
+    7.2,
+    8.1,
+    8.4,
+    9.9,
+    11.4,
+    14.1,
+    15,
+    16.3,
+    25.7
+   ]
+  },
+  "02112250": {
+   "rain": [],
+   "note": "No active USGS rain gauge in the watershed below the dam"
+  },
+  "02115360": {
+   "rain": [
+    "360848080251845",
+    "362416080334345"
+   ],
+   "below_dam": "0211139110",
+   "storms": 13,
+   "lag_h": {
+    "med": 25.4,
+    "lo": 18,
+    "hi": 26.7
+   },
+   "lags": [
+    14.1,
+    16.9,
+    16.9,
+    18,
+    19.3,
+    21.9,
+    25.4,
+    26.1,
+    26.5,
+    26.7,
+    29.5,
+    30.8,
+    37.9
+   ]
+  },
+  "02116500": {
+   "rain": [
+    "360848080251845",
+    "355113080230345",
+    "362416080334345"
+   ],
+   "below_dam": "0211139110",
+   "storms": 14,
+   "lag_h": {
+    "med": 29,
+    "lo": 24.2,
+    "hi": 33.9
+   },
+   "lags": [
+    15.1,
+    20.6,
+    24.1,
+    24.2,
+    24.9,
+    27.5,
+    28.7,
+    29,
+    31.7,
+    33.1,
+    33.9,
+    35.1,
+    36.7,
+    39.9
+   ]
+  },
+  "02069000": {
+   "rain": [
+    "02069000"
+   ],
+   "storms": 13,
+   "lag_h": {
+    "med": 18.9,
+    "lo": 15.8,
+    "hi": 23.1
+   },
+   "lags": [
+    12.9,
+    13,
+    14,
+    15.8,
+    17.2,
+    18,
+    18.9,
+    19.6,
+    21.5,
+    23.1,
+    28.5,
+    42.6,
+    47
+   ]
+  },
+  "02074000": {
+   "rain": [],
+   "note": "No active USGS rain gauge in the watershed below the dam"
+  }
+ },
+ "up": {
+  "new": "sfnew",
+  "newwilson": "sfnew",
+  "newfoster": "new",
+  "yadkinelkin": "yadkinkerr",
+  "yadkinenon": "yadkinelkin",
+  "yadkincollege": "yadkinenon",
+  "pinehall": "lowdan",
+  "smitheden": "smith"
+ }
+}
