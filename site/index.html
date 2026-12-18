@@ -56,6 +56,7 @@ main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) 
 .layers input{width:auto;min-height:0}
 .legend b{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:4px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}
+.picker{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.picker .styles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.picker .styles button{font-size:13px;padding:3px 10px}.picker .res h3{margin:4px 0}.picker .res ul{margin:4px 0 6px 18px;padding:0}.picker .acts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .chip{font-size:13px;font-weight:600;padding:1px 9px;border-radius:12px;border:1px solid var(--line);color:var(--mute)}
 .regbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-weight:600;font-size:15px}
 .regbar select{width:auto;padding:6px 10px;min-height:40px}
@@ -158,9 +159,11 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <button id="f-warm" aria-pressed="false">Warmwater</button>
 <button id="f-mine" aria-pressed="false">★ My waters</button>
 <button id="near" aria-pressed="false" title="Sort by distance from you. Your location stays on this device.">📍 Near me</button>
+<button id="pickbtn" aria-expanded="false" aria-controls="picker">🎲 Pick a stream for me</button>
 <span class="states" role="group" aria-label="Filter by state"><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></span>
 <input id="q" type="search" placeholder="Search waters, launches, sections" aria-label="Search waters, launches and sections" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
 </div>
+<div id="picker" class="picker" hidden></div>
 <div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
 <div class="regbar"><label for="reg">Trout type</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a> <span id="count" class="note" aria-live="polite"></span></div>
 <div id="alerts"></div>
@@ -177,6 +180,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <a href="#top" id="totop-btn" aria-label="Back to top">↑ Top</a>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module">
+import {STYLES,NEAR_MI,spin} from './picker.js';
 import {REGION,WATERS as W,FLIES,NC_STOCK_NOTE,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS,VASTOCKMATCH} from './waters.js';
 // Gauge ids: plain numbers are USGS; an agency prefix (VA087- = Virginia DEQ) is another agency's gauge served by USGS Water Data.
 const mlid=id=>/-/.test(id)?id:'USGS-'+id,usgs=id=>'https://waterdata.usgs.gov/monitoring-location/'+mlid(id)+'/',GAG={VA087:'Virginia DEQ'},gname=id=>{const m=/^([A-Z]{2}\d{3})-(.+)$/.exec(id);return m?(GAG[m[1]]||m[1])+' gauge '+m[2]:'USGS gauge '+id};
@@ -398,29 +402,50 @@ return`<details class="srcs"><summary>ⓘ Sources and report a problem</summary>
 // "Best water to fish today": ranks waters that have a live reading and a range (Bill's local estimate or the
 // typical-for-this-month band) using flow position, 3-hour trend, trout water temperature (Virginia DWR 68/77°F)
 // and today's NWS rain chance. Every point is listed as a reason, so the ranking can be checked.
-function bestToday(){
-  const mo=new Date().getMonth(),mn=new Date().toLocaleDateString('en-US',{month:'long'}),out=[];
-  for(const w of W){if(!hit(w))continue;const c0=C[w.id]||{},flow=fresh(c0.flow),ht=fresh(c0.height),R=RANGES[w.id],B=!R&&w.usgs&&BANDS&&BANDS.gauges[w.usgs];
-    let st=null,src='';
-    if(R){const rd=R.unit=='ft'?ht:flow;if(rd){const v=rd.value;st=v<R.ideal[0]?'low':v<=R.ideal[1]?'ok':v<=R.high?'mid':'high';src='local estimate'}}
-    else if(B&&flow){const[p25,p60,p85]=B.months[mo+1],v=flow.value;st=v<p25?'low':v<=p60?'ok':v<=p85?'mid':'high';src='typical for '+mn}
-    if(!st||tierOf(w)=='ref')continue;
+// One water's live assessment, shared by Best water today and Pick a stream for me. null when there is no current
+// reading with a range, or the water is reference only.
+function assess(w){const mo=new Date().getMonth(),mn=new Date().toLocaleDateString('en-US',{month:'long'});
+    const c0=C[w.id]||{},flow=fresh(c0.flow),ht=fresh(c0.height),R=RANGES[w.id],B=!R&&w.usgs&&BANDS&&BANDS.gauges[w.usgs];
+    let st=null;
+    if(R){const rd=R.unit=='ft'?ht:flow;if(rd){const v=rd.value;st=v<R.ideal[0]?'low':v<=R.ideal[1]?'ok':v<=R.high?'mid':'high'}}
+    else if(B&&flow){const[p25,p60,p85]=B.months[mo+1],v=flow.value;st=v<p25?'low':v<=p60?'ok':v<=p85?'mid':'high'}
+    if(!st||tierOf(w)=='ref')return null;
     let sc={ok:3,low:1,mid:1,high:-3}[st];const why=[R?{ok:'In the wadeable range',low:'Below the wadeable range',mid:'Above ideal, wade with care',high:'High, too high to wade'}[st]+' (local estimate)':{ok:'Typical flow for '+mn,low:'Low for '+mn,mid:'Above typical for '+mn,high:'High for '+mn}[st]];
     const T=typeof trend=='function'?trend(w):null;
     if(T){if(T.dir=='falling'&&(st=='mid'||st=='high')){sc+=1;why.push('Dropping')}else if(T.dir=='rising'){sc-=1;why.push('Rising')}else if(T.dir=='steady'){why.push('Steady')}}
-    const tc=w.k=='trout'&&wtemp(c0);if(tc){const F=tc.F;if(F>=77&&!tc.est)continue;if(F>=77){sc-=3;why.push(tlab(tc)+' from air temperature, likely too warm for trout')}else if(F>=68){sc-=2;why.push(tlab(tc)+(tc.est?' from air temperature':'')+', too warm for trout')}else if(mo>=5&&mo<=8){sc+=1;why.push(tlab(tc)+(tc.est?' from air temperature':'')+', cool')}}
+    const tc=w.k=='trout'&&wtemp(c0);if(tc){const F=tc.F;if(F>=77){sc-=3;why.push(tlab(tc)+(tc.est?' from air temperature, likely':',')+' too warm for trout')}else if(F>=68){sc-=2;why.push(tlab(tc)+(tc.est?' from air temperature':'')+', too warm for trout')}else if(mo>=5&&mo<=8){sc+=1;why.push(tlab(tc)+(tc.est?' from air temperature':'')+', cool')}else why.push('Water '+tlab(tc)+(tc.est?' (from air temperature)':''))}
     const p=c0.weather&&c0.weather.periods&&c0.weather.periods[0];if(p&&p.rain>=60){sc-=1;why.push(p.rain+'% rain '+p.name.toLowerCase())}
-    out.push({w,sc,why})}
+    return{w,st,sc,why,T,tc,p,flow}}
+function bestToday(){const out=[];
+  for(const w of W){if(!hit(w))continue;const a=assess(w);if(!a)continue;
+    if(a.tc&&a.tc.F>=77&&!a.tc.est)continue;
+    out.push({w,sc:a.sc,why:a.why.filter(x=>!/^Water /.test(x))})}
   return out.sort((a,b)=>b.sc-a.sc||a.w.n.localeCompare(b.w.n)).slice(0,8)}
 function renderBest(){const el=document.getElementById('best');const L=bestToday();
   el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today${qs?' matching “'+esc(qs)+'”':''}</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the wadeable range (local estimate) or the typical range for this month, the 3-hour trend, trout water temperature (measured, or estimated from air temperature and marked est.) and today's rain chance. Only waters with a range and a current reading are ranked. Follows the search and filters above, so you can search a launch, section or float to rank just that stretch.</p></details>`:''}
-function render(){drawMap();renderBest();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
+function render(){drawMap();renderBest();renderPicker();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
 // Deselect: clears the highlight and the #w- link, then returns to the top of the page (map and filters).
 function unpick(){sel=null;history.replaceState(null,'',location.pathname+location.search);render();scrollTo({top:0,behavior:'smooth'})}
 function pick(id,fromMap){if(fromMap&&sel==id)return unpick();sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!ttOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
+// Pick a stream for me (rules in picker.js). Follows the filters above; picks are kept in memory only.
+let PSTY=[],PSEEN=new Set(),PLAST=null;
+function pickItems(){return W.filter(hit).map(w=>{const a=assess(w);if(!a)return{id:w.id,w,k:w.k,st:null,sc:0,why:[],fresh:false,tags:tagsOf(w)};
+  return{id:w.id,w,k:w.k,st:a.st,sc:a.sc,why:a.why,fresh:true,rising:!!(a.T&&a.T.dir=='rising'),tempF:a.tc?a.tc.F:null,roadClosed:!!ROADS[w.id],rain:a.p&&a.p.rain!=null?a.p.rain:null,tags:tagsOf(w),float:FLOATS[w.id]||null,flow:a.flow?a.flow.value:null,miles:ME?dist(w):null}})}
+function renderPicker(){const el=document.getElementById('picker');if(el.hidden)return;
+  const st=STYLES.filter(([k])=>k!='near'||ME).map(([k,n])=>`<button data-sty="${k}" aria-pressed="${PSTY.includes(k)}"${k=='near'?` title="Within ${NEAR_MI} miles in a straight line"`:''}>${n}${k=='near'?' ('+NEAR_MI+' mi)':''}</button>`).join('');
+  let res='';
+  if(PLAST&&PLAST.pick){const x=PLAST.pick,w=x.w,F=FLIES[w.f[0]];
+    res=`<h3>${esc(w.n)}</h3><div class="note">${stateOf(w)} · ${w.k=='warm'?'Warmwater':'Trout'} · ${esc(w.a)}${x.miles!=null?' · about '+Math.round(x.miles)+' mi away (straight line)':''}</div><ul>${x.why.slice(0,4).map(r=>`<li>${esc(r)}</li>`).join('')}</ul>${F?`<p class="note"><b>${SEASONS[si]} flies (${esc(F.name)}):</b> ${esc(F.s[si])}</p>`:''}${x.tags.includes('stocked')||x.tags.includes('dh')?stocked(w):''}
+    <div class="acts"><button data-popen="${w.id}">Open card</button><button data-pspin>Spin again</button><a href="https://www.google.com/maps/dir/?api=1&destination=${w.lat},${w.lon}">Directions</a></div><p class="note">Picked at random from ${PLAST.size} water${PLAST.size>1?'s':''} that are safe and score at or above the middle right now.</p>`}
+  else if(PLAST)res=`<p>${esc(PLAST.reason)}</p><div class="acts"><button data-pspin>Try again</button></div>`;
+  el.innerHTML=`<div class="styles" role="group" aria-label="Fishing style">${st}</div><div class="res" aria-live="polite">${res}</div><p class="note">Picks use live gauge readings and local-estimate or typical-for-the-month ranges, never high, rising, too-warm, unread or road-closed water. Follows the filters above. Always check conditions and regulations before you go.</p>`}
+function doSpin(){PLAST=spin(pickItems(),PSTY.filter(k=>k!='near'||ME),PSEEN);renderPicker()}
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
 // "Near me": asks for the location only when tapped, keeps it in memory for this page view, sends and stores nothing.
+document.getElementById('pickbtn').addEventListener('click',e=>{const el=document.getElementById('picker'),b=e.currentTarget;el.hidden=!el.hidden;b.setAttribute('aria-expanded',!el.hidden);if(!el.hidden)doSpin()});
+document.getElementById('picker').addEventListener('click',e=>{const s=e.target.closest('button[data-sty]');if(s){const k=s.dataset.sty;PSTY=PSTY.includes(k)?PSTY.filter(x=>x!=k):[...PSTY,k];PSEEN=new Set();doSpin();return}
+  if(e.target.closest('button[data-pspin]')){doSpin();return}const o=e.target.closest('button[data-popen]');if(o)pick(o.dataset.popen)});
 let ME=null;const dist=w=>{const R=3958.8,r=Math.PI/180,dl=(w.lat-ME[0])*r,dn=(w.lon-ME[1])*r,a=Math.sin(dl/2)**2+Math.cos(ME[0]*r)*Math.cos(w.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
 document.getElementById('near').addEventListener('click',e=>{const b=e.currentTarget;if(ME){ME=null;b.setAttribute('aria-pressed','false');b.textContent='📍 Near me';render();return}
 const msg=t=>{let n=document.getElementById('near-msg');if(!n){n=document.createElement('p');n.id='near-msg';n.className='note';n.setAttribute('role','status');b.closest('.filters').after(n)}n.textContent=t;b.textContent='📍 Near me'};

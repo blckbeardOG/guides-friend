@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "update": "node scripts/update.mjs",
-    "validate": "node scripts/validate.mjs"
+    "validate": "node scripts/validate.mjs && node scripts/test_picker.mjs",
+    "test": "node scripts/test_picker.mjs"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
