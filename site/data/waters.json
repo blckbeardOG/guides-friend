@@ -2045,6 +2045,11 @@
     ]
   },
   "floats": {
+    "lowdan": {
+      "min": 125,
+      "from": "NC 704 (Hart Access) to Moore's Springs Campground, about 8.5 mi; Great Outdoor Provision Co. gives a 125 cfs minimum at the Dan River near Francisco gauge",
+      "src": "https://www.greatoutdoorprovision.com/blogs/destinations/dan-river-section-4"
+    },
     "new": {
       "min": 1200,
       "max": 10000,
