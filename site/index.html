@@ -162,7 +162,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <input id="q" type="search" placeholder="Search waters, launches, sections" aria-label="Search waters, launches and sections" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
 </div>
 <div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
-<div class="regbar"><label for="reg">Trout regulation</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a></div>
+<div class="regbar"><label for="reg">Trout type</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a> <span id="count" class="note" aria-live="polite"></span></div>
 <div id="alerts"></div>
 <div id="best"></div>
 <div id="list"></div>
@@ -189,6 +189,15 @@ const stateOf=w=>/\bVA\b|Virginia/.test(w.a)?'VA':'NC';
 // Trout regulation and stocking types: NC classes (CLASSES) and Virginia categories (VACLASS).
 const REGT=[['HS','Hatchery Supported (NC)'],['DH','Delayed Harvest'],['WT','Wild Trout'],['CR','Catch and Release'],['SR','Special Regulation'],['A','Category A (VA)'],['B','Category B (VA)'],['C','Category C (VA)'],['FF','Fee Fishing (VA)']];
 function regOf(w){const r=new Set([...(CLASSES[w.id]||[]),...(VACLASS[w.id]||[])]);if(D.wild[w.id])r.add('WT');return[...r]}
+// One trout type filter over both states' systems. NC: Hatchery Supported, Delayed Harvest, Wild Trout, Catch and Release, Special Regulation.
+// VA: stocked Categories A, B and C (the VA counterpart of NC Hatchery Supported), Delayed Harvest, Fee Fishing, special regulation and catch and release.
+const TTYPE=[['wild','Wild trout'],['stocked','Stocked (any)'],['dh','Delayed Harvest'],['hs','Hatchery Supported (NC) or Category A, B, C (VA)'],['sr','Special regulation or catch and release']];
+function ttOf(w){if(w.k!='trout')return[];const r=regOf(w),t=tagsOf(w),o=[];
+if(t.includes('wild'))o.push('wild');
+if(t.includes('stocked')||r.some(k=>['A','B','C','DH','FF','HS'].includes(k)))o.push('stocked');
+if(t.includes('dh')||r.includes('DH'))o.push('dh');
+if(r.some(k=>['HS','A','B','C'].includes(k)))o.push('hs');
+if(r.includes('CR')||r.includes('SR'))o.push('sr');return o}
 function vaChips(w){const v=(VACLASS[w.id]||[]).filter(k=>['A','B','C','FF'].includes(k));return v.length?`<div class="tags">${v.map(k=>`<span class="chip" style="border-color:#1f6f8b;color:var(--ink)">${REGT.find(x=>x[0]==k)[1].replace(' (VA)','')} · VA</span>`).join('')}</div>`:''}
 // Tags per water. Wild: NC current digest (CLASSES) or Virginia DWR wild trout layer (data/derived.json).
 const PARKWAY_IDS=['boonefork'];
@@ -234,7 +243,7 @@ let simple=(localStorage.getItem('ff-map')||'simple')=='simple'; // simple map i
 // Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
 const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem('ff-fav')||'[]')}catch(e){return[]}})());
 function toggleFav(id){FAV.has(id)?FAV.delete(id):FAV.add(id);try{localStorage.setItem('ff-fav',JSON.stringify([...FAV]))}catch(e){}render()}
-let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!mine||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||regOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs)||!!qmatch(w));
+let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!mine||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||ttOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs)||!!qmatch(w));
 // Search also reads launch, access point and float section names, then the regulation text (where named sections are described).
 const SRCH=Object.fromEntries(W.map(w=>[w.id,[...(LAUNCHES[w.id]||[]).map(l=>['launch',l.n]),...((ACCESS[w.id]||{}).pts||[]).map(l=>['access point',l.n]),...(FLOATS[w.id]?[['float',FLOATS[w.id].from]]:[]),['regulations',w.reg||'']]]));
 function qmatch(w){if(!qs)return null;const m=(SRCH[w.id]||[]).filter(x=>x[1]&&x[1].toLowerCase().includes(qs));return m.length?m:null}
@@ -396,10 +405,10 @@ function bestToday(){
   return out.sort((a,b)=>b.sc-a.sc||a.w.n.localeCompare(b.w.n)).slice(0,8)}
 function renderBest(){const el=document.getElementById('best');const L=bestToday();
   el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today${qs?' matching “'+esc(qs)+'”':''}</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the wadeable range (local estimate) or the typical range for this month, the 3-hour trend, trout water temperature (measured, or estimated from air temperature and marked est.) and today's rain chance. Only waters with a range and a current reading are ranked. Follows the search and filters above, so you can search a launch, section or float to rank just that stretch.</p></details>`:''}
-function render(){drawMap();renderBest();document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
+function render(){drawMap();renderBest();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
 // Deselect: clears the highlight and the #w- link, then returns to the top of the page (map and filters).
 function unpick(){sel=null;history.replaceState(null,'',location.pathname+location.search);render();scrollTo({top:0,behavior:'smooth'})}
-function pick(id,fromMap){if(fromMap&&sel==id)return unpick();sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!regOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
+function pick(id,fromMap){if(fromMap&&sel==id)return unpick();sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!ttOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
 function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
 // "Near me": asks for the location only when tapped, keeps it in memory for this page view, sends and stores nothing.
@@ -420,14 +429,14 @@ om.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(g.dat
 om.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(g.dataset.id,true)}});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&sel)unpick()});
 const rs=document.getElementById('reg');
-rs.innerHTML='<option value="">All types</option>'+REGT.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+rs.innerHTML='<option value="">All types</option>'+TTYPE.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 rs.addEventListener('change',()=>{reg=rs.value;render()});
 // Theme: Auto follows the device setting; Light or Dark is saved in this browser.
 function setTheme(t){const r=document.documentElement;if(t=='auto')delete r.dataset.theme;else r.dataset.theme=t;try{localStorage.setItem('ff-theme',t)}catch(e){}document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t))}
 document.querySelector('.theme').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTheme(b.dataset.t)});
 setTheme(document.documentElement.dataset.theme||'auto');
 const tb=document.getElementById('tagbar');
-tb.innerHTML=TAGS.map(([k,n])=>`<button data-tag="${k}" aria-pressed="false">${n}</button>`).join('');
+tb.innerHTML=TAGS.filter(([k])=>!['wild','stocked','dh'].includes(k)).map(([k,n])=>`<button data-tag="${k}" aria-pressed="false">${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
 document.getElementById('list').addEventListener('click',e=>{if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
 document.getElementById('best').addEventListener('click',e=>{const a=e.target.closest('a[data-best]');if(a){e.preventDefault();pick(a.dataset.best)}});
