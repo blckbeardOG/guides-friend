@@ -159,7 +159,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <button id="f-mine" aria-pressed="false">★ My waters</button>
 <button id="near" aria-pressed="false" title="Sort by distance from you. Your location stays on this device.">📍 Near me</button>
 <span class="states" role="group" aria-label="Filter by state"><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></span>
-<input id="q" type="search" placeholder="Search waters" aria-label="Search waters" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
+<input id="q" type="search" placeholder="Search waters, launches, sections" aria-label="Search waters, launches and sections" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
 </div>
 <div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
 <div class="regbar"><label for="reg">Trout regulation</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a></div>
@@ -234,7 +234,11 @@ let simple=(localStorage.getItem('ff-map')||'simple')=='simple'; // simple map i
 // Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
 const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem('ff-fav')||'[]')}catch(e){return[]}})());
 function toggleFav(id){FAV.has(id)?FAV.delete(id):FAV.add(id);try{localStorage.setItem('ff-fav',JSON.stringify([...FAV]))}catch(e){}render()}
-let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!mine||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||regOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs));
+let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!mine||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||regOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs)||!!qmatch(w));
+// Search also reads launch, access point and float section names, then the regulation text (where named sections are described).
+const SRCH=Object.fromEntries(W.map(w=>[w.id,[...(LAUNCHES[w.id]||[]).map(l=>['launch',l.n]),...((ACCESS[w.id]||{}).pts||[]).map(l=>['access point',l.n]),...(FLOATS[w.id]?[['float',FLOATS[w.id].from]]:[]),['regulations',w.reg||'']]]));
+function qmatch(w){if(!qs)return null;const m=(SRCH[w.id]||[]).filter(x=>x[1]&&x[1].toLowerCase().includes(qs));return m.length?m:null}
+function matchLine(w){if(!qs||(w.n+' '+w.a).toLowerCase().includes(qs))return'';const m=qmatch(w);if(!m)return'';const named=m.filter(x=>x[0]!='regulations');return`<p class="note match">Matches ${named.length?named.slice(0,3).map(x=>esc(x[0])+': <b>'+esc(x[1].length>70?x[1].slice(0,70)+'…':x[1])+'</b>').join(' · '):'the regulation text'}</p>`}
 // A reading counts as current only if it is under 24 hours old. Older ones are shown as history, never as current.
 const fresh=r=>r&&r.value!=null&&r.time&&Date.now()-new Date(r.time)<864e5?r:null;
 // Water temperature in °F: the gauge reading, or else the estimate from air temperature (est: true).
@@ -336,7 +340,7 @@ const year=w.f.map(k=>{const F=FLIES[k],cit=(F.cited||[]).filter(c=>c.s[si]).map
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
 <div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button>${sel==w.id?'<button class="unsel" data-unsel aria-label="Deselect this water and go back to the top" title="Deselect and go back to the top">✕</button>':''}</div>
 <div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</div>
-${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${roadLine(w)}
+${matchLine(w)}${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${roadLine(w)}
 ${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
 ${live(w)}
 
@@ -391,7 +395,7 @@ function bestToday(){
     out.push({w,sc,why})}
   return out.sort((a,b)=>b.sc-a.sc||a.w.n.localeCompare(b.w.n)).slice(0,8)}
 function renderBest(){const el=document.getElementById('best');const L=bestToday();
-  el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the wadeable range (local estimate) or the typical range for this month, the 3-hour trend, trout water temperature (measured, or estimated from air temperature and marked est.) and today's rain chance. Only waters with a range and a current reading are ranked. Follows the filters above.</p></details>`:''}
+  el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today${qs?' matching “'+esc(qs)+'”':''}</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the wadeable range (local estimate) or the typical range for this month, the 3-hour trend, trout water temperature (measured, or estimated from air temperature and marked est.) and today's rain chance. Only waters with a range and a current reading are ranked. Follows the search and filters above, so you can search a launch, section or float to rank just that stretch.</p></details>`:''}
 function render(){drawMap();renderBest();document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
 // Deselect: clears the highlight and the #w- link, then returns to the top of the page (map and filters).
 function unpick(){sel=null;history.replaceState(null,'',location.pathname+location.search);render();scrollTo({top:0,behavior:'smooth'})}
