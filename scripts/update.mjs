@@ -193,6 +193,34 @@ for (const w of WATERS) {
   for (const r of [o.flow, o.height, o.temp, o.flow2, ...(o.xg || []).map(x => x.flow)]) if (r && r.time && Date.now() - Date.parse(r.time) > MAXAGE) r.stale = true;
   out.waters[w.id] = o;
 }
+// Rain in each big river's watershed, last 24 hours: USGS rain gauges (00045) that site/data/rain.json lists
+// inside the watershed above the river gauge (built by scripts/build_rain.mjs).
+{
+  let RAIN = null;
+  try { RAIN = JSON.parse(await readFile(new URL('../site/data/rain.json', import.meta.url), 'utf8')); } catch {}
+  const ids = RAIN ? [...new Set(Object.values(RAIN.gauges).flatMap(g => g.rain || []))] : [];
+  const tot = {}, seen = {};
+  const since = new Date(Date.now() - 24 * 3600e3).toISOString().slice(0, 19) + 'Z';
+  const h = { ...UA }; if (KEY) h['X-Api-Key'] = KEY;
+  for (let i = 0; i < ids.length; i += 10) {
+    const q = new URLSearchParams({ f: 'json', monitoring_location_id: ids.slice(i, i + 10).map(mlid).join(','), parameter_code: '00045', time: since + '/..', properties: 'monitoring_location_id,time,value', skipGeometry: 'true', limit: '10000' });
+    const j = await getJSON('https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items?' + q, h, 2);
+    for (const f of (j && j.features) || []) {
+      const p = f.properties, k = p.monitoring_location_id.replace(/^USGS-/, ''), v = Number(p.value);
+      if (!Number.isFinite(v)) continue;
+      tot[k] = (tot[k] || 0) + v; seen[k] = Math.max(seen[k] || 0, Date.parse(p.time));
+    }
+  }
+  const now = new Date().toISOString();
+  for (const w of WATERS) {
+    const g = RAIN && w.usgs && RAIN.gauges[w.usgs];
+    // A gauge counts only if it reported in the last 3 hours, so a silent gauge is never read as "no rain".
+    const got = g ? (g.rain || []).filter(id => seen[id] && Date.now() - seen[id] < 3 * 3600e3) : [];
+    if (!got.length || !out.waters[w.id]) continue;
+    const v = got.map(id => tot[id]);
+    out.waters[w.id].rain24 = { mean: +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(2), max: +Math.max(...v).toFixed(2), n: got.length, of: g.rain.length, time: now };
+  }
+}
 // NC trout stockings from the NCWRC Daily Trout Stockings page (public, reference use; robots.txt says ai-train=no,
 // so this data is only displayed, never used for training). Fetched at most every 6 hours; history carried forward.
 const NCSTOCK_URL = 'https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx';
