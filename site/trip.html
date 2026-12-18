@@ -67,7 +67,7 @@ m.innerHTML=`<div class="bar"><a href="./#w-${esc(id)}">Back to the site</a><but
 ${A?`<h2>Public access</h2><table>${A.pts.map(l=>`<tr><td><b>${esc(l.n)}</b>${l.note?'<br><span class="note">'+esc(l.note)+'</span>':''}</td><td>${pt(l)}</td></tr>`).join('')}</table><p class="note">Source: ${esc(A.src.t)}.</p>`:''}
 ${L.length?`<h2>Boat launches</h2><table>${L.map((l,i)=>`<tr><td><b>${w.amap?(i+1)+'. ':''}${esc(l.n)}</b>${l.note?'<br><span class="note">'+esc(l.note)+'</span>':''}</td><td>${pt(l)}</td></tr>`).join('')}</table>`:''}
 ${w.amap?`<p><img src="${esc(w.amap.u)}" alt="${esc(w.amap.t)}" style="max-width:100%;height:auto"></p>`:''}
-${F?`<h2>Floating</h2><p>${esc(F.from)}${F.est?' (minimum for bigger boats is an estimate)':''}.</p><p class="note">Source: ${esc(F.src)}</p>`:''}
+${F?`<h2>Floating</h2><p>${esc(F.from)}${F.est?' (minimum for bigger boats is an estimate)':''}.</p><p class="note">Source: ${esc(F.src)}. Floatable means a published paddling source gives a flow range for running this stretch by boat.</p>`:''}
 <p class="note">Fisherman's Friend - Piedmont Edition · Data from USGS, NWS, NCWRC, Virginia DWR and others credited on the main site.</p>`;
 document.getElementById('pr').addEventListener('click',()=>print());
 }
