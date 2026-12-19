@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Fisherman's Friend">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script src="gate.js?v=5"></script>
+<script src="gate.js?v=6"></script>
 <meta name="description" content="Live river flows, water temperature, weather, regulations, stocking and seasonal flies for fly fishing within 120 miles of Winston-Salem, NC, including the Blue Ridge Parkway and southwest Virginia.">
 <link rel="preload" href="fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -115,6 +115,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .lk{display:flex;gap:12px;align-items:flex-start}.lk a{font-weight:600}
 .ease{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:4px;color:#fff;background:var(--mute)}
 .e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
+.fav.share{display:inline-flex;align-items:center;justify-content:center}
+#toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:2000;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow-wrap:anywhere}
 .cardhead{display:flex;align-items:flex-start;gap:8px}.cardhead h2{flex:1}.unsel{min-height:40px;min-width:44px;padding:0 10px;font-size:20px;line-height:1;border-radius:20px;color:var(--mute);margin-left:6px}
 .fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
 .tr{font:700 22px system-ui,sans-serif;vertical-align:2px}.tr-rising{color:#c4262e}.tr-falling{color:#2e8b57}.tr-steady{color:var(--mute)}.spark{display:block;color:var(--water)}.sparkbox span{font-size:13px;color:var(--mute)}
@@ -391,7 +393,7 @@ const links=[`<a href="https://www.google.com/maps/search/?api=1&query=${w.lat},
 const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}</b>${esc(FLIES[k].s[si])}</div>`).join('');
 const year=w.f.map(k=>{const F=FLIES[k],cit=(F.cited||[]).filter(c=>c.s[si]).map(c=>`<p>${esc(c.s[si])} <span class="note">(<a href="${c.u}">${esc(c.t)}</a>)</span></p>`).join(''),tip=F.tip?`<p class="note">${esc(F.tip)}${F.tipsrc?` (fly list: <a href="${F.tipsrc.u}">${esc(F.tipsrc.t)}</a>)`:''}</p>`:'';return`<details><summary>${cit?'Hatches and all seasons':'All seasons'}: ${F.name}</summary>${cit}${tip}<div class="yr">${SEASONS.map((x,i)=>`<div>${x}</div><div>${esc(F.s[i])}</div>`).join('')}</div></details>`}).join('');
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
-<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button>${sel==w.id?'<button class="unsel" data-unsel aria-label="Deselect this water and go back to the top" title="Deselect and go back to the top">✕</button>':''}</div>
+<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav share" data-share="${w.id}" aria-label="Share ${esc(w.n)}" title="Share this water"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button>${sel==w.id?'<button class="unsel" data-unsel aria-label="Deselect this water and go back to the top" title="Deselect and go back to the top">✕</button>':''}</div>
 <div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</div>
 ${matchLine(w)}${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${roadLine(w)}
 ${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
@@ -523,9 +525,26 @@ setTheme(document.documentElement.dataset.theme||'auto');
 const tb=document.getElementById('tagbar');
 tb.innerHTML=TAGS.filter(([k])=>!['wild','stocked','dh'].includes(k)).map(([k,n])=>`<button data-tag="${k}" aria-pressed="false"${k=='float'?` title="${FLOATDEF}"`:''}>${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
+// Share a water (to text a friend): its #w- link plus one line with the current reading, its 3-hour trend, the flow verdict (same words as
+// Best water) and the reading's time. Only a current reading (under 24 hours, not a kept last-good value) is included.
+// Phones and tablets get the share sheet; elsewhere the summary and link are copied.
+// While the password screen is on, the text says so (never the password itself).
+const PWNOTE="\nFisherman's Friend asks for a password. Ask me for it.";
+function shareText(w){return shareLine(w)+(window.FF_PASSWORD?PWNOTE:'')}
+function shareLine(w){const c=C[w.id]||{},ok=r=>fresh(r)&&!r.stale?r:null,f=ok(c.flow),h=!f&&ok(c.height),r=f||h;
+if(!r)return`${w.n} (${w.a})`;
+const a=assess(w),T=a&&a.T,v=f?Math.round(f.value).toLocaleString()+' cfs':h.value.toFixed(2)+' ft gauge height';
+const tr=T&&((f&&T.u=='cfs')||(h&&T.u=='ft'))?', '+T.dir:'';
+const t=new Date(r.time).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+return`${w.n}: ${v}${tr} (${t}).${a?' '+a.why[0]+'.':''}`}
+let TOAST=0;
+function toast(m,long){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(TOAST);TOAST=setTimeout(()=>t.hidden=true,long?10000:3000)}
+async function shareWater(id){const w=W.find(x=>x.id==id);if(!w)return;const url=location.origin+location.pathname+'#w-'+id,text=shareText(w);
+if(navigator.share&&matchMedia('(pointer: coarse)').matches){try{await navigator.share({title:w.n+" · Fisherman's Friend",text,url});return}catch(e){if(e.name=='AbortError')return}}
+try{await navigator.clipboard.writeText(text+'\n'+url);toast('Copied the summary and link for '+w.n+'. Paste it into a text or email.')}catch(e){toast('Copy this link: '+url,true)}}
 function chipFilter(k){if(TT_CHIP.includes(k)){reg=reg==k?'':k;rs.value=reg}else{tag=tag==k?null:k;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag))}
 if(sel){sel=null;history.replaceState(null,'',location.pathname+location.search)}render();document.getElementById('count').scrollIntoView({block:'center',behavior:'smooth'})}
-document.getElementById('list').addEventListener('click',e=>{const ch=e.target.closest('button[data-chip]');if(ch){chipFilter(ch.dataset.chip);return}if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
+document.getElementById('list').addEventListener('click',e=>{const ch=e.target.closest('button[data-chip]');if(ch){chipFilter(ch.dataset.chip);return}const sh=e.target.closest('button[data-share]');if(sh){shareWater(sh.dataset.share);return}if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
 document.getElementById('best').addEventListener('click',e=>{const a=e.target.closest('a[data-best]');if(a){e.preventDefault();pick(a.dataset.best)}});
 document.getElementById('reset').addEventListener('click',resetFilters);
 document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.currentTarget.setAttribute('aria-pressed',mine);render()});
@@ -562,5 +581,6 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 addEventListener('scroll',()=>document.getElementById('totop-btn').classList.toggle('show',scrollY>600),{passive:true});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href="#top"]');if(!a)return;e.preventDefault();scrollTo({top:0,behavior:'smooth'})});
 </script>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

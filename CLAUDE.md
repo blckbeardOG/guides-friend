@@ -13,7 +13,7 @@ Fly fishing conditions for waters within 120 miles of Winston-Salem, NC (NC and 
 - Regulations: NC digest (eregulations.com/northcarolina) and Virginia DWR. Fishable ranges in `ranges` are Bill's local estimates and are labeled as such on the site.
 - No references to "guides" on the site.
 - Credit every data source in the footer of `site/index.html`. Fetch politely (batched, identified User-Agent, cached). Never use scraped data for AI training (NCWRC robots.txt says ai-train=no).
-- Keep water ids stable: URLs (`#w-<id>`), `conditions.json` and any app key on them.
+- Keep water ids stable: URLs (`#w-<id>`, which each card's Share button sends with a one-line summary of the current reading), `conditions.json` and any app key on them.
 - Small PRs, one feature each.
 
 ## Layout
