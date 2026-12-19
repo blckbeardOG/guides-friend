@@ -43,11 +43,25 @@ main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) 
 .mapbox{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:12px;align-self:start}
 @media(max-width:860px){.mapbox{position:static}}
 #map{height:540px;border-radius:6px;z-index:0}
-#oldmap{display:block;width:100%;height:auto}
 .mapswitch{display:flex;gap:6px;margin-bottom:8px}
 .mapswitch button{min-height:36px;font-size:14px;padding:0 14px;border-radius:18px}
-.mapbox.simple #map,.mapbox.simple #layers,.mapbox.simple .legend b,.mapbox.simple .lineleg{display:none}
-.mapbox:not(.simple) #oldmap{display:none}
+.mapbox.simple #layers,.mapbox.simple .legend b,.mapbox.simple .lineleg{display:none}
+/* Simple map: the same zoomable map with no basemap, only state lines, state names, cities, the Parkway and pins. */
+.mapbox.simple #map{background:var(--land)}
+.sb{stroke:var(--mute)}
+.slab span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--mute);font:600 13px/1 "Source Sans 3",sans-serif;letter-spacing:.08em;opacity:.75}
+.city i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;background:var(--ink)}
+.city span{position:absolute;top:5px;transform:translateX(-50%);white-space:nowrap;font:italic 12px/1.2 "Source Sans 3",sans-serif;color:var(--mute);text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+/* Water names on the pins when zoomed in, and on the selected pin */
+.leaflet-tooltip.plabel{background:none;border:0;box-shadow:none;padding:0 2px;font:600 12px/1.2 "Source Sans 3",sans-serif;color:var(--ink);text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 3px var(--card)}
+.leaflet-tooltip.plabel:before{display:none}
+.leaflet-tooltip.plabel.on{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:2px 6px;text-shadow:none}
+.touchhint{display:none}@media(pointer:coarse){.touchhint{display:inline}}
+/* Pin colors follow the theme, matching the legend */
+.leaflet-pins-pane .pin-t{fill:var(--water)}.leaflet-pins-pane .pin-w{fill:var(--warm)}
+.leaflet-pins-pane path:focus{outline:none;stroke:var(--acc);stroke-width:4}
+.legend .pwleg em{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:4px;background:#d9482b}
+.mapbox:not(.simple) .pwleg{display:none}
 @media(max-width:860px){#map{height:420px}}
 .layers{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;padding:8px 4px 0}
 .cardfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:4px 16px;margin-top:8px;font-size:14px}.cardfoot details{flex:1 1 auto}.cardfoot summary{cursor:pointer;color:var(--mute);list-style:none;display:inline}.cardfoot summary::-webkit-details-marker{display:none}.cardfoot details[open]{flex-basis:100%}.srcs dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:8px 0}.srcs dt{font-weight:600}.srcs dd{margin:0}
@@ -72,11 +86,6 @@ button.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);c
 .alerts{background:light-dark(#fff4e5,#2e2414);border:1px solid var(--warm);border-radius:8px;padding:10px 14px;margin-bottom:12px}
 .alerts summary{font-weight:600;cursor:pointer}
 .leaflet-popup-content{font:14px/1.4 "Source Sans 3",sans-serif}
-.dot{cursor:pointer}
-.dot circle{stroke:var(--card);stroke-width:2}
-.dot text{font:600 12px "Source Sans 3",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px}
-.dot.on circle{stroke:var(--acc);stroke-width:4}
-.dot:focus{outline:none}.dot:focus circle{stroke:var(--acc);stroke-width:4}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);padding:6px 4px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -149,7 +158,6 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <main>
 <section class="mapbox" aria-label="Map of waters">
 <div class="mapswitch" role="group" aria-label="Map style"><button id="m-topo" aria-pressed="true">Topo map</button><button id="m-simple" aria-pressed="false">Simple map</button></div>
-<svg id="oldmap" viewBox="0 0 640 560" role="img" aria-label="Schematic map of waters from Boone, NC to Martinsville, VA"></svg>
 <div id="map" role="region" aria-label="Map of waters within 120 miles of Winston-Salem"></div>
 <div class="layers" id="layers">
 <label><input type="checkbox" id="l-streams" checked>Trout streams</label>
@@ -158,7 +166,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <label title="Land status comes from public datasets, can be wrong or out of date, is not a survey or legal advice; confirm access and get permission."><input type="checkbox" id="l-access">Land access on trout streams</label>
 <label id="l-parkway-box" hidden><input type="checkbox" id="l-parkway" checked>Blue Ridge Parkway</label>
 </div>
-<div class="legend"><span><i style="background:var(--water)"></i>Trout</span><span><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span class="lineleg"><b style="background:#1d4f9c"></b>Wild</span><span class="lineleg"><b style="background:#1f7a3a"></b>Stocked</span><span class="lineleg"><b style="background:#111"></b>Delayed Harvest</span><span class="lineleg"><b style="background:#c4262e"></b>Catch and release or special</span><span>Stream lines and pins are approximate</span></div>
+<div class="legend"><span><i style="background:var(--water)"></i>Trout</span><span><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span class="lineleg"><b style="background:#1d4f9c"></b>Wild</span><span class="lineleg"><b style="background:#1f7a3a"></b>Stocked</span><span class="lineleg"><b style="background:#111"></b>Delayed Harvest</span><span class="lineleg"><b style="background:#c4262e"></b>Catch and release or special</span><span class="pwleg" id="pwleg" hidden><em></em>Blue Ridge Parkway</span><span>Stream lines and pins are approximate</span><span class="touchhint">Pinch to zoom. Use two fingers to move the map.</span></div>
 </section>
 <section>
 <div class="filters" role="group" aria-label="Filter waters">
@@ -183,7 +191,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <footer>
 <p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> (plus <a href="https://www.deq.virginia.gov/">Virginia DEQ</a> gauges it serves) and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Data refreshes about every 30 minutes. Where no gauge measures water temperature, an estimate (marked "est.") comes from <a href="https://www.weather.gov/">National Weather Service</a> air temperature observations, using a model fit to USGS water temperature history and <a href="https://open-meteo.com/">Open-Meteo</a> historical weather (ERA5; contains modified Copernicus Climate Change Service information). It is typically within 3°F (<a href="https://github.com/blckbeardog/guides-friend/blob/main/scripts/temp-calibration.md">how it was tested</a>), not for tailwaters or lakes. "Typical for this month" bars come from USGS daily flow history. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC regulations: <a href="https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations">warmwater</a> and mountain trout by county (<a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m">A to M</a>, <a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-n-z">N to Z</a>). NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://ncwildlife.gov/media/3080/download">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
 <p id="pnote">* Expected bite from air pressure: anglers widely report fish feeding more as pressure falls ahead of a front and less under the high pressure after it passes (<a href="https://dwr.virginia.gov/blog/fish-bite-in-the-rain/">Virginia DWR</a>, <a href="https://fw.ky.gov/Fish/Pages/Best-Weather-Trends-for-Spring-Fishing.aspx">Kentucky Fish and Wildlife</a>). This is angler experience, not a proven effect: a <a href="https://pines.bemidjistate.edu/j-earth-life-sci/50/">2014 Bemidji State lab study</a> found no effect of pressure on yellow perch feeding. It is never used to rank waters.</p>
-<p>Data credits: Air pressure is the latest reading at the nearest <a href="https://www.weather.gov/">National Weather Service</a> observation station, with its change over about 3 hours; readings older than 3 hours are not shown. Wind is the National Weather Service hourly forecast for the hour that covers now. Land access along trout streams from <a href="https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview">USGS GAP PAD-US 4.1</a> (2025) with the state and Forest Service land layers below; it can be wrong or out of date and is not a survey or legal advice. Rain in the watershed comes from <a href="https://waterdata.usgs.gov/">USGS</a> rain gauges inside each river gauge's watershed as mapped by the <a href="https://waterdata.usgs.gov/blog/nldi-intro/">USGS NLDI</a>; travel times are estimates from past rises. Float ranges from <a href="https://www.howsyourriver.com/">HowsYourRiver</a> (New River), <a href="https://www.americanwhitewater.org/">American Whitewater</a> reviewers (Smith River) and <a href="https://www.greatoutdoorprovision.com/">Great Outdoor Provision Co.</a> (Dan River). Cited fly notes from the <a href="https://www.ncwildlife.gov/media/3078/download">NC trout hatch chart</a> (NCWRC site) and Virginia DWR smallmouth articles. Virginia trout waters and boat ramps from <a href="https://dwr.virginia.gov/">Virginia Department of Wildlife Resources</a> map layers. NC trout stockings from the <a href="https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx">NC Wildlife Resources Commission</a> and its <a href="https://www.ncwildlife.gov/delayed-harvest-schedule">Delayed Harvest schedule</a>, kept as a stocking history; 2026 stocking context from NCWRC and NewsChannel 9; NC trout stream locations from the NCWRC Public Mountain Trout Waters layer. Virginia wild trout streams from the Virginia DWR trout layer. National Forest land from the USDA Forest Service. NC game lands from the <a href="https://www.ncwildlife.gov/">NC Wildlife Resources Commission</a>; NC state parks, state forests and WRC land from the NC State Property Office state-owned land layer (via <a href="https://www.nconemap.gov/">NC OneMap</a>); Virginia Wildlife Management Areas from Virginia DWR. NC road closures from <a href="https://www.drivenc.gov/">NCDOT DriveNC</a>. Land boundaries are approximate; private property is possible anywhere. Basemap from USGS The National Map. Parkway alerts and boundary from the National Park Service. Where USGS has no current gauge, gauge height comes from the <a href="https://fiman.nc.gov/">NC Emergency Management FIMAN</a> network (provisional).</p>
+<p>Data credits: Air pressure is the latest reading at the nearest <a href="https://www.weather.gov/">National Weather Service</a> observation station, with its change over about 3 hours; readings older than 3 hours are not shown. Wind is the National Weather Service hourly forecast for the hour that covers now. Land access along trout streams from <a href="https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview">USGS GAP PAD-US 4.1</a> (2025) with the state and Forest Service land layers below; it can be wrong or out of date and is not a survey or legal advice. Rain in the watershed comes from <a href="https://waterdata.usgs.gov/">USGS</a> rain gauges inside each river gauge's watershed as mapped by the <a href="https://waterdata.usgs.gov/blog/nldi-intro/">USGS NLDI</a>; travel times are estimates from past rises. Float ranges from <a href="https://www.howsyourriver.com/">HowsYourRiver</a> (New River), <a href="https://www.americanwhitewater.org/">American Whitewater</a> reviewers (Smith River) and <a href="https://www.greatoutdoorprovision.com/">Great Outdoor Provision Co.</a> (Dan River). Cited fly notes from the <a href="https://www.ncwildlife.gov/media/3078/download">NC trout hatch chart</a> (NCWRC site) and Virginia DWR smallmouth articles. Virginia trout waters and boat ramps from <a href="https://dwr.virginia.gov/">Virginia Department of Wildlife Resources</a> map layers. NC trout stockings from the <a href="https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx">NC Wildlife Resources Commission</a> and its <a href="https://www.ncwildlife.gov/delayed-harvest-schedule">Delayed Harvest schedule</a>, kept as a stocking history; 2026 stocking context from NCWRC and NewsChannel 9; NC trout stream locations from the NCWRC Public Mountain Trout Waters layer. Virginia wild trout streams from the Virginia DWR trout layer. National Forest land from the USDA Forest Service. NC game lands from the <a href="https://www.ncwildlife.gov/">NC Wildlife Resources Commission</a>; NC state parks, state forests and WRC land from the NC State Property Office state-owned land layer (via <a href="https://www.nconemap.gov/">NC OneMap</a>); Virginia Wildlife Management Areas from Virginia DWR. NC road closures from <a href="https://www.drivenc.gov/">NCDOT DriveNC</a>. Land boundaries are approximate; private property is possible anywhere. Basemap from USGS The National Map. State lines on the Simple map from US Census TIGER 2015 boundaries, as published by the <a href="https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_State_01/MapServer">USDA Forest Service</a>; city markers are approximate. Parkway alerts and boundary from the National Park Service. Where USGS has no current gauge, gauge height comes from the <a href="https://fiman.nc.gov/">NC Emergency Management FIMAN</a> network (provisional).</p>
 <p><a href="admin.html">Data health</a></p>
 <p>&copy; 2026 Fisherman's Friend - Piedmont Edition. All rights reserved. Site design, text and compilation may not be copied or republished without permission. Government data shown here (USGS, NWS, NCWRC, Virginia DWR, NC Emergency Management, USDA Forest Service, National Park Service) remains public and belongs to its sources, credited above. Maps and images supplied by others belong to their creators.</p>
 </footer>
@@ -266,7 +274,6 @@ return(days<=21?`<p class="stocked">Recently stocked: ${fmt(last.date)} (${esc(l
 function stockNote(w){const N=NC_STOCK_NOTE;return STOCKMATCH[w.id]&&N?`<p class="note">${esc(N.t)} Sources: ${N.src.map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(', ')}.</p>`:''}
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 const fT=c=>Math.round(c*9/5+32);
-const X=lon=>(lon+82.15)/3.85*600+20,Y=lat=>(37.62-lat)/3.0*520+20;
 let simple=(localStorage.getItem('ff-map')||'simple')=='simple'; // simple map is the default
 // Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
 const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem('ff-fav')||'[]')}catch(e){return[]}})());
@@ -284,33 +291,41 @@ const tlab=t=>t.est?'est. '+t.F+'°F':t.F+'°F';
 const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 function cfs(w){const c=C[w.id],f=c&&fresh(c.flow);return f?Math.round(f.value):null}
 // Real map: USGS topo basemap, trout stream lines, National Forest land, water pins.
-const LM=L.map('map',{scrollWheelZoom:false}).fitBounds([[34.65,-82.05],[37.55,-78.45]]);
+// One zoomable map for both styles (Topo and Simple). On touch screens one finger scrolls the page and two fingers
+// zoom and move the map, so the map never traps page scrolling. Pins have their own pane so land layers never cover them.
+const TOUCH=matchMedia('(pointer: coarse)').matches;
+const LM=L.map('map',{scrollWheelZoom:false,dragging:!TOUCH,maxZoom:16}).fitBounds([[34.65,-82.05],[37.55,-78.45]]);
+LM.createPane('base').style.zIndex=350;LM.getPane('base').style.pointerEvents='none';LM.createPane('pins').style.zIndex=450;
 // Fit the topo map to the waters once it is visible and sized (a hidden map measures 0 and zooms far out).
-const fitWaters=()=>{LM.invalidateSize();LM.fitBounds(L.latLngBounds(W.map(w=>[w.lat,w.lon])),{padding:[16,16]})};let fitted=false;
+const fitWaters=()=>{LM.invalidateSize();LM.fitBounds(L.latLngBounds(W.map(w=>[w.lat,w.lon])),{padding:[16,16]})};
 // The area this site covers, from region in waters.json.
 L.circle([REGION.lat,REGION.lon],{radius:REGION.radius_mi*1609.344,color:'#d9482b',weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(LM);
-L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'}).addTo(LM);
+const TILE=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'});
 const SC={HS:'#1f7a3a',DH:'#111111',WT:'#1d4f9c',CR:'#c4262e',SR:'#c4262e',FF:'#7b3fa0'};
 const SN={HS:'Stocked (Hatchery Supported)',DH:'Delayed Harvest',WT:'Wild trout',CR:'Catch and release',SR:'Special regulation',FF:'Fee fishing area'};
 const OV={};
 function streamPopup(p){const vaStock=p.s=='VA'&&p.c=='HS'?'Stocked trout water'+(p.cat?', Category '+p.cat:''):SN[p.c];return`<b>${esc(p.n)}</b><br>${esc(vaStock)}${p.cls?', class '+esc(p.cls):''}${p.sp?'<br>Species: '+esc(p.sp.join(', ')):''}<br><span class="note">${p.s=='NC'?'NCWRC trout waters layer (2015-16 classes, location only)':'Virginia DWR'}. Check current regulations.</span>`}
-async function layer(id,url,opts){try{const r=await fetch(url);if(!r.ok)return null;const j=await r.json();OV[id]=L.geoJSON(j,opts);if(document.getElementById('l-'+id).checked)OV[id].addTo(LM);OV[id].bringToBack&&(id=='forest'||id=='land')&&OV[id].bringToBack();return j}catch(e){return null}}
+async function layer(id,url,opts){try{const r=await fetch(url);if(!r.ok)return null;const j=await r.json();OV[id]=L.geoJSON(j,opts);if(document.getElementById('l-'+id).checked&&(id=='parkway'||!simple))OV[id].addTo(LM);OV[id].bringToBack&&(id=='forest'||id=='land')&&OV[id].bringToBack();return j}catch(e){return null}}
 const pins={};
-for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',()=>pick(w.id,true)).bindTooltip(esc(w.n))}
-// Old schematic map, kept as the "Simple map" option.
-function drawOld(){
-const st=Y(36.56),pw=[[36.10,-81.75],[36.20,-81.45],[36.33,-81.20],[36.46,-80.95],[36.58,-80.70],[36.70,-80.45],[36.80,-80.25],[36.98,-80.10],[37.17,-80.02],[37.30,-79.85]].map(p=>X(p[1]).toFixed(0)+','+Y(p[0]).toFixed(0)).join(' ');
-const dots=W.map(w=>{const x=X(w.lon),y=Y(w.lat),right=x<480,q=cfs(w),t=w.n+(q!=null?' · '+q+' cfs':'');return `<g class="dot${sel==w.id?' on':''}" data-id="${w.id}" tabindex="0" role="button" aria-label="${esc(t)}" style="${hit(w)?'':'opacity:.2'}"><title>${esc(t)}</title><circle cx="${x}" cy="${y}" r="${sel==w.id?9:7}" fill="${w.k=='warm'?'var(--warm)':'var(--water)'}"/>${sel==w.id?`<text x="${right?x+13:x-13}" y="${y+4}" text-anchor="${right?'start':'end'}">${esc(t)}</text>`:''}</g>`}).join('');
-document.getElementById('oldmap').innerHTML=`<rect width="640" height="560" rx="6" fill="var(--land)"/>
-<ellipse cx="${X(-80.2442)}" cy="${Y(36.0999)}" rx="${X(-80.2442+1.797)-X(-80.2442)}" ry="${Y(36.0999)-Y(36.0999+1.455)}" fill="none" stroke="var(--acc)" stroke-dasharray="6 6" stroke-opacity=".6"/>
-<line x1="0" y1="${st}" x2="640" y2="${st}" stroke="var(--mute)" stroke-dasharray="6 5" stroke-width="1.5"/>
-<text x="628" y="${st-8}" text-anchor="end" fill="var(--mute)" font-size="13" font-weight="600">VIRGINIA</text><text x="628" y="${st+18}" text-anchor="end" fill="var(--mute)" font-size="13" font-weight="600">NORTH CAROLINA</text>
-<polyline points="${pw}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-opacity=".45" stroke-linecap="round"/>
-<text x="${X(-81.25)}" y="${Y(36.29)}" fill="var(--acc)" font-size="12" font-weight="600" transform="rotate(-27 ${X(-81.25)} ${Y(36.29)})">Blue Ridge Parkway</text>
-${[['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Winston-Salem',36.10,-80.24],['Danville',36.585,-79.395],['Roanoke',37.27,-79.94],['Blacksburg',37.23,-80.41],['Marion',36.83,-81.51],['Greensboro',36.07,-79.79],['Raleigh',35.78,-78.64],['Charlotte',35.23,-80.84],['Morganton',35.75,-81.68]].map(t=>`<g><rect x="${X(t[2])-3}" y="${Y(t[1])-3}" width="6" height="6" fill="var(--ink)"/><text x="${X(t[2])}" y="${Y(t[1])+18}" text-anchor="middle" font-size="12" fill="var(--mute)" font-style="italic">${t[0]}</text></g>`).join('')}
-${dots}`;
-}
-function drawMap(){if(simple){drawOld();return}for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w);m.setTooltipContent(esc(w.n)+(q!=null?' · '+q+' cfs':''))}}
+for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{pane:'pins',className:w.k=='warm'?'pin-w':'pin-t',radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',()=>pick(w.id,true)).bindTooltip(esc(w.n))}
+// Pins work from the keyboard too: Tab to a pin, Enter or Space opens its card.
+for(const w of W){const e=pins[w.id].getElement();if(e){e.setAttribute('tabindex','0');e.setAttribute('role','button');e.setAttribute('aria-label',w.n);e.dataset.id=w.id}}
+LM.getPane('pins').addEventListener('keydown',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(id,true)}});
+// Simple map layers: state lines (data/states.geojson, US Census TIGER 2015 via the Forest Service, built by
+// scripts/build_states.py), state names and city markers (approximate centers). Loaded the first time Simple is shown.
+const CITIES=[['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Winston-Salem',36.10,-80.24],['Danville',36.585,-79.395],['Roanoke',37.27,-79.94],['Blacksburg',37.23,-80.41],['Marion',36.83,-81.51],['Greensboro',36.07,-79.79],['Raleigh',35.78,-78.64],['Charlotte',35.23,-80.84],['Morganton',35.75,-81.68]];
+const SIMPLE=L.layerGroup(CITIES.map(([n,lat,lon])=>L.marker([lat,lon],{pane:'base',interactive:false,keyboard:false,icon:L.divIcon({className:'city',html:`<i></i><span>${n}</span>`,iconSize:[0,0]})})));
+let STATES=null;
+function simpleBase(){STATES||=fetch('data/states.geojson').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+L.geoJSON(j,{pane:'base',interactive:false,filter:f=>f.properties.k=='border',style:{className:'sb',weight:1.5,dashArray:'6 5'},attribution:'State lines: US Census TIGER'}).addTo(SIMPLE);
+j.features.filter(f=>f.properties.k=='label').forEach(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{pane:'base',interactive:false,keyboard:false,icon:L.divIcon({className:'slab',html:`<span>${esc(f.properties.n)}</span>`,iconSize:[0,0]})}).addTo(SIMPLE))}).catch(()=>{STATES=null})}
+// Topo: USGS basemap plus the layers ticked below the map. Simple: plain background, state lines, cities, Parkway.
+const OVL=['streams','forest','land','access'];
+function applyMode(){if(simple){TILE.remove();OVL.forEach(id=>OV[id]&&OV[id].remove());simpleBase();SIMPLE.addTo(LM);LM.setMaxZoom(13)}
+else{SIMPLE.remove();LM.setMaxZoom(16);TILE.addTo(LM);OVL.forEach(id=>{if(!document.getElementById('l-'+id).checked)return;if(OV[id])OV[id].addTo(LM);else if(LAZY[id])lazyLoad(id)})}}
+function drawMap(){const lab=LM.getZoom()>=10;for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w),t=esc(w.n)+(q!=null?' · '+q+' cfs':''),k=on?2:lab&&vis?1:0;
+if(m._k!==k){m.unbindTooltip();m.bindTooltip(k==1?esc(w.n):t,k?{permanent:true,direction:'right',offset:[8,0],className:'plabel'+(k==2?' on':'')}:{});m._k=k}else m.setTooltipContent(k==1?esc(w.n):t)}}
+LM.on('zoomend',drawMap);
 ['streams','forest','land','access','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{if(id!='parkway'){LON[id]=e.target.checked;try{localStorage.setItem(LKEY,JSON.stringify(LON))}catch(_){}}const o=OV[id];if(!o){if(e.target.checked&&LAZY[id])lazyLoad(id);return}e.target.checked?o.addTo(LM):o.remove()}));
 // 48-hour trend: last reading against the one about 3 hours earlier (from data/history.json).
 function trend(w){const H=HIST&&HIST.w[w.id];if(!H)return null;const v=H.v,idx=v.map((x,i)=>x==null?-1:i).filter(i=>i>=0);if(idx.length<2)return null;
@@ -505,13 +520,10 @@ if(!navigator.geolocation)return msg('This browser does not offer location.');b.
 navigator.geolocation.getCurrentPosition(p=>{ME=[p.coords.latitude,p.coords.longitude];b.setAttribute('aria-pressed','true');b.textContent='📍 Nearest first';const n=document.getElementById('near-msg');if(n)n.remove();render()},err=>msg(err.code==1?'Location is turned off for this site. Allow location in your browser\'s site settings (and, on a phone, for the browser in the phone\'s privacy settings), then tap Near me again.':err.code==3?'Finding your location took too long. Tap Near me to try again.':'Your device could not find a location. On a computer, turn on location services in the system settings, then tap again.'),{maximumAge:600000,timeout:20000})});
 document.querySelector('.states').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;state=b.dataset.s;document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x==b));render()});
 document.getElementById('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();render()});
-function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch(e){}document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);render();if(!simple){if(fitted)LM.invalidateSize();else{fitWaters();fitted=true}}}
+function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch(e){}document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);applyMode();render()}
 document.getElementById('m-topo').addEventListener('click',()=>setMap('topo'));
 document.getElementById('m-simple').addEventListener('click',()=>setMap('simple'));
-document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);if(!simple)requestAnimationFrame(()=>{fitWaters();fitted=true});
-const om=document.getElementById('oldmap');
-om.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)pick(g.dataset.id,true)});
-om.addEventListener('keydown',e=>{const g=e.target.closest('.dot');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(g.dataset.id,true)}});
+document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&sel)unpick()});
 const rs=document.getElementById('reg');
 rs.innerHTML='<option value="">All types</option>'+TTYPE.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
@@ -546,8 +558,9 @@ access:['data/access.geojson',{style:f=>({color:ACOL[f.properties.a],weight:f.pr
 land:['data/land.geojson',{style:f=>({color:f.properties.k=='sp'?'#8d6e63':'#6d8f3a',weight:1,fillColor:f.properties.k=='sp'?'#a1887f':'#9ccc65',fillOpacity:.15}),onEachFeature:(f,l)=>l.bindPopup('<b>'+esc(f.properties.n)+'</b><br>'+(LANDK[f.properties.k]||'Public land'))}]};
 const LKEY='ff-layers',LON=(()=>{try{return JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){return{}}})();
 const lazyLoad=id=>OV[id]||OV['_'+id]||(OV['_'+id]=layer(id,...LAZY[id]).finally(()=>delete OV['_'+id]));
-for(const id in LAZY){const box=document.getElementById('l-'+id);if(id in LON)box.checked=LON[id];if(box.checked)lazyLoad(id)}
-layer('parkway','data/parkway.geojson',{style:{color:'#d9482b',weight:1.5,fillColor:'#d9482b',fillOpacity:.12},onEachFeature:(f,l)=>l.bindPopup('<b>Blue Ridge Parkway</b><br>National Park Service land. NPS fishing rules apply.')}).then(j=>{if(j){PW=j;document.getElementById('l-parkway-box').hidden=false;render()}});
+for(const id in LAZY){const box=document.getElementById('l-'+id);if(id in LON)box.checked=LON[id]}
+applyMode();requestAnimationFrame(fitWaters);
+layer('parkway','data/parkway.geojson',{style:{color:'#d9482b',weight:1.5,fillColor:'#d9482b',fillOpacity:.12},onEachFeature:(f,l)=>l.bindPopup('<b>Blue Ridge Parkway</b><br>National Park Service land. NPS fishing rules apply.')}).then(j=>{if(j){PW=j;document.getElementById('l-parkway-box').hidden=false;document.getElementById('pwleg').hidden=false;render()}});
 // Blue Ridge Parkway alerts from the NPS API (only when the NPS_API_KEY secret is set).
 function alerts(p){const a=(p&&p.alerts)||[];document.getElementById('alerts').innerHTML=a.length?`<details class="alerts"><summary>Blue Ridge Parkway: ${a.length} current NPS alert${a.length>1?'s':''}</summary><ul>${a.map(x=>`<li><b>${esc(x.category||'Alert')}:</b> ${x.url?`<a href="${esc(x.url)}">${esc(x.title)}</a>`:esc(x.title)}${x.description?'<br><span class="note">'+esc(x.description)+'</span>':''}</li>`).join('')}</ul><p class="note">Source: <a href="https://www.nps.gov/blri/planyourvisit/conditions.htm">National Park Service</a>.</p></details>`:''}
 async function load(){
