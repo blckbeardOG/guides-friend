@@ -52,6 +52,9 @@ main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) 
 .slab span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--mute);font:600 13px/1 "Source Sans 3",sans-serif;letter-spacing:.08em;opacity:.75}
 .city i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;background:var(--ink)}
 .city span{position:absolute;top:5px;transform:translateX(-50%);white-space:nowrap;font:italic 12px/1.2 "Source Sans 3",sans-serif;color:var(--mute);text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+/* A city name moves beside, above or to a corner of its square when below would overlap another name (placeCities) */
+.city span.r{top:0;left:6px;transform:translateY(-50%)}.city span.l{top:0;right:6px;transform:translateY(-50%)}.city span.a{top:auto;bottom:5px}
+.city span.br{top:3px;left:4px;transform:none}.city span.bl{top:3px;right:4px;transform:none}.city span.ar{top:auto;bottom:3px;left:4px;transform:none}.city span.al{top:auto;bottom:3px;right:4px;transform:none}.city.h,.slab.h{display:none}
 /* Water names on the pins when zoomed in, and on the selected pin */
 .leaflet-tooltip.plabel{background:none;border:0;box-shadow:none;padding:0 2px;font:600 12px/1.2 "Source Sans 3",sans-serif;color:var(--ink);text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 3px var(--card)}
 .leaflet-tooltip.plabel:before{display:none}
@@ -315,19 +318,42 @@ for(const w of W){const e=pins[w.id].getElement();if(e){e.setAttribute('tabindex
 LM.getPane('pins').addEventListener('keydown',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(id,true)}});
 // Simple map layers: state lines (data/states.geojson, US Census TIGER 2015 via the Forest Service, built by
 // scripts/build_states.py), state names and city markers (approximate centers). Loaded the first time Simple is shown.
-const CITIES=[['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Winston-Salem',36.10,-80.24],['Danville',36.585,-79.395],['Roanoke',37.27,-79.94],['Blacksburg',37.23,-80.41],['Marion',36.83,-81.51],['Greensboro',36.07,-79.79],['Raleigh',35.78,-78.64],['Charlotte',35.23,-80.84],['Morganton',35.75,-81.68]];
-const SIMPLE=L.layerGroup(CITIES.map(([n,lat,lon])=>L.marker([lat,lon],{pane:'base',interactive:false,keyboard:false,icon:L.divIcon({className:'city',html:`<i></i><span>${n}</span>`,iconSize:[0,0]})})));
+const CITIES=[['Winston-Salem',36.10,-80.24],['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Danville',36.585,-79.395],['Roanoke',37.27,-79.94],['Blacksburg',37.23,-80.41],['Marion',36.83,-81.51],['Greensboro',36.07,-79.79],['Raleigh',35.78,-78.64],['Charlotte',35.23,-80.84],['Morganton',35.75,-81.68]];
+const CM=CITIES.map(([n,lat,lon])=>L.marker([lat,lon],{pane:'base',interactive:false,keyboard:false,icon:L.divIcon({className:'city',html:`<i></i><span>${n}</span>`,iconSize:[0,0]})}));
+const SIMPLE=L.layerGroup(CM),SLABS=[];
+// The map scales when zooming but the text does not, so names are placed again at each zoom: NORTH CAROLINA and
+// VIRGINIA first, then each city in CITIES order (Winston-Salem first, so it keeps its place), then the other state
+// names. A city goes below, right of, left of or above its square, or at a corner: the spot that covers no name or
+// square already shown and the least of the water pins, which stay on top (the earlier spot in that list on a tie).
+// With no free spot it may push out cities later in CITIES whose squares are in the way; otherwise it is hidden, as
+// is a city whose square is under a state name, and a state name that would cover anything. Hidden names come back
+// when zoomed in.
+function placeCities(){if(!LM.hasLayer(SIMPLE))return;const R=[],pt=m=>LM.latLngToContainerPoint(m.getLatLng()),
+box=(x,y,w,h,q=1)=>({x:x-q,y:y-q,w:w+2*q,h:h+2*q}),ov=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h,
+P=W.map(w=>LM.latLngToContainerPoint([w.lat,w.lon])),pa=b=>P.reduce((t,q)=>t+Math.max(0,Math.min(b.x+b.w,q.x+8)-Math.max(b.x,q.x-8))*Math.max(0,Math.min(b.y+b.h,q.y+8)-Math.max(b.y,q.y-8)),0);
+// Show everything, measure every name in one pass, place, then set the classes (one layout, not one per name)
+[...CM,...SLABS].forEach(m=>m.getElement()?.classList.remove('h'));
+const S=SLABS.filter(m=>m.getElement()).map(m=>{const e=m.getElement(),s=e.firstChild;return{e,p:pt(m),w:s.offsetWidth,h:s.offsetHeight,main:/^(NORTH CAROLINA|VIRGINIA)$/.test(e.textContent),on:1}}),
+C=CM.map((m,i)=>{const e=m.getElement();if(!e)return null;const s=e.querySelector('span'),p=pt(m);return{i,e,s,p,w:s.offsetWidth,h:s.offsetHeight,sq:box(p.x-3,p.y-3,6,6,0),on:1,k:''}}).filter(Boolean),
+states=main=>S.filter(t=>t.main==main).forEach(t=>{const b=box(t.p.x-t.w/2,t.p.y-t.h/2,t.w,t.h);if(R.some(r=>ov(r,b)))t.on=0;else R.push(b)});
+states(true);for(const c of C)if(R.some(r=>ov(r,c.sq)))c.on=0;
+for(const c of C){if(!c.on)continue;const{p,w,h}=c,O={'':[p.x-w/2,p.y+5],r:[p.x+6,p.y-h/2],l:[p.x-6-w,p.y-h/2],a:[p.x-w/2,p.y-5-h],br:[p.x+4,p.y+3],bl:[p.x-4-w,p.y+3],ar:[p.x+4,p.y-3-h],al:[p.x-4-w,p.y-3-h]};
+let spot=null;Object.keys(O).forEach((k,n)=>{const b=box(...O[k],w,h),x=[...R.filter(r=>ov(r,b)),...C.filter(d=>d!==c&&d.on&&ov(d.sq,b))];
+if(!x.length){const a=pa(b)+n/10;if(!spot||spot[2].length||a<spot[3])spot=[k,b,x,a]}else if(!spot&&x.every(d=>d.i>c.i))spot=[k,b,x]});
+if(!spot){c.on=0;continue}spot[2].forEach(d=>d.on=0);c.k=spot[0];R.push(c.sq,spot[1])}
+states(false);
+for(const t of [...S,...C]){t.e.classList.toggle('h',!t.on);if(t.s)t.s.className=t.k}}
 let STATES=null;
 function simpleBase(){STATES||=fetch('data/states.geojson').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
 L.geoJSON(j,{pane:'base',interactive:false,filter:f=>f.properties.k=='border',style:{className:'sb',weight:1.5,dashArray:'6 5'},attribution:'State lines: US Census TIGER'}).addTo(SIMPLE);
-j.features.filter(f=>f.properties.k=='label').forEach(f=>L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{pane:'base',interactive:false,keyboard:false,icon:L.divIcon({className:'slab',html:`<span>${esc(f.properties.n)}</span>`,iconSize:[0,0]})}).addTo(SIMPLE))}).catch(()=>{STATES=null})}
+j.features.filter(f=>f.properties.k=='label').forEach(f=>SLABS.push(L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{pane:'base',interactive:false,keyboard:false,icon:L.divIcon({className:'slab',html:`<span>${esc(f.properties.n)}</span>`,iconSize:[0,0]})}).addTo(SIMPLE)));placeCities()}).catch(()=>{STATES=null})}
 // Topo: USGS basemap plus the layers ticked below the map. Simple: plain background, state lines, cities, Parkway.
 const OVL=['streams','forest','land','access'];
-function applyMode(){if(simple){TILE.remove();OVL.forEach(id=>OV[id]&&OV[id].remove());simpleBase();SIMPLE.addTo(LM);LM.setMaxZoom(13)}
+function applyMode(){if(simple){TILE.remove();OVL.forEach(id=>OV[id]&&OV[id].remove());simpleBase();SIMPLE.addTo(LM);LM.setMaxZoom(13);placeCities()}
 else{SIMPLE.remove();LM.setMaxZoom(16);TILE.addTo(LM);OVL.forEach(id=>{if(!document.getElementById('l-'+id).checked)return;if(OV[id])OV[id].addTo(LM);else if(LAZY[id])lazyLoad(id)})}}
 function drawMap(){const lab=LM.getZoom()>=10;for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w),t=esc(w.n)+(q!=null?' · '+q+' cfs':''),k=on?2:lab&&vis?1:0;
 if(m._k!==k){m.unbindTooltip();m.bindTooltip(k==1?esc(w.n):t,k?{permanent:true,direction:'right',offset:[8,0],className:'plabel'+(k==2?' on':'')}:{});m._k=k}else m.setTooltipContent(k==1?esc(w.n):t)}}
-LM.on('zoomend',drawMap);
+LM.on('zoomend',drawMap);LM.on('zoomend',placeCities);document.fonts?.ready.then(placeCities);
 ['streams','forest','land','access','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{if(id!='parkway'){LON[id]=e.target.checked;try{localStorage.setItem(LKEY,JSON.stringify(LON))}catch(_){}}const o=OV[id];if(!o){if(e.target.checked&&LAZY[id])lazyLoad(id);return}e.target.checked?o.addTo(LM):o.remove()}));
 // 48-hour trend: last reading against the one about 3 hours earlier (from data/history.json).
 function trend(w){const H=HIST&&HIST.w[w.id];if(!H)return null;const v=H.v,idx=v.map((x,i)=>x==null?-1:i).filter(i=>i>=0);if(idx.length<2)return null;

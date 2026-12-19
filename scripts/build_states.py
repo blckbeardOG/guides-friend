@@ -45,8 +45,10 @@ if geom['type'] == 'LineString': geom = {'type': 'MultiLineString', 'coordinates
 geom['coordinates'] = [[rnd(c) for c in part] for part in geom['coordinates']]
 
 # State names, placed by hand in open space (away from pins, cities and the state line) and checked to fall inside
-# the state they name (checked against pins and city names at zooms 7 and 8, where they do not touch).
-LABELS = {'VIRGINIA': (-79.0, 36.8), 'NORTH CAROLINA': (-79.6, 35.15), 'TENNESSEE': (-82.5, 36.35),
+# the state they name (checked against pins and city names at zooms 7 and 8, where they do not touch; NORTH CAROLINA
+# sits far enough east of Charlotte that both show at zoom 6, the first view on phones up to 375 px wide). The page
+# hides a state name that would cover a city name at any other zoom (placeCities in index.html).
+LABELS = {'VIRGINIA': (-79.0, 36.8), 'NORTH CAROLINA': (-79.35, 35.15), 'TENNESSEE': (-82.5, 36.35),
           'WEST VIRGINIA': (-80.9, 37.6), 'SOUTH CAROLINA': (-81.0, 34.75)}
 feats = [{'type': 'Feature', 'properties': {'k': 'border'}, 'geometry': geom}]
 for name, (x, y) in LABELS.items():
