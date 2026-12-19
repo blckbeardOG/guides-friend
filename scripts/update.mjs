@@ -82,7 +82,13 @@ async function weather(w, cache) {
   const f = await getJSON(url);
   const per = (f && f.properties && f.properties.periods) || [];
   const elev = f && f.properties && f.properties.elevation && f.properties.elevation.value;
-  const base = { url, stations, elev_m: elev != null ? Math.round(elev) : c.elev_m };
+  let stn = c.stn;
+  if (!stn && stations) {
+    const sl = await getJSON(stations);
+    const f0 = sl && sl.features && sl.features[0] && sl.features[0].properties;
+    if (f0) stn = { id: f0.stationIdentifier, name: f0.name };
+  }
+  const base = { url, stations, stn, elev_m: elev != null ? Math.round(elev) : c.elev_m };
   if (!per.length) return base;
   return {
     ...base,
@@ -94,6 +100,23 @@ async function weather(w, cache) {
 // Model and error: scripts/temp-calibration.md (fit by scripts/calibrate_temp.mjs on USGS daily water
 // temperature and ERA5 air temperature, 41 free-flowing stream gauges, 2024-2025). Not for tailwaters or
 // lakes, whose temperature the dam or the lake sets. Air temperature: the nearest NWS observation station.
+// Air pressure at the nearest NWS observation station: the latest reading (barometricPressure, Pa, shown in inHg)
+// and its change over about 3 hours. Only a reading from the last 3 hours is kept, so a stale value is never shown.
+// Display only: it is not used in any ranking.
+const PRES = {};
+async function pressure(stn) {
+  if (!stn || !stn.id) return null;
+  PRES[stn.id] ??= (async () => {
+    const start = new Date(Date.now() - 4.5 * 3600e3).toISOString().slice(0, 19) + 'Z';
+    const j = await getJSON(`https://api.weather.gov/stations/${stn.id}/observations?start=${start}`, UA, 2);
+    const P = ((j && j.features) || []).map(f => [Date.parse(f.properties.timestamp), f.properties.barometricPressure && f.properties.barometricPressure.value]).filter(x => x[1] != null).sort((a, b) => b[0] - a[0]);
+    if (!P.length || Date.now() - P[0][0] > 3 * 3600e3) return null;
+    const inHg = pa => pa / 3386.389, now = P[0];
+    const then = P.filter(x => now[0] - x[0] >= 2.5 * 3600e3 && now[0] - x[0] <= 3.5 * 3600e3).sort((a, b) => Math.abs(now[0] - a[0] - 3 * 3600e3) - Math.abs(now[0] - b[0] - 3 * 3600e3))[0];
+    return { value: +inHg(now[1]).toFixed(2), unit: 'inHg', time: new Date(now[0]).toISOString(), station: stn.id, name: stn.name, d3: then ? +(inHg(now[1]) - inHg(then[1])).toFixed(2) : null };
+  })();
+  return PRES[stn.id];
+}
 let CAL = null;
 try { CAL = JSON.parse(await readFile(new URL('./temp-calibration.json', import.meta.url), 'utf8')); } catch {}
 const noEstimate = w => (w.f || []).includes('tail') || /tailwater|below .*\bdam\b|\b(lake|reservoir|pond)\b/i.test(w.n + ' ' + (w.gproxy || ''));
@@ -133,7 +156,7 @@ try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
 // Each Actions run starts from a fresh checkout, so read the last published data
 // from the live site to keep stale fallbacks and cached forecast URLs between runs.
 if (!prev.updated && process.env.PREV_URL) prev = (await getJSON(process.env.PREV_URL, UA, 1)) || {};
-const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url && { url: v.weather.url, stations: v.weather.stations, elev_m: v.weather.elev_m }]).filter(e => e[1]));
+const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url && { url: v.weather.url, stations: v.weather.stations, stn: v.weather.stn, elev_m: v.weather.elev_m }]).filter(e => e[1]));
 
 const out = { updated: new Date().toISOString(), waters: {} };
 const ids = [...new Set(WATERS.flatMap(w => [w.usgs, w.usgs2, ...((w.xg || []).map(x => x.id))]).filter(Boolean))];
@@ -185,6 +208,7 @@ for (const w of WATERS) {
     if (k !== 'weather' && (!site[k] || (old[k].site && old[k].site !== site[k]))) continue;
     o[k] = { ...old[k], stale: true };
   }
+  o.pressure = await pressure(o.weather && o.weather.stn);
   if (!(o.temp && !o.temp.stale && Date.now() - Date.parse(o.temp.time) <= MAXAGE)) {
     const oe = old.temp_est && old.temp_est.station ? old.temp_est : null;
     o.temp_est = await tempEstimate(w, o.weather, oe);

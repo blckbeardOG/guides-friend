@@ -47,6 +47,7 @@ if(flow)cells.push(`<div><b>${Math.round(flow.value).toLocaleString()} cfs</b>Fl
 if(ht)cells.push(`<div><b>${ht.value.toFixed(2)} ft</b>Gauge height</div>`);
 if(tp)cells.push(`<div><b>${fT(tp.value)}°F</b>Water temp</div>`);
 else if(fresh(C.temp_est))cells.push(`<div><b>est. ${fT(C.temp_est.value)}°F</b>Water temp estimated from air temperature, not measured (typically within ${Math.round(C.temp_est.mae_f||3)}°F)</div>`);
+{const P=C.pressure;if(P&&P.time&&Date.now()-Date.parse(P.time)<=3*36e5)cells.push(`<div><b>${P.value.toFixed(2)} inHg</b>Air pressure${P.d3==null?'':P.d3>0?', rising':P.d3<0?', falling':', steady'} (NWS ${esc(P.station)})</div>`)}
 let rng='';
 if(R&&!w.usgs&&!w.fiman)rng='No live gauge on this water, so flow can\'t be checked here.';else if(R){const rd=R.unit=='ft'?ht:flow,u=R.unit=='ft'?' ft':' cfs';rng=`Wadeable (local estimate): ${R.ideal[0]} to ${R.ideal[1]}${u}, high above ${R.high}${u}.${rd?' Now: '+(rd.value<R.ideal[0]?'low':rd.value<=R.ideal[1]?'in range':rd.value<=R.high?'above ideal':'high')+'.':''}`}
 else if(B){const[p25,p60,p85]=B.months[now.getMonth()+1];rng=`Typical ${mn} flow ${Math.round(p25)} to ${Math.round(p60)} cfs, high above ${Math.round(p85)} cfs (USGS history, not a fishability call).`}
