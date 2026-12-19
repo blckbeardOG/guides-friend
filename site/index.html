@@ -67,7 +67,8 @@ button.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);c
 .regbar select{width:auto;padding:6px 10px;min-height:40px}
 .states{display:inline-flex;gap:6px}
 .tagbar{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
-.tagbar button{min-height:36px;font-size:14px;padding:0 12px;border-radius:18px}
+.tagbar button{min-height:28px;font-size:13px;padding:0 10px;border-radius:14px}
+#reset{min-height:28px;font-size:13px;padding:0 10px;margin-left:6px}
 .alerts{background:light-dark(#fff4e5,#2e2414);border:1px solid var(--warm);border-radius:8px;padding:10px 14px;margin-bottom:12px}
 .alerts summary{font-weight:600;cursor:pointer}
 .leaflet-popup-content{font:14px/1.4 "Source Sans 3",sans-serif}
@@ -171,7 +172,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 </div>
 <div id="picker" class="picker" hidden></div>
 <div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
-<div class="regbar"><label for="reg">Trout type</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a> <span id="count" class="note" aria-live="polite"></span></div>
+<div class="regbar"><label for="reg">Trout type</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a> <span id="count" class="note" aria-live="polite"></span><button id="reset" type="button" hidden>✕ Reset filters</button></div>
 <div id="alerts"></div>
 <div id="best"></div>
 <div id="list"></div>
@@ -452,7 +453,12 @@ function bestToday(){const out=[];
   return out.sort((a,b)=>b.sc-a.sc||a.w.n.localeCompare(b.w.n)).slice(0,8)}
 function renderBest(){const el=document.getElementById('best');const L=bestToday();
   el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today${qs?' matching “'+esc(qs)+'”':''}</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the wadeable range (local estimate) or the typical range for this month, the 3-hour trend, trout water temperature (measured, or estimated from air temperature and marked est.) and today's rain chance. Only waters with a range and a current reading are ranked. Follows the search and filters above, so you can search a launch, section or float to rank just that stretch.</p></details>`:''}
-function render(){drawMap();renderBest();renderPicker();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
+// Reset: clears every filter and the search; shown only while something is filtered.
+const filtered=()=>filter!='all'||mine||state||tag||reg||qs;
+function resetFilters(){filter='all';mine=false;state='';tag=null;reg='';qs='';rs.value='';document.getElementById('q').value='';
+['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k=='all'));document.getElementById('f-mine').setAttribute('aria-pressed','false');
+document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==''));tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));render()}
+function render(){document.getElementById('reset').hidden=!filtered();drawMap();renderBest();renderPicker();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
 // Deselect: clears the highlight and the #w- link, then returns to the top of the page (map and filters).
 function unpick(){sel=null;history.replaceState(null,'',location.pathname+location.search);render();scrollTo({top:0,behavior:'smooth'})}
 function pick(id,fromMap){if(fromMap&&sel==id)return unpick();sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!ttOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
@@ -505,6 +511,7 @@ function chipFilter(k){if(TT_CHIP.includes(k)){reg=reg==k?'':k;rs.value=reg}else
 if(sel){sel=null;history.replaceState(null,'',location.pathname+location.search)}render();document.getElementById('count').scrollIntoView({block:'center',behavior:'smooth'})}
 document.getElementById('list').addEventListener('click',e=>{const ch=e.target.closest('button[data-chip]');if(ch){chipFilter(ch.dataset.chip);return}if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
 document.getElementById('best').addEventListener('click',e=>{const a=e.target.closest('a[data-best]');if(a){e.preventDefault();pick(a.dataset.best)}});
+document.getElementById('reset').addEventListener('click',resetFilters);
 document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.currentTarget.setAttribute('aria-pressed',mine);render()});
 function fromHash(){const h=location.hash.slice(1);if(h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))){sel=h.slice(2);render();document.getElementById(h)?.scrollIntoView({block:'start'})}}
 addEventListener('hashchange',fromHash);
