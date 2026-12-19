@@ -88,12 +88,40 @@ async function weather(w, cache) {
     const f0 = sl && sl.features && sl.features[0] && sl.features[0].properties;
     if (f0) stn = { id: f0.stationIdentifier, name: f0.name };
   }
-  const base = { url, stations, stn, elev_m: elev != null ? Math.round(elev) : c.elev_m };
+  const base = { url, stations, stn, elev_m: elev != null ? Math.round(elev) : c.elev_m, wind: (await windHours(url)) || c.wind || null };
   if (!per.length) return base;
   return {
     ...base,
     periods: per.slice(0, 6).map(p => ({ name: p.name, temp: p.temperature, unit: p.temperatureUnit, wind: p.windSpeed + ' ' + p.windDirection, short: p.shortForecast, rain: p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value })),
   };
+}
+
+// Hourly wind forecast (speed, gust, direction) from the NWS gridpoint data behind the point forecast, for the next
+// 12 hours, in mph. The page shows only the hour that covers the current time, so an old file never shows old wind.
+// Gust is null when NWS gives none for that hour. One fetch per forecast grid cell per run.
+const WIND = {};
+const isoHours = d => { const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/.exec(d || ''); return m ? (+(m[1] || 0)) * 24 + (+(m[2] || 0)) : 0; };
+function windHours(forecastUrl) {
+  const grid = forecastUrl && forecastUrl.replace(/\/forecast$/, '');
+  if (!grid || grid === forecastUrl) return null;
+  WIND[grid] ??= (async () => {
+    const g = await getJSON(grid);
+    const P = g && g.properties;
+    if (!P || !P.windSpeed) return null;
+    const now = Math.floor(Date.now() / 3600e3) * 3600e3, end = now + 12 * 3600e3;
+    const at = key => {
+      const m = new Map(), S = P[key], kmh = S && /km_h/.test(S.uom || '');
+      for (const v of (S && S.values) || []) {
+        const [t, d] = v.validTime.split('/'), t0 = Date.parse(t), n = isoHours(d);
+        for (let i = 0; i < n; i++) { const h = t0 + i * 3600e3; if (h >= now && h < end && v.value != null) m.set(h, kmh ? v.value / 1.609344 : v.value); }
+      }
+      return S && (kmh || key === 'windDirection') ? m : new Map();
+    };
+    const sp = at('windSpeed'), gu = at('windGust'), di = at('windDirection'), hours = [];
+    for (let h = now; h < end; h += 3600e3) if (sp.has(h)) hours.push({ t: new Date(h).toISOString(), mph: Math.round(sp.get(h)), gust: gu.has(h) ? Math.round(gu.get(h)) : null, dir: di.has(h) ? Math.round(di.get(h)) : null });
+    return hours.length ? { updated: P.updateTime || null, hours } : null;
+  })();
+  return WIND[grid];
 }
 
 // Estimated water temperature from air temperature, for streams with no water temperature gauge.
@@ -156,7 +184,7 @@ try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
 // Each Actions run starts from a fresh checkout, so read the last published data
 // from the live site to keep stale fallbacks and cached forecast URLs between runs.
 if (!prev.updated && process.env.PREV_URL) prev = (await getJSON(process.env.PREV_URL, UA, 1)) || {};
-const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url && { url: v.weather.url, stations: v.weather.stations, stn: v.weather.stn, elev_m: v.weather.elev_m }]).filter(e => e[1]));
+const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url && { url: v.weather.url, stations: v.weather.stations, stn: v.weather.stn, elev_m: v.weather.elev_m, wind: v.weather.wind }]).filter(e => e[1]));
 
 const out = { updated: new Date().toISOString(), waters: {} };
 const ids = [...new Set(WATERS.flatMap(w => [w.usgs, w.usgs2, ...((w.xg || []).map(x => x.id))]).filter(Boolean))];
