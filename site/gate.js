@@ -6,6 +6,8 @@
 const PASSWORD_SHA256 = '8e487d96c0b2219bc416fe548e6f79a9cb1c990ddd6243f6c969e9b726b6e941';
 
 (function () {
+  // Tells the page a password screen is on, so shared links can say so.
+  window.FF_PASSWORD = true;
   const KEY = 'ff-pass';
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
@@ -66,6 +68,8 @@ const PASSWORD_SHA256 = '8e487d96c0b2219bc416fe548e6f79a9cb1c990ddd6243f6c969e9b
         if (h !== PASSWORD_SHA256) { err.textContent = 'Wrong password.'; return; }
         try { localStorage.setItem(KEY, h); } catch (e) {}
         f.remove(); hide.remove();
+        // Opened from a shared link (#w-<id>): go to that water now that the page is visible.
+        if (location.hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
       } catch (x) { err.textContent = 'Error: ' + x.message; }
     });
   });
