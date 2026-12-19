@@ -118,6 +118,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .cardhead{display:flex;align-items:flex-start;gap:8px}.cardhead h2{flex:1}.unsel{min-height:40px;min-width:44px;padding:0 10px;font-size:20px;line-height:1;border-radius:20px;color:var(--mute);margin-left:6px}
 .fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
 .tr{font:700 22px system-ui,sans-serif;vertical-align:2px}.tr-rising{color:#c4262e}.tr-falling{color:#2e8b57}.tr-steady{color:var(--mute)}.spark{display:block;color:var(--water)}.sparkbox span{font-size:13px;color:var(--mute)}
+.glance{margin:6px 0;padding-left:18px}.glance li{margin:3px 0}
 .best{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:0 0 12px}.best summary{font:700 20px "Barlow Condensed",sans-serif}.best ol{margin:8px 0;padding-left:22px}.best li{margin:6px 0}
 .rng{margin:8px 0}.rng p{margin:4px 0;font-size:15px}
 .bar{position:relative;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
@@ -173,6 +174,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <div id="picker" class="picker" hidden></div>
 <div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
 <div class="regbar"><label for="reg">Trout type</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a> <span id="count" class="note" aria-live="polite"></span><button id="reset" type="button" hidden>✕ Reset filters</button></div>
+<div id="brief"></div>
 <div id="alerts"></div>
 <div id="best"></div>
 <div id="list"></div>
@@ -195,7 +197,7 @@ const mlid=id=>/-/.test(id)?id:'USGS-'+id,usgs=id=>'https://waterdata.usgs.gov/m
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
 document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
-let filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null,RAIN=null,ACC=null,HIST=null,SH=null;
+let PKA=0,filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null,RAIN=null,ACC=null,HIST=null,SH=null;
 // State from the area line: Virginia waters say VA; the rest are in NC (Price Lake's area line names only the Parkway).
 const stateOf=w=>/\bVA\b|Virginia/.test(w.a)?'VA':'NC';
 // Trout regulation and stocking types: NC classes (CLASSES) and Virginia categories (VACLASS).
@@ -451,7 +453,21 @@ function bestToday(){const out=[];
     if(a.tc&&a.tc.F>=77&&!a.tc.est)continue;
     out.push({w,sc:a.sc,why:a.why.filter(x=>!/^Water /.test(x))})}
   return out.sort((a,b)=>b.sc-a.sc||a.w.n.localeCompare(b.w.n)).slice(0,8)}
-function renderBest(){const el=document.getElementById('best');const L=bestToday();
+// Region at a glance: counts from the same data the cards use, all 104 waters (filters do not apply). No new data.
+function renderBrief(){const el=document.getElementById('brief');if(!el)return;const A=W.map(assess).filter(Boolean);if(!A.length){el.innerHTML='';return}
+const n=k=>A.filter(a=>a.st==k).length,G=W.filter(w=>w.usgs||w.fiman),live=G.filter(w=>{const c=C[w.id]||{};return fresh(c.flow)||fresh(c.height)}).length;
+const lk=w=>`<a href="#w-${w.id}">${esc(w.n)}</a>`,few=(L,m=3)=>L.slice(0,m).map(lk).join(', ')+(L.length>m?` and ${L.length-m} more`:'');
+const rows=[];
+rows.push(`<b>Flows:</b> ${live} of ${G.length} gauges reporting. ${n('ok')} in range, ${n('low')} low, ${n('mid')} above ideal or typical, ${n('high')} high.`);
+const ris=A.filter(a=>a.T&&a.T.dir=='rising').map(a=>a.w),fal=A.filter(a=>a.T&&a.T.dir=='falling'&&(a.st=='mid'||a.st=='high')).map(a=>a.w);
+if(ris.length||fal.length)rows.push(`${ris.length?`<b>Rising:</b> ${few(ris)}. `:''}${fal.length?`<b>Dropping back:</b> ${few(fal)}.`:''}`);
+const rn=W.filter(w=>{const r=C[w.id]&&C[w.id].rain24;return r&&fresh({...r,value:1})&&r.mean>=.25});if(rn.length)rows.push(`<b>Rain in the watershed</b> (last 24 hours): ${few(rn)}.`);
+const tt=W.filter(w=>w.k=='trout').map(w=>fresh((C[w.id]||{}).temp)).filter(Boolean).map(t=>t.value*9/5+32);
+if(tt.length)rows.push(`<b>Trout water:</b> ${Math.round(Math.min(...tt))} to ${Math.round(Math.max(...tt))}°F at ${tt.length} gauge${tt.length>1?'s':''} with a thermometer.`);
+const wk=Date.now()-7*864e5,sk=SH&&SH.w?W.filter(w=>(SH.w[w.id]||[]).some(r=>Date.parse(r.date)>=wk)):[];if(sk.length)rows.push(`<b>Stocked in the last 7 days:</b> ${few(sk,4)}.`);
+const rd=W.filter(w=>ROADS[w.id]).length,al=[];if(rd)al.push(`road closures near ${rd} water${rd>1?'s':''}`);if(PKA)al.push(`${PKA} Blue Ridge Parkway alert${PKA>1?'s':''}`);if(al.length)rows.push(`<b>Heads up:</b> ${al.join(', ')}.`);
+el.innerHTML=`<details class="best" open><summary>Region at a glance</summary><ul class="glance">${rows.map(r=>`<li>${r}</li>`).join('')}</ul><p class="note">Counted from the live data below. Ranges are local estimates or monthly history.</p></details>`}
+function renderBest(){renderBrief();const el=document.getElementById('best');const L=bestToday();
   el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today${qs?' matching “'+esc(qs)+'”':''}</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the wadeable range (local estimate) or the typical range for this month, the 3-hour trend, trout water temperature (measured, or estimated from air temperature and marked est.) and today's rain chance. Only waters with a range and a current reading are ranked. Follows the search and filters above, so you can search a launch, section or float to rank just that stretch.</p></details>`:''}
 // Reset: clears every filter and the search; shown only while something is filtered.
 const filtered=()=>filter!='all'||mine||state||tag||reg||qs;
@@ -536,7 +552,7 @@ layer('parkway','data/parkway.geojson',{style:{color:'#d9482b',weight:1.5,fillCo
 function alerts(p){const a=(p&&p.alerts)||[];document.getElementById('alerts').innerHTML=a.length?`<details class="alerts"><summary>Blue Ridge Parkway: ${a.length} current NPS alert${a.length>1?'s':''}</summary><ul>${a.map(x=>`<li><b>${esc(x.category||'Alert')}:</b> ${x.url?`<a href="${esc(x.url)}">${esc(x.title)}</a>`:esc(x.title)}${x.description?'<br><span class="note">'+esc(x.description)+'</span>':''}</li>`).join('')}</ul><p class="note">Source: <a href="https://www.nps.gov/blri/planyourvisit/conditions.htm">National Park Service</a>.</p></details>`:''}
 async function load(){
 const u=document.getElementById('upd');
-try{const r=await fetch('data/conditions.json?t='+Date.now());if(!r.ok)throw 0;const d=await r.json();C=d.waters||{};ROADS=(d.roads&&d.roads.near)||{};STK=d.stocking||null;alerts(d.parkway);u.textContent='Live conditions updated '+ago(d.updated)+(fresh({value:0,time:d.updated})?'':'. These are not current; readings over 24 hours old are hidden.');render()}
+try{const r=await fetch('data/conditions.json?t='+Date.now());if(!r.ok)throw 0;const d=await r.json();C=d.waters||{};ROADS=(d.roads&&d.roads.near)||{};STK=d.stocking||null;PKA=((d.parkway&&d.parkway.alerts)||[]).length;alerts(d.parkway);u.textContent='Live conditions updated '+ago(d.updated)+(fresh({value:0,time:d.updated})?'':'. These are not current; readings over 24 hours old are hidden.');render()}
 catch(e){u.textContent='Live conditions are not available right now. Gauge and forecast links still work.'}
 }
 load();setInterval(load,10*6e4);
