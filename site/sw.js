@@ -4,8 +4,8 @@
 //   (the page already says how old that data is).
 // - Map layers (geojson), fonts and Leaflet: cached, refreshed in the background.
 // Map tiles are not cached. Bump VERSION when the list of shell files changes.
-const VERSION = 'ff-v3';
-const SHELL = ['./', 'index.html', 'gate.js', 'waters.js', 'data/waters.json', 'manifest.webmanifest',
+const VERSION = 'ff-v4';
+const SHELL = ['./', 'index.html', 'gate.js', 'waters.js', 'picker.js', 'data/waters.json', 'manifest.webmanifest',
   'trip.html', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/leaflet.js', 'icons/icon-192.png',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2',
   'fonts/source-sans-3-latin-400-normal.woff2', 'fonts/source-sans-3-latin-600-normal.woff2'];

@@ -32,6 +32,7 @@ Fly fishing conditions for waters within 120 miles of Winston-Salem, NC (NC and 
 | `site/data/rain.json` | USGS rain gauges (00045) inside the watershed above each big-river gauge (USGS NLDI basins; below W. Kerr Scott and Philpott dams only), travel time from rain to peak (median and middle half of past rises), and `up`, the next site gauge upstream on the same river. Built by hand with `scripts/build_rain.mjs`. Drives the one-line "Rain in the watershed" / "Upstream gauge rising" note. |
 | `site/data/parkway.geojson` | Blue Ridge Parkway boundary, fetched by the updater when `NPS_API_KEY` is set. |
 | `site/index.html` | The whole page: map (Leaflet in `site/vendor/`), filters, cards. |
+| `site/picker.js`, `scripts/test_picker.mjs` | "Pick a stream for me": who may be picked (fresh reading with a range, not high, rising, too warm for trout, road-closed or rain-likely; low only with Easy wading), styles, median cut and weighted draw. Fixture tests run with `npm run validate`. |
 | `site/trip.html` | Printable, offline trip card for one water (`trip.html?id=<id>`): conditions, forecast, regulations, flies, access, launches, floating. Reads the same data files; cached by the service worker. |
 | `site/gate.js` | Client-side password screen (stores a SHA-256 in localStorage). Deters casual visitors only. |
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | Installable web app. Network first, cached fallback for offline. Bump `VERSION` in `sw.js` when its shell file list changes. |
