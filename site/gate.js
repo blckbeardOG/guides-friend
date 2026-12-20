@@ -6,8 +6,6 @@
 const PASSWORD_SHA256 = '8e487d96c0b2219bc416fe548e6f79a9cb1c990ddd6243f6c969e9b726b6e941';
 
 (function () {
-  // Tells the page a password screen is on, so shared links can say so.
-  window.FF_PASSWORD = true;
   const KEY = 'ff-pass';
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}

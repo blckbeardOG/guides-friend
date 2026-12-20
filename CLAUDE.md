@@ -13,7 +13,7 @@ Fly fishing conditions for waters within 120 miles of Winston-Salem, NC (NC and 
 - Regulations: NC digest (eregulations.com/northcarolina) and Virginia DWR. Fishable ranges in `ranges` are Bill's local estimates and are labeled as such on the site.
 - No references to "guides" on the site.
 - Credit every data source in the footer of `site/index.html`. Fetch politely (batched, identified User-Agent, cached). Never use scraped data for AI training (NCWRC robots.txt says ai-train=no).
-- Keep water ids stable: URLs (`#w-<id>`, which each card's Share button sends with a one-line summary of the current reading), `conditions.json` and any app key on them.
+- Keep water ids stable: URLs (`#w-<id>`, `trip.html?id=<id>`, and links people shared before Share sent a picture), `conditions.json` and any app key on them.
 - Small PRs, one feature each.
 
 ## Layout
@@ -33,7 +33,7 @@ Fly fishing conditions for waters within 120 miles of Winston-Salem, NC (NC and 
 | `site/data/stocking-history.json` | Every stocking record seen per water (`{ updated, sources: { nc, va, dh }, w: { <id>: [{ date, cls, src }] }, unmatched }`), newest first: matched NC and VA daily tables plus the NCWRC Delayed Harvest schedule CSV (day numbers are days of the month in the column header; fetched daily). Carried forward from the live site each run; drives "Last stocked". `unmatched` lists DH streams with no site water. Written by `scripts/update.mjs`; not committed. Future dates are never recorded. |
 | `site/data/rain.json` | USGS rain gauges (00045) inside the watershed above each big-river gauge (USGS NLDI basins; below W. Kerr Scott and Philpott dams only), travel time from rain to peak (median and middle half of past rises), and `up`, the next site gauge upstream on the same river. Built by hand with `scripts/build_rain.mjs`. Drives the one-line "Rain in the watershed" / "Upstream gauge rising" note. |
 | `site/data/parkway.geojson` | Blue Ridge Parkway boundary, fetched by the updater when `NPS_API_KEY` is set. |
-| `site/index.html` | The whole page: map (Leaflet in `site/vendor/`; Topo and Simple are two styles of one zoomable map, and Simple, the default, loads no basemap tiles or stream layers), filters, cards. |
+| `site/index.html` | The whole page: map (Leaflet in `site/vendor/`; Topo and Simple are two styles of one zoomable map, and Simple, the default, loads no basemap tiles or stream layers), filters, cards. Each card's Share button sends a picture of the card itself, no link or text (`cardShot`: a light-colored copy at phone width, drawn on a canvas from the page's own layout, with clock times and a footer naming the sources): the phone share sheet, the clipboard on computers, or a window to save it. |
 | `site/picker.js`, `scripts/test_picker.mjs` | "Pick a stream for me": who may be picked (fresh reading with a range, not high, rising, too warm for trout, road-closed or rain-likely; low only with Easy wading), styles, median cut and weighted draw. Fixture tests run with `npm run validate`. |
 | `site/trip.html` | Printable, offline trip card for one water (`trip.html?id=<id>`): conditions, forecast, regulations, flies, access, launches, floating. Reads the same data files; cached by the service worker. |
 | `site/gate.js` | Client-side password screen (stores a SHA-256 in localStorage). Deters casual visitors only. |
