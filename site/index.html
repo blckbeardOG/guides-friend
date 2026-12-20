@@ -128,6 +128,10 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 .ease{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:4px;color:#fff;background:var(--mute)}
 .e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
 .fav.share{display:inline-flex;align-items:center;justify-content:center}
+/* Share: the off-screen copy of a card that is drawn into the picture (cardShot), and the window that shows the picture */
+.shot{position:fixed;left:-10000px;top:0;width:444px;padding:12px;background:var(--bg);color:var(--ink);color-scheme:light}.shot .card{margin:0}.shot .wx{grid-template-columns:repeat(2,1fr)}.shot a{color:inherit;text-decoration:none}.shot summary{list-style:none}.shot summary::-webkit-details-marker{display:none}.shotfoot{margin:10px 0 0;font-size:13px}
+#shotdlg{width:min(92vw,480px);padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#shotdlg:modal{overscroll-behavior:contain}#shotdlg::backdrop{background:#0009;overflow:hidden;overscroll-behavior:contain}
+#shotdlg h1{font:700 22px "Barlow Condensed",sans-serif;margin:0 0 4px}#shotdlg img{display:block;width:100%;height:auto;margin:12px 0 0;border:1px solid var(--line);border-radius:6px}#shotdlg form{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px}#shotdlg a{font-weight:600}
 #toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:2000;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow-wrap:anywhere}
 .cardhead{display:flex;align-items:flex-start;gap:8px}.cardhead h2{flex:1}.unsel{min-height:40px;min-width:44px;padding:0 10px;font-size:20px;line-height:1;border-radius:20px;color:var(--mute);margin-left:6px}
 .fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
@@ -278,6 +282,8 @@ const src=S[last.src]||{},link=src.u?`<a href="${src.u}">${esc(src.t)}</a>`:esc(
 return(days<=21?`<p class="stocked">Recently stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}.${rec}</p>`:`<p class="note">Last stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}.${rec}</p>`)}
 function stockNote(w){const N=NC_STOCK_NOTE;return STOCKMATCH[w.id]&&N?`<p class="note">${esc(N.t)} Sources: ${N.src.map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(', ')}.</p>`:''}
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
+// The same, marked with its time, so the shared picture of a card can show the clock time instead (cardShot)
+const agoT=t=>t?`<time datetime="${esc(t)}">${ago(t)}</time>`:'';
 const fT=c=>Math.round(c*9/5+32);
 let simple=(localStorage.getItem('ff-map')||'simple')=='simple'; // simple map is the default
 // Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
@@ -381,13 +387,13 @@ const c0=C[w.id]||{},items=[],c={...c0,flow:fresh(c0.flow),height:fresh(c0.heigh
 const gone=['flow','height','temp'].map(k=>c0[k]).find(r=>r&&r.time&&!fresh(r));
 if(!c.flow&&!c.height&&gone)items.push(`<div><b>No current reading</b><span>Gauge last reported ${esc(day(gone.time))} (${ago(gone.time)})</span></div>`);
 const T=trend(w);
-if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs${T&&T.u=='cfs'?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${ago(c.flow.time)}${c.flow.stale?' (last good reading)':''}</span></div>`);
-if(c.height)items.push(`<div><b>${c.height.value.toFixed(2)} ft${T&&T.u=='ft'&&!c.flow?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Gauge height${c.height.src=='fiman'?(w.gproxy?', '+esc(w.gproxy):'')+' · '+ago(c.height.time)+(c.height.stale?' (last good reading)':''):''}</span></div>`);
+if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs${T&&T.u=='cfs'?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${agoT(c.flow.time)}${c.flow.stale?' (last good reading)':''}</span></div>`);
+if(c.height)items.push(`<div><b>${c.height.value.toFixed(2)} ft${T&&T.u=='ft'&&!c.flow?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Gauge height${c.height.src=='fiman'?(w.gproxy?', '+esc(w.gproxy):'')+' · '+agoT(c.height.time)+(c.height.stale?' (last good reading)':''):''}</span></div>`);
 if(T&&(c.flow||c.height))items.push(`<div class="sparkbox">${T.svg}<span>Last 48 hours: ${T.dir}, ${T.u=='ft'?T.lo.toFixed(2)+' to '+T.hi.toFixed(2)+' ft':Math.round(T.lo).toLocaleString()+' to '+Math.round(T.hi).toLocaleString()+' cfs'}</span></div>`);
 if(c.temp)items.push(`<div><b>${fT(c.temp.value)}°F</b><span>Water temp</span></div>`);
 else if(fresh(c0.temp_est)){const e=c0.temp_est;items.push(`<div><b>est. ${fT(e.value)}°F</b><span>Water temp estimated from air temperature at ${esc(e.station)}, not measured · typically within ${Math.round(e.mae_f||3)}°F</span></div>`)}
 {const h=windNow(c0.weather);if(h)items.push(`<div><b>${h.mph} mph${h.dir!=null?' '+compass(h.dir):''}${h.gust!=null&&h.gust>h.mph?', gusts '+h.gust:''}</b><span>Wind forecast for ${hourOf(h.t)} · NWS</span></div>`)}
-{const P=c0.pressure;if(P&&P.time&&Date.now()-Date.parse(P.time)<=3*36e5){const d=P.d3,dir=d==null?'':d>0?'rising':d<0?'falling':'steady';items.push(`<div><b>${P.value.toFixed(2)} inHg${dir?' <span class="tr tr-steady" title="'+dir+' over about 3 hours">'+(d>0?'↑':d<0?'↓':'→')+'</span>':''}</b><span>Air pressure${dir?', '+dir+(d?' '+Math.abs(d).toFixed(2)+' in':'')+' over 3 hours':''} · NWS station ${esc(P.station)}${P.name?' ('+esc(P.name)+')':''} · ${ago(P.time)}</span>${presTip(d)}</div>`)}}
+{const P=c0.pressure;if(P&&P.time&&Date.now()-Date.parse(P.time)<=3*36e5){const d=P.d3,dir=d==null?'':d>0?'rising':d<0?'falling':'steady';items.push(`<div><b>${P.value.toFixed(2)} inHg${dir?' <span class="tr tr-steady" title="'+dir+' over about 3 hours">'+(d>0?'↑':d<0?'↓':'→')+'</span>':''}</b><span>Air pressure${dir?', '+dir+(d?' '+Math.abs(d).toFixed(2)+' in':'')+' over 3 hours':''} · NWS station ${esc(P.station)}${P.name?' ('+esc(P.name)+')':''} · ${agoT(P.time)}</span>${presTip(d)}</div>`)}}
 (c.xg||[]).forEach(x=>{if(x.flow)items.push(`<div><b>${Math.round(x.flow.value)} cfs</b><span>${esc(x.label)}</span></div>`)});
 if(c.flow2)items.push(`<div><b>${Math.round(c.flow2.value)} cfs</b><span>${esc(w.gname2||'Second gauge')}</span></div>`);
 let warn='';
@@ -434,7 +440,7 @@ const links=[`<a href="https://www.google.com/maps/search/?api=1&query=${w.lat},
 const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}</b>${esc(FLIES[k].s[si])}</div>`).join('');
 const year=w.f.map(k=>{const F=FLIES[k],cit=(F.cited||[]).filter(c=>c.s[si]).map(c=>`<p>${esc(c.s[si])} <span class="note">(<a href="${c.u}">${esc(c.t)}</a>)</span></p>`).join(''),tip=F.tip?`<p class="note">${esc(F.tip)}${F.tipsrc?` (fly list: <a href="${F.tipsrc.u}">${esc(F.tipsrc.t)}</a>)`:''}</p>`:'';return`<details><summary>${cit?'Hatches and all seasons':'All seasons'}: ${F.name}</summary>${cit}${tip}<div class="yr">${SEASONS.map((x,i)=>`<div>${x}</div><div>${esc(F.s[i])}</div>`).join('')}</div></details>`}).join('');
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
-<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav share" data-share="${w.id}" aria-label="Share ${esc(w.n)}" title="Share this water"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button>${sel==w.id?'<button class="unsel" data-unsel aria-label="Deselect this water and go back to the top" title="Deselect and go back to the top">✕</button>':''}</div>
+<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav share" data-share="${w.id}" aria-label="Share a picture of the ${esc(w.n)} card" title="Share a picture of this card"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button>${sel==w.id?'<button class="unsel" data-unsel aria-label="Deselect this water and go back to the top" title="Deselect and go back to the top">✕</button>':''}</div>
 <div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</div>
 ${matchLine(w)}${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${roadLine(w)}
 ${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
@@ -563,23 +569,67 @@ setTheme(document.documentElement.dataset.theme||'auto');
 const tb=document.getElementById('tagbar');
 tb.innerHTML=TAGS.filter(([k])=>!['wild','stocked','dh'].includes(k)).map(([k,n])=>`<button data-tag="${k}" aria-pressed="false"${k=='float'?` title="${FLOATDEF}"`:''}>${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
-// Share a water (to text a friend): its #w- link plus one line with the current reading, its 3-hour trend, the flow verdict (same words as
-// Best water) and the reading's time. Only a current reading (under 24 hours, not a kept last-good value) is included.
-// Phones and tablets get the share sheet; elsewhere the summary and link are copied.
-// While the password screen is on, the text says so (never the password itself).
-const PWNOTE="\nFisherman's Friend asks for a password. Ask me for it.";
-function shareText(w){return shareLine(w)+(window.FF_PASSWORD?PWNOTE:'')}
-function shareLine(w){const c=C[w.id]||{},ok=r=>fresh(r)&&!r.stale?r:null,f=ok(c.flow),h=!f&&ok(c.height),r=f||h;
-if(!r)return`${w.n} (${w.a})`;
-const a=assess(w),T=a&&a.T,v=f?Math.round(f.value).toLocaleString()+' cfs':h.value.toFixed(2)+' ft gauge height';
-const tr=T&&((f&&T.u=='cfs')||(h&&T.u=='ft'))?', '+T.dir:'';
-const t=new Date(r.time).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
-return`${w.n}: ${v}${tr} (${t}).${a?' '+a.why[0]+'.':''}`}
 let TOAST=0;
 function toast(m,long){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(TOAST);TOAST=setTimeout(()=>t.hidden=true,long?10000:3000)}
-async function shareWater(id){const w=W.find(x=>x.id==id);if(!w)return;const url=location.origin+location.pathname+'#w-'+id,text=shareText(w);
-if(navigator.share&&matchMedia('(pointer: coarse)').matches){try{await navigator.share({title:w.n+" · Fisherman's Friend",text,url});return}catch(e){if(e.name=='AbortError')return}}
-try{await navigator.clipboard.writeText(text+'\n'+url);toast('Copied the summary and link for '+w.n+'. Paste it into a text or email.')}catch(e){toast('Copy this link: '+url,true)}}
+// Share sends a picture of the card itself, not a link (Bill, Dec 19). The card is copied into an off-screen box at
+// phone width in light colors, without its buttons, links and folded sections (road closures are kept, shown open,
+// since a picture can't be tapped), with reading times as clock times and
+// a footer saying when it was shared and where the readings come from. That copy is drawn onto a canvas from the
+// browser's own layout: each box (background, border, rounded corners), each word of text where the page placed it,
+// and the small SVG icons and sparkline. Plain canvas drawing, no library, and nothing is uploaded.
+// It all runs inside the tap, because phones open the share sheet only straight from a tap. On a phone the share
+// sheet gets the picture; on a computer it is copied. Where neither works, a window shows the picture to save.
+// The share holds the file only: on iPhones a title or text can make some apps send text instead of the picture.
+// The canvas stays under 16 million pixels (the iPhone limit) and is emptied after use (Safari caps canvas memory).
+const isA=c=>{const m=/rgba?\(([^)]*)\)/.exec(c||'');if(!m)return!!c&&c!='none'&&c!='transparent';const p=m[1].split(/[\s,\/]+/).filter(Boolean);return p.length<4||parseFloat(p[3])>0};
+const clock=t=>{const d=new Date(t),o={hour:'numeric',minute:'2-digit'};return d.toDateString()==new Date().toDateString()?d.toLocaleTimeString('en-US',o):d.toLocaleString('en-US',{month:'short',day:'numeric',...o})};
+const radii=cs=>['TopLeft','TopRight','BottomRight','BottomLeft'].map(k=>Math.max(0,parseFloat(cs['border'+k+'Radius'])||0));
+const rr=(g,r,a)=>g.roundRect?g.roundRect(r.left,r.top,r.width,r.height,a):g.rect(r.left,r.top,r.width,r.height);
+function paintBox(g,r,cs){if(!r.width||!r.height)return;const a=radii(cs),sh=/^(rgba?\([^)]*\)) 0px 0px 0px ([\d.]+)px$/.exec(cs.boxShadow);
+if(sh){const k=+sh[2];g.fillStyle=sh[1];g.beginPath();rr(g,{left:r.left-k,top:r.top-k,width:r.width+2*k,height:r.height+2*k},a.map(x=>x+k));g.fill()}
+if(isA(cs.backgroundColor)){g.fillStyle=cs.backgroundColor;g.beginPath();rr(g,r,a);g.fill()}
+const S=['Top','Right','Bottom','Left'],bw=S.map(k=>parseFloat(cs['border'+k+'Width'])||0),bc=S.map(k=>cs['border'+k+'Color']);if(!bw.some(Boolean))return;
+if(bw.every(x=>x==bw[0])&&bc.every(x=>x==bc[0])){if(!isA(bc[0]))return;const k=bw[0];g.strokeStyle=bc[0];g.lineWidth=k;g.beginPath();rr(g,{left:r.left+k/2,top:r.top+k/2,width:r.width-k,height:r.height-k},a.map(x=>Math.max(0,x-k/2)));g.stroke();return}
+g.save();g.beginPath();rr(g,r,a);g.clip();[[r.left,r.top,r.width,bw[0]],[r.right-bw[1],r.top,bw[1],r.height],[r.left,r.bottom-bw[2],r.width,bw[2]],[r.left,r.top,bw[3],r.height]].forEach((q,i)=>{if(bw[i]&&isA(bc[i])){g.fillStyle=bc[i];g.fillRect(...q)}});g.restore()}
+function paintText(g,n,cs){if(!n.data.trim())return;g.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;g.fillStyle=cs.color;g.textBaseline='alphabetic';
+if('letterSpacing' in g)g.letterSpacing=cs.letterSpacing=='normal'?'0px':cs.letterSpacing;
+const up=cs.textTransform=='uppercase',ul=(cs.textDecorationLine||'').includes('underline'),m=g.measureText('Hg'),fs=parseFloat(cs.fontSize),A=m.fontBoundingBoxAscent||fs*.8,D=m.fontBoundingBoxDescent||fs*.2,rg=document.createRange(),
+put=(t,r)=>{if(!r||!r.width)return;const y=r.top+(r.height-A-D)/2+A;g.fillText(up?t.toUpperCase():t,r.left,y);if(ul)g.fillRect(r.left,y+2,r.width,1)};
+for(const x of n.data.matchAll(/\S+/g)){rg.setStart(n,x.index);rg.setEnd(n,x.index+x[0].length);const q=rg.getClientRects();
+if(q.length<2){put(x[0],q[0]);continue}for(let i=0;i<x[0].length;i++){rg.setStart(n,x.index+i);rg.setEnd(n,x.index+i+1);put(x[0][i],rg.getClientRects()[0])}}}
+function paintSvg(g,svg,r){const v=svg.viewBox&&svg.viewBox.baseVal;if(!v||!v.width||!r||!r.width)return;const k=Math.min(r.width/v.width,r.height/v.height);
+g.translate(r.left+(r.width-v.width*k)/2,r.top+(r.height-v.height*k)/2);g.scale(k,k);g.translate(-v.x,-v.y);
+for(const e of svg.querySelectorAll('path,polyline,polygon')){let p;if(e.localName=='path')p=new Path2D(e.getAttribute('d'));
+else{const q=e.getAttribute('points').trim().split(/[\s,]+/).map(Number);p=new Path2D();for(let i=0;i+1<q.length;i+=2)p[i?'lineTo':'moveTo'](q[i],q[i+1]);if(e.localName=='polygon')p.closePath()}
+const c=getComputedStyle(e);if(isA(c.fill)){g.fillStyle=c.fill;g.fill(p)}if(isA(c.stroke)){g.strokeStyle=c.stroke;g.lineWidth=parseFloat(c.strokeWidth)||1;g.lineJoin=g.lineCap='round';g.stroke(p)}}}
+function paintEl(g,el){const cs=getComputedStyle(el);if(cs.display=='none'||cs.visibility=='hidden')return;g.save();const o=parseFloat(cs.opacity);if(o<1)g.globalAlpha*=o;
+const rs=cs.display=='inline'?[...el.getClientRects()]:[el.getBoundingClientRect()];rs.forEach(r=>paintBox(g,r,cs));
+if(el.localName=='svg')paintSvg(g,el,rs[0]);
+else{if(cs.overflow!='visible'&&rs[0]){g.beginPath();rr(g,rs[0],radii(cs));g.clip()}
+for(const n of el.childNodes){if(el.localName=='details'&&!el.open&&n.localName!='summary')continue;if(n.nodeType==1)paintEl(g,n);else if(n.nodeType==3)paintText(g,n,cs)}}g.restore()}
+function shotFoot(w,c){const gg=w.usgs?gname(w.usgs)+(w.gname?' '+w.gname:''):w.fiman?'NC Emergency Management FIMAN gauge '+w.fiman+(w.fname?' '+w.fname:''):'';
+return["Fisherman's Friend · shared "+new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}),
+(gg&&c.querySelector('.live b')?'Gauge: '+gg+(w.gproxy?' (nearby, not on this water)':'')+'. ':'')+(c.querySelector('.wx,.live')?'Weather, wind and air pressure: National Weather Service.':''),
+c.querySelector('.ptip')?'* Bite from air pressure is angler experience (Virginia DWR, Kentucky Fish and Wildlife), not a proven effect.':''].filter(Boolean)}
+function cardShot(w){const src=document.getElementById('w-'+w.id);if(!src)return null;const box=document.createElement('div'),c=src.cloneNode(true);
+box.className='shot';box.setAttribute('aria-hidden','true');c.removeAttribute('id');c.classList.remove('on');
+c.querySelectorAll('.cardhead button,.match,.links,details:not(.alerts),.cardfoot').forEach(e=>e.remove());
+c.querySelectorAll('details').forEach(d=>d.open=true);c.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));
+c.querySelectorAll('time[datetime]').forEach(e=>e.textContent=clock(e.dateTime));
+for(const t of shotFoot(w,c))c.append(Object.assign(document.createElement('p'),{className:'note shotfoot',textContent:t}));
+box.append(c);document.body.append(box);
+try{const R=box.getBoundingClientRect(),k=Math.min(2,8000/R.height,Math.sqrt(16e6/(R.width*R.height))),cv=document.createElement('canvas');cv.width=Math.ceil(R.width*k);cv.height=Math.ceil(R.height*k);
+const g=cv.getContext('2d');g.scale(k,k);g.translate(-R.left,-R.top);paintEl(g,box);return cv}finally{box.remove()}}
+function shotDialog(w,file,how){const d=document.getElementById('shotdlg'),u=URL.createObjectURL(file),img=d.querySelector('img'),a=d.querySelector('a');
+img.src=u;img.alt='Picture of the '+w.n+' card';a.href=u;a.download=file.name;d.querySelector('#shot-how').textContent=how;
+d.addEventListener('close',()=>{img.removeAttribute('src');URL.revokeObjectURL(u)},{once:true});d.showModal()}
+function shareWater(id){const w=W.find(x=>x.id==id);if(!w)return;let file;
+try{const cv=cardShot(w),u=cv.toDataURL('image/png'),b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);cv.width=cv.height=0;for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);
+file=new File([a],w.n.replace(/[^\w\s-]/g,'').trim()+' - Fishermans Friend.png',{type:'image/png'})}catch(e){toast("Couldn't make a picture of this card. Please try again.");return}
+const show=()=>shotDialog(w,file,TOUCH?'Press and hold the picture to share or save it.':'Save the picture, or right-click it to copy it.');
+if(TOUCH&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(e=>{if(e.name!='AbortError')show()});return}
+if(!TOUCH&&navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({'image/png':file})]).then(()=>toast('Copied a picture of the '+w.n+' card. Paste it into a text or email.'),show);return}
+show()}
 function chipFilter(k){if(TT_CHIP.includes(k)){reg=reg==k?'':k;rs.value=reg}else{tag=tag==k?null:k;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag))}
 if(sel){sel=null;history.replaceState(null,'',location.pathname+location.search)}render();document.getElementById('count').scrollIntoView({block:'center',behavior:'smooth'})}
 document.getElementById('list').addEventListener('click',e=>{const ch=e.target.closest('button[data-chip]');if(ch){chipFilter(ch.dataset.chip);return}const sh=e.target.closest('button[data-share]');if(sh){shareWater(sh.dataset.share);return}if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
@@ -621,5 +671,6 @@ addEventListener('scroll',()=>document.getElementById('totop-btn').classList.tog
 document.addEventListener('click',e=>{const a=e.target.closest('a[href="#top"]');if(!a)return;e.preventDefault();scrollTo({top:0,behavior:'smooth'})});
 </script>
 <div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="shotdlg" aria-labelledby="shot-title" closedby="any"><h1 id="shot-title">Picture of this card</h1><p class="note" id="shot-how"></p><form method="dialog"><a download>Save picture</a><button autofocus>Close</button></form><img alt=""></dialog>
 </body>
 </html>
