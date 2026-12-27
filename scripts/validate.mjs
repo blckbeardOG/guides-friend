@@ -106,6 +106,15 @@ if (d.hatches) {
   for (const g of H.groups) for (const r of g.rows) if (r.m && r.m.some(m => !g.m.includes(m))) errors.push(`hatches: ${r.n} names a month outside its block (${g.m.join(', ')})`);
   if (H.src.ver > today) errors.push(`hatches.src.ver ${H.src.ver} is in the future`);
 }
+// Road crossings (site/data/crossings.json, built by scripts/build_crossings.py): keyed by water id, each a bridge or
+// culvert with a road label and a point inside the region box.
+{
+  const X = await load('../site/data/crossings.json').catch(() => null);
+  if (X) for (const [id, L] of Object.entries(X.w || {})) {
+    if (!ids.has(id)) errors.push(`crossings.json: "${id}" is not a water id; rebuild with scripts/build_crossings.py`);
+    for (const x of L) if (!x.r || !['bridge', 'culvert'].includes(x.t) || !(Math.abs(x.lat - d.region.lat) < 3 && Math.abs(x.lon - d.region.lon) < 3)) errors.push(`crossings.json: ${id} has a bad entry ${JSON.stringify(x)}`);
+  }
+}
 if (warnings.length) console.warn(warnings.map(e => '! ' + e).join('\n'));
 if (errors.length) { console.error(errors.map(e => '✗ ' + e).join('\n')); console.error(`\n${errors.length} problem(s) in site/data/waters.json`); process.exit(1); }
 console.log(exempt ? `(${exempt} older waters have no prov yet and are listed on the admin page)` : ''), console.log(`✓ waters.json is valid: ${ids.size} waters, schema v${d.schema_version}`);
