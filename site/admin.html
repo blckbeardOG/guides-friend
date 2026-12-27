@@ -65,7 +65,7 @@ tr.det td{background:light-dark(#f7f9f8,#141c1a);cursor:default;font-size:13px}
 <div class="wrap"><table id="tw"><thead><tr>
 <th data-k="n">Water</th><th data-k="st">State</th><th data-k="gauge">Gauge</th><th data-k="flow" class="num">Flow cfs</th><th data-k="height" class="num">Height ft</th><th data-k="temp" class="num">Temp °F</th><th data-k="age_min" class="num">Reading age</th><th data-k="status">Status</th><th data-k="range">Range</th><th data-k="stocked">Last stocked</th><th data-k="closures" class="num">Closures</th>
 </tr></thead><tbody></tbody></table></div>
-<p class="mute">From <code>data/status.json</code>, written by the 30-minute updater. Shows data health only. The weekly check's open findings appear under Needs attention.</p>
+<p class="mute">From <code>data/status.json</code>, written by the data updater each run (scheduled every 30 minutes, but GitHub has been starting it only every 3 to 7 hours since December 2026). Shows data health only. The weekly check's open findings appear under Needs attention.</p>
 </main>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -129,7 +129,7 @@ Promise.all(['waters','bands'].map(f=>fetch('data/'+f+'.json').then(r=>r.json())
   const np=D.waters.filter(w=>!w.prov);if(np.length)document.getElementById('gaps').insertAdjacentHTML('beforeend',`<details><summary><b>${np.length}</b> waters have no source labels yet (prov), from before the Dec 2026 rule; any edit to one requires them</summary><p>${np.map(w=>esc(w.n)).join(', ')}</p></details>`);
   document.querySelector('#rhd summary').insertAdjacentHTML('beforeend',` (${R.length} ranges, ${nf} months flagged)`);
 }).catch(()=>{document.getElementById('rhd').hidden=true});
-fetch('data/status.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j;render()}).catch(()=>{document.getElementById('upd').textContent='No status file yet. It appears after the next 30-minute update.'});
+fetch('data/status.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j;render()}).catch(()=>{document.getElementById('upd').textContent='No status file yet. It appears after the next data update.'});
 </script>
 </body>
 </html>

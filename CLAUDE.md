@@ -24,7 +24,7 @@ Fly fishing conditions for waters within 120 miles of Winston-Salem, NC (NC and 
 | `site/data/waters.json` | **All static water data.** The one file to edit to add or change a water. |
 | `site/data/waters.schema.json` | JSON Schema for `waters.json`, with a description of every field. |
 | `site/waters.js` | Loads `waters.json` (browser and Node) and exports the names `index.html` and the scripts use. No data here. |
-| `site/data/conditions.json` | Live data, written every 30 min by `scripts/update.mjs`. Not committed with real data; the deploy job builds it. |
+| `site/data/conditions.json` | Live data, written by `scripts/update.mjs` on each deploy run. Not committed with real data; the deploy job builds it. |
 | `site/data/derived.json`, `streams.geojson`, `forest.geojson`, `land.geojson` | Map layers built by hand with `scripts/build_map_data.py` (NCWRC, Virginia DWR, USFS, NC State Property Office). `derived.json` holds per-water wild trout, National Forest and public land matches. |
 | `site/data/access.geojson`, `access.json` | Land status along the trout stream lines: public (PAD-US 4.1 open access, or our game land, park, forest layers), restricted (PAD-US RA/XA with no open record) or unknown (assume private), with manager type only (never owner names); per water, miles of each within 2 km of the pin. Built by hand with `scripts/build_access.py` after `build_map_data.py`. Always shown with the land disclaimer. |
 | `site/data/states.geojson` | State lines and state names for the Simple map: US Census TIGER 2015 boundaries from the USDA Forest Service (EDW_State_01, layer 1), shared borders drawn once, clipped to the region box. Built by hand with `scripts/build_states.py`; label points are placed by hand and checked to fall inside their state. |
@@ -47,7 +47,7 @@ Fly fishing conditions for waters within 120 miles of Winston-Salem, NC (NC and 
 | `scripts/check.mjs` | Weekly check: dead gauges, quiet river cameras, broken links, stale stocking. Opens a `data-check` issue. |
 | `scripts/discover.mjs` | Lists USGS gauges by HUC-8 (manual workflow). |
 
-Workflows: `deploy.yml` (push, every 30 min, manual), `check.yml` (Mondays, manual), `discover.yml` (manual).
+Workflows: `deploy.yml` (push, manual, and a 30-minute cron that GitHub has started only every 3 to 7 hours since Dec 2026; Bill chose to leave it, so the site says live data updates every few hours, Dec 27, 2026), `check.yml` (Mondays, manual), `discover.yml` (manual).
 
 ## Adding or changing a water
 
