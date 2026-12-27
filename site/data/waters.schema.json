@@ -78,7 +78,7 @@
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9]+$", "description": "Stable id. Never change it: URLs (#w-id), conditions.json and the app key on it" },
           "n": { "type": "string", "description": "Display name" },
-          "a": { "type": "string", "description": "Area line: county, state and section" },
+          "a": { "type": "string", "description": "Area line: county and state first (e.g. \"Surry Co., NC\"), then \" · \" and the section. The page and the updater read the state from the part before the first \" · \" (VA or Virginia there means Virginia, anything else North Carolina)." },
           "k": { "enum": ["trout", "warm"], "description": "Fishery kind" },
           "f": { "type": "array", "items": { "type": "string" }, "description": "Keys into flies" },
           "reg": { "type": "string", "description": "Regulation text, from the NC digest or Virginia DWR" },
