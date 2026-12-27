@@ -209,8 +209,14 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 <a href="#top" id="totop-btn" aria-label="Back to top">↑ Top</a>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module">
-import {STYLES,NEAR_MI,spin} from './picker.js';
-import {REGION,WATERS as W,FLIES,NC_STOCK_NOTE,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,CAMS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS,VASTOCKMATCH} from './waters.js';
+// The site's own modules are imported with ?v= set to the first 8 hex digits of the file's SHA-256 (npm run validate
+// checks it and prints the new value when a file changes), so a phone fetches the new copy after an update instead of
+// pairing this page with an old copy from its cache. New waters.json sections are read through DATA, which every
+// version of waters.js exports, so even an old copy can't stop the page from starting (blank page, Dec 27, 2026).
+import {STYLES,NEAR_MI,spin} from './picker.js?v=bdcca816';
+import {REGION,WATERS as W,FLIES,NC_STOCK_NOTE,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS,VASTOCKMATCH,DATA} from './waters.js?v=4678742b';
+// USGS river camera per water id (waters.json cams)
+const CAMS=DATA.cams||{};
 // Gauge ids: plain numbers are USGS; an agency prefix (VA087- = Virginia DEQ) is another agency's gauge served by USGS Water Data.
 const mlid=id=>/-/.test(id)?id:'USGS-'+id,usgs=id=>'https://waterdata.usgs.gov/monitoring-location/'+mlid(id)+'/',GAG={VA087:'Virginia DEQ'},gname=id=>{const m=/^([A-Z]{2}\d{3})-(.+)$/.exec(id);return m?(GAG[m[1]]||m[1])+' gauge '+m[2]:'USGS gauge '+id};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
