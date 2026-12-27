@@ -2,6 +2,7 @@
 // Runs on a schedule in GitHub Actions. Optional env: USGS_API_KEY, NPS_API_KEY, DRIVENC_API_KEY.
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { WATERS, STOCKMATCH, VASTOCKMATCH, DATA } from '../site/waters.js';
+import { warningsAt, zonesOf } from './nws_alerts.mjs';
 
 const OUT = new URL('../site/data/conditions.json', import.meta.url);
 const UA = { 'User-Agent': 'GuidesFriend fishing conditions site', Accept: 'application/geo+json, application/json' };
@@ -12,7 +13,7 @@ const USGS = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-contin
 
 // Per-source health for the admin page (site/data/status.json). Never store URLs here: some carry API keys.
 const SRC = {};
-const HOSTS = [['api.waterdata.usgs.gov/nims', 'USGS cameras'], ['usgs-nims-images', 'USGS cameras'], ['api.waterdata.usgs.gov', 'USGS'], ['api.weather.gov/stations', 'NWS observations'], ['api.weather.gov', 'NWS'], ['spartagis.ncem.org', 'FIMAN'], ['developer.nps.gov', 'NPS'], ['drivenc.gov', 'DriveNC'], ['ncpaws.org', 'NC stocking'], ['ncwildlife.gov', 'NC DH schedule'], ['dwr.virginia.gov', 'VA stocking']];
+const HOSTS = [['api.waterdata.usgs.gov/nims', 'USGS cameras'], ['usgs-nims-images', 'USGS cameras'], ['api.waterdata.usgs.gov', 'USGS'], ['api.weather.gov/stations', 'NWS observations'], ['api.weather.gov/alerts', 'NWS alerts'], ['api.weather.gov', 'NWS'], ['spartagis.ncem.org', 'FIMAN'], ['developer.nps.gov', 'NPS'], ['drivenc.gov', 'DriveNC'], ['ncpaws.org', 'NC stocking'], ['ncwildlife.gov', 'NC DH schedule'], ['dwr.virginia.gov', 'VA stocking']];
 const srcOf = url => (HOSTS.find(([h]) => url.includes(h)) || [, 'Other'])[1];
 function track(name, ok, ms, err) {
   const s = SRC[name] ||= { calls: 0, failed: 0, ms_total: 0, ms_max: 0, last_ok: null, error: null };
@@ -101,11 +102,14 @@ async function usgsOne(site, param) {
 
 async function weather(w, cache) {
   const c = cache[w.id] || {};
-  let { url, stations } = c;
-  if (!url || !stations) {
+  let { url, stations, zone, county } = c;
+  // The points answer also gives the NWS forecast zone and county, which zone-based warnings (winter storms) list.
+  if (!url || !stations || !zone) {
     const p = await getJSON(`https://api.weather.gov/points/${w.lat},${w.lon}`);
     url = (p && p.properties && p.properties.forecast) || url;
     stations = (p && p.properties && p.properties.observationStations) || stations;
+    const z = zonesOf(p);
+    zone = z.zone || zone; county = z.county || county;
     if (!url) return null;
   }
   const f = await getJSON(url);
@@ -117,7 +121,7 @@ async function weather(w, cache) {
     const f0 = sl && sl.features && sl.features[0] && sl.features[0].properties;
     if (f0) stn = { id: f0.stationIdentifier, name: f0.name };
   }
-  const base = { url, stations, stn, elev_m: elev != null ? Math.round(elev) : c.elev_m, wind: (await windHours(url)) || c.wind || null };
+  const base = { url, stations, zone: zone || null, county: county || null, stn, elev_m: elev != null ? Math.round(elev) : c.elev_m, wind: (await windHours(url)) || c.wind || null };
   if (!per.length) return base;
   return {
     ...base,
@@ -213,7 +217,7 @@ try { prev = JSON.parse(await readFile(OUT, 'utf8')); } catch {}
 // Each Actions run starts from a fresh checkout, so read the last published data
 // from the live site to keep stale fallbacks and cached forecast URLs between runs.
 if (!prev.updated && process.env.PREV_URL) prev = (await getJSON(process.env.PREV_URL, UA, 1)) || {};
-const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url && { url: v.weather.url, stations: v.weather.stations, stn: v.weather.stn, elev_m: v.weather.elev_m, wind: v.weather.wind }]).filter(e => e[1]));
+const cache = Object.fromEntries(Object.entries(prev.waters || {}).map(([k, v]) => [k, v.weather && v.weather.url && { url: v.weather.url, stations: v.weather.stations, zone: v.weather.zone, county: v.weather.county, stn: v.weather.stn, elev_m: v.weather.elev_m, wind: v.weather.wind }]).filter(e => e[1]));
 
 const out = { updated: new Date().toISOString(), waters: {} };
 const ids = [...new Set(WATERS.flatMap(w => [w.usgs, w.usgs2, ...((w.xg || []).map(x => x.id))]).filter(Boolean))];
@@ -332,6 +336,24 @@ const CAMRES = { cams: 0, photos: 0 };
   for (const [id, c] of Object.entries(CAMS)) if (photo[c.cam] && out.waters[id]) out.waters[id].cam = photo[c.cam];
   CAMRES.photos = Object.keys(photo).length;
   if (ids.length) console.log(`USGS cameras: ${CAMRES.photos} of ${ids.length} cameras have a photo from the last 3 hours.`);
+}
+// NWS storm and flood warnings (api.weather.gov/alerts/active; no key): one request for NC and VA each run. A water gets
+// a warning when the warning's polygon covers its pin, or, for warnings issued by zone, when its NWS forecast zone or
+// county is listed (scripts/nws_alerts.mjs; tests in scripts/test_alerts.mjs). Only this run's answer is used: nothing
+// is carried forward, and the page drops a warning at its end time even before the next run.
+const ALERTRES = { checked: false, active: 0, waters: 0 };
+{
+  const j = await getJSON('https://api.weather.gov/alerts/active?area=NC,VA', UA, 2);
+  if (j && Array.isArray(j.features)) {
+    ALERTRES.checked = true; ALERTRES.active = j.features.length;
+    for (const w of WATERS) {
+      const o = out.waters[w.id], wx = (o && o.weather) || {};
+      const a = o ? warningsAt(j.features, w, [wx.zone, wx.county].filter(Boolean)) : [];
+      if (a.length) { o.alerts = a; ALERTRES.waters++; }
+    }
+    out.nws_alerts = { checked: new Date().toISOString(), source: 'https://api.weather.gov/alerts/active?area=NC,VA' };
+    console.log(`NWS warnings: ${ALERTRES.waters} waters under a storm or flood warning (${ALERTRES.active} NWS alerts in effect in NC and VA).`);
+  }
 }
 // NC trout stockings from the NCWRC Daily Trout Stockings page (public, reference use; robots.txt says ai-train=no,
 // so this data is only displayed, never used for training). Fetched at most every 6 hours; history carried forward.
@@ -621,6 +643,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched ? 'fetched ' + out.stocking.va.fetched : 'not fetched',
     NPS: out.parkway ? (out.parkway.alerts || []).length + ' alerts' : 'not configured',
     DriveNC: out.roads ? Object.keys(out.roads.near).length + ' waters with closures' : 'not configured',
+    'NWS alerts': ALERTRES.checked ? ALERTRES.waters + ' waters under a storm or flood warning (' + ALERTRES.active + ' NWS alerts in effect in NC and VA)' : 'not checked',
     'USGS cameras': CAMRES.cams ? CAMRES.photos + ' of ' + CAMRES.cams + ' cameras with a photo from the last 3 hours (they post in daylight only)' : 'none listed',
   };
   const sources = {};
@@ -631,7 +654,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
   // Sources fetched less often than every run (stocking every 6 h, DH schedule daily) are skipped on most runs;
   // report their last successful fetch from the cached data instead of "never".
   const cachedAt = { 'NC stocking': out.stocking && out.stocking.fetched, 'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched, 'NC DH schedule': stockHist.sources.dh && stockHist.sources.dh.fetched };
-  for (const k of ['USGS', 'USGS cameras', 'FIMAN', 'NWS', 'NWS observations', 'NC stocking', 'NC DH schedule', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
+  for (const k of ['USGS', 'USGS cameras', 'FIMAN', 'NWS', 'NWS observations', 'NWS alerts', 'NC stocking', 'NC DH schedule', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
     const s = SRC[k];
     sources[k] = s ? { calls: s.calls, failed: s.failed, ms_avg: Math.round(s.ms_total / s.calls), ms_max: s.ms_max, last_ok: later(s.last_ok || cachedAt[k], (prevS[k] || {}).last_ok), error: s.failed ? s.error : null, result: counts[k] || null }
       : { calls: 0, failed: 0, last_ok: later(cachedAt[k], (prevS[k] || {}).last_ok), error: null, cached: !!cachedAt[k], result: (cachedAt[k] ? 'cached, not due this run; ' : '') + (counts[k] || 'skipped this run') };
