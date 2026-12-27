@@ -93,6 +93,19 @@ for (const [id, f] of Object.entries(d.floats || {})) if (f.max != null && f.min
 for (const id of Object.keys(d.floats || {})) { const w = d.waters.find(x => x.id === id); if (w && !w.usgs) errors.push(`floats.${id}: water has no usgs gauge to compare with`); }
 for (const id of Object.keys(d.ranges || {})) { const w = d.waters.find(x => x.id === id); if (w && !w.usgs && !w.gnote) errors.push(`ranges.${id}: water has no usgs gauge to compare with (set gnote to explain)`); }
 
+// NC hatch chart: every month in exactly one block, a row's months inside its block, and a row for every month
+// (the card shows this month's rows on NC trout streams).
+if (d.hatches) {
+  const H = d.hatches, seen = {};
+  for (const g of H.groups) for (const m of g.m) seen[m] = (seen[m] || 0) + 1;
+  for (let m = 1; m <= 12; m++) {
+    if (seen[m] !== 1) errors.push(`hatches: month ${m} is in ${seen[m] || 0} blocks; every month needs exactly one`);
+    const g = H.groups.find(g => g.m.includes(m));
+    if (g && !g.rows.some(r => !r.m || r.m.includes(m))) errors.push(`hatches: no row for month ${m}`);
+  }
+  for (const g of H.groups) for (const r of g.rows) if (r.m && r.m.some(m => !g.m.includes(m))) errors.push(`hatches: ${r.n} names a month outside its block (${g.m.join(', ')})`);
+  if (H.src.ver > today) errors.push(`hatches.src.ver ${H.src.ver} is in the future`);
+}
 if (warnings.length) console.warn(warnings.map(e => '! ' + e).join('\n'));
 if (errors.length) { console.error(errors.map(e => '✗ ' + e).join('\n')); console.error(`\n${errors.length} problem(s) in site/data/waters.json`); process.exit(1); }
 console.log(exempt ? `(${exempt} older waters have no prov yet and are listed on the admin page)` : ''), console.log(`✓ waters.json is valid: ${ids.size} waters, schema v${d.schema_version}`);
