@@ -118,6 +118,15 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .live{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0;padding:10px 12px;border-radius:6px;background:var(--bg)}
 .live div{display:grid}.live b{font:700 26px/1 "Barlow Condensed",sans-serif}.live span{font-size:13px;color:var(--mute)}
+/* Card top (Dec 27, 2026): verdict chips, then the glance row (flow, water temperature, wind). Every reading in full, the
+   camera, trend, pressure and the basis for the chips are in the closed section below them. */
+.verdict{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.verdict span{font-weight:600;font-size:14px;padding:2px 10px;border-radius:14px}.verdict small{font-weight:400;font-size:13px}
+.v-low{background:light-dark(#e6edf1,#1d2a31);color:light-dark(#3d5866,#a9c3d1)}.v-good{background:light-dark(#e3f2e9,#16301f);color:light-dark(#1f6b43,#6fcf97)}
+.v-amber{background:light-dark(#fff1d9,#33280f);color:light-dark(#8a5200,#f0b45a)}.v-bad{background:light-dark(#fde7e4,#3a1a16);color:light-dark(#a3271b,#ff9a8a)}
+.glrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;background:var(--land);border-radius:8px;padding:10px 12px;margin:4px 0 8px}
+.glrow>div{display:grid;align-content:start}.glrow b{font:700 21px/1.1 "Barlow Condensed",sans-serif}.glrow b .tr{font-size:19px;vertical-align:1px}.glrow>div>span{font-size:13px;color:var(--mute)}
+details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
+.tlinks{margin:8px 0;font-size:15px;line-height:1.75}.tlinks span{color:var(--mute)}
 /* River camera photo (USGS) at the bottom of the live readings */
 .live .cam{flex-basis:100%;margin:2px 0 0;min-width:0}.cam img{display:block;width:100%;max-width:420px;height:auto;border-radius:6px;background:var(--line)}.cam figcaption{font-size:13px;color:var(--mute);margin-top:4px}
 .wx{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0;font-size:14px}
@@ -259,7 +268,7 @@ function inPoly(fc,x,y){for(const f of fc.features||[fc]){const g=f.geometry||f;
 const TT_CHIP=['wild','stocked','dh','hs'];
 const chipOn=k=>TT_CHIP.includes(k)?reg==k:tag==k;
 function chipBtn(k,label,title){const on=chipOn(k);return`<button type="button" class="chip" data-chip="${k}" aria-pressed="${on}" title="${on?'Showing only these. Tap to show all':(title?title+' ':'')+'Tap to show only waters with this tag'}">${label}</button>`}
-function tagChips(w){const t=tagsOf(w);return t.length?`<div class="tags">${t.map(k=>chipBtn(k,TAGS.find(x=>x[0]==k)[1],k=='float'?FLOATDEF:'')).join('')}</div>`:''}
+function tagChips(w){const t=tagsOf(w).filter(k=>k!='warm');return t.length?`<div class="tags">${t.map(k=>chipBtn(k,TAGS.find(x=>x[0]==k)[1],k=='float'?FLOATDEF:'')).join('')}</div>`:''}
 const LANDK={gl:'NC game land',sp:'NC state park',sf:'NC state forest',wrc:'NC Wildlife Resources Commission land',wma:'Virginia Wildlife Management Area'};
 // Land status along trout streams (data/access.json and access.geojson, built by scripts/build_access.py from
 // USGS PAD-US 4.1 and the state and federal land layers). Owner type only, never owner names.
@@ -384,14 +393,16 @@ const hourOf=t=>new Date(t).toLocaleTimeString([],{hour:'numeric'});
 // Expected bite from the pressure trend: angler advice (Virginia DWR, Kentucky Fish and Wildlife), not proven; sources
 // are in the footer note marked *. Display only; never used in Best water or Pick a stream.
 function presTip(d){if(d==null)return'';return`<span class="ptip">${d<0?'Bite: often picks up when pressure is falling':d>0?'Bite: may be slower when pressure is rising':'Bite: no change expected from pressure'}<a href="#pnote" title="What this is based on">*</a></span>`}
+// Card sections the reader opened stay open when the cards are drawn again (after a star, a filter or late data).
+const OPEN=new Set();
+document.getElementById('list').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)e.target.open?OPEN.add(k):OPEN.delete(k)},true);
 function live(w){
 const c0=C[w.id]||{},items=[],c={...c0,flow:fresh(c0.flow),height:fresh(c0.height),temp:fresh(c0.temp),flow2:fresh(c0.flow2),xg:(c0.xg||[]).map(x=>({...x,flow:fresh(x.flow)}))};
 const gone=['flow','height','temp'].map(k=>c0[k]).find(r=>r&&r.time&&!fresh(r));
-if(!c.flow&&!c.height&&gone)items.push(`<div><b>No current reading</b><span>Gauge last reported ${esc(day(gone.time))} (${ago(gone.time)})</span></div>`);
-const T=trend(w);
+const T=trend(w),arr=u=>T&&T.u==u?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':'';
 if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs${T&&T.u=='cfs'?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${agoT(c.flow.time)}${c.flow.stale?' (last good reading)':''}</span></div>`);
 if(c.height)items.push(`<div><b>${c.height.value.toFixed(2)} ft${T&&T.u=='ft'&&!c.flow?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Gauge height${c.height.src=='fiman'?(w.gproxy?', '+esc(w.gproxy):'')+' · '+agoT(c.height.time)+(c.height.stale?' (last good reading)':''):''}</span></div>`);
-if(T&&(c.flow||c.height))items.push(`<div class="sparkbox">${T.svg}<span>Last 48 hours: ${T.dir}, ${T.u=='ft'?T.lo.toFixed(2)+' to '+T.hi.toFixed(2)+' ft':Math.round(T.lo).toLocaleString()+' to '+Math.round(T.hi).toLocaleString()+' cfs'}</span></div>`);
+const spark=!!(T&&(c.flow||c.height));if(spark)items.push(`<div class="sparkbox">${T.svg}<span>Last 48 hours: ${T.dir}, ${T.u=='ft'?T.lo.toFixed(2)+' to '+T.hi.toFixed(2)+' ft':Math.round(T.lo).toLocaleString()+' to '+Math.round(T.hi).toLocaleString()+' cfs'}</span></div>`);
 if(c.temp)items.push(`<div><b>${fT(c.temp.value)}°F</b><span>Water temp</span></div>`);
 else if(fresh(c0.temp_est)){const e=c0.temp_est;items.push(`<div><b>est. ${fT(e.value)}°F</b><span>Water temp estimated from air temperature at ${esc(e.station)}, not measured · typically within ${Math.round(e.mae_f||3)}°F</span></div>`)}
 {const h=windNow(c0.weather);if(h)items.push(`<div><b>${h.mph} mph${h.dir!=null?' '+compass(h.dir):''}${h.gust!=null&&h.gust>h.mph?', gusts '+h.gust:''}</b><span>Wind forecast for ${hourOf(h.t)} · NWS</span></div>`)}
@@ -407,11 +418,11 @@ let warn='';
 const WT=w.k=='trout'?wtemp(c0):null,TT=WT?WT.F:null,TW=WT&&WT.est?'Estimated water temperature '+TT+'°F (from air temperature, not a gauge)':'Water at '+TT+'°F';
 if(TT!=null&&TT>=77)warn=`${TW}: dangerous for trout. Virginia DWR says temperatures this high can be lethal if sustained. Please don't fish for trout here today.`;
 else if(TT!=null&&TT>=68)warn=`${TW}: above the 68°F trout comfort limit Virginia DWR gives. Fish early, land fish fast and keep them wet, or pick a colder water.`;
-const R=RANGES[w.id];let rng='';
+const R=RANGES[w.id],chips=[];let rng='';
 const B=!R&&w.usgs&&BANDS&&BANDS.gauges[w.usgs];
 if(B&&c.flow){const mo=new Date().getMonth()+1,[p25,p60,p85]=B.months[mo],mn=new Date().toLocaleDateString('en-US',{month:'long'}),v=c.flow.value,max=p85*1.6,pc=x=>Math.max(0,Math.min(100,x/max*100)),seg=(a,b,cl)=>`<i class="${cl}" style="width:${pc(b)-pc(a)}%"></i>`,f=x=>Math.round(x).toLocaleString();
 let st,cl;if(v<p25){st='Low for '+mn+'.';cl='low'}else if(v<=p60){st='Typical for '+mn+'.';cl='ok'}else if(v<=p85){st='Above typical for '+mn+'.';cl='mid'}else{st='High for '+mn+', in the top 15% of days.';cl='high'}
-rng=`<div class="rng ${cl}"><h4>Typical for this month</h4><div class="bar hist">${seg(0,p25,'l')}${seg(p25,p60,'g')}${seg(p60,p85,'a')}${seg(p85,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Typical ${mn} flow ${f(p25)} to ${f(p60)} cfs. High above ${f(p85)} cfs.</p><p class="note">From USGS daily flows ${BANDS.period.slice(0,4)} to ${BANDS.period.slice(-10,-6)} (25th, 60th and 85th percentiles). Not a wading or fishability call.</p></div>`}
+rng=`<div class="rng ${cl}"><h4>Typical for this month</h4><div class="bar hist">${seg(0,p25,'l')}${seg(p25,p60,'g')}${seg(p60,p85,'a')}${seg(p85,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Typical ${mn} flow ${f(p25)} to ${f(p60)} cfs. High above ${f(p85)} cfs.</p><p class="note">From USGS daily flows ${BANDS.period.slice(0,4)} to ${BANDS.period.slice(-10,-6)} (25th, 60th and 85th percentiles). Not a wading or fishability call.</p></div>`;chips.push([{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-amber'}[cl],{low:'Low',ok:'Typical',mid:'Above typical',high:'High'}[cl]+' for '+mn])}
 if(R){const ft=R.unit=='ft',rd=ft?c.height:c.flow,u=ft?' ft':' cfs',f=x=>ft?x.toFixed(1):x.toLocaleString();
 const max=R.high*1.35,pc=x=>Math.max(0,Math.min(100,x/max*100)),seg=(a,b,cl)=>`<i class="${cl}" style="width:${pc(b)-pc(a)}%"></i>`;
 let st='',cl='';
@@ -420,15 +431,35 @@ if(v<R.ideal[0]){st='Low. Below the wadeable range.';cl='low'}
 else if(v<=R.ideal[1]){st=R.wade?(v<=R.wade?'In the wadeable range. Easy wading.':'In the wadeable range. Wading gets harder above '+f(R.wade)+u+'.'):'In the wadeable range.';cl='ok'}
 else if(v<=R.high){st='Above the ideal range. Wade with care.';cl='mid'}
 else{st='High. Too high to wade safely.';cl='high'}
-rng=`<div class="rng ${cl}"><h4>Wadeable (local estimate)</h4><div class="bar">${seg(0,R.ideal[0],'l')}${seg(R.ideal[0],R.ideal[1],'g')}${seg(R.ideal[1],R.high,'a')}${seg(R.high,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Wadeable ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}.</p><p class="note">${esc(R.note)} Bill's local estimate, not official.</p></div>`}
+rng=`<div class="rng ${cl}"><h4>Wadeable (local estimate)</h4><div class="bar">${seg(0,R.ideal[0],'l')}${seg(R.ideal[0],R.ideal[1],'g')}${seg(R.ideal[1],R.high,'a')}${seg(R.high,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Wadeable ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}.</p><p class="note">${esc(R.note)} Bill's local estimate, not official.</p></div>`;chips.push([{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-bad'}[cl],cl=='ok'?(R.wade&&v<=R.wade?'Easy wading':'Wadeable'):{low:'Low',mid:'Wade with care',high:'Too high to wade'}[cl],1])}
 else if(!w.usgs&&!w.fiman)rng=`<p class="note">No live gauge on this water, so flow can't be checked here. ${esc(R.note)}</p>`;
 else rng=`<p class="note">Wadeable (local estimate) ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}. ${esc(R.note)}</p>`}
 const fl=FLOATS[w.id];let raft='';
 if(fl&&c.flow){const v=c.flow.value,e=fl.est?' (est.)':'';
 const r=!fl.big?(v<fl.min?['low','Below the published minimum of '+fl.min.toLocaleString()+' cfs. Expect to drag.']:fl.max&&v>fl.max?['high','Above '+fl.max.toLocaleString()+' cfs. Experienced boaters only.']:['ok','At or above the published minimum of '+fl.min.toLocaleString()+' cfs.']):v<fl.min?['low','Too low for rafts. Expect scraping below '+fl.min.toLocaleString()+' cfs.']:fl.max&&v>fl.max?['high','Above '+fl.max.toLocaleString()+' cfs. Experienced boaters only.']:v<fl.big?['mid','Small rafts and inflatables float. Larger rafts may scrape until about '+fl.big.toLocaleString()+' cfs'+e+'.']:['ok','Small and large rafts float.'];
-raft=`<p class="raft ${r[0]}"><b>${fl.big?'Rafts':'Floating'}</b> ${esc(r[1])}<br><span class="note">Basis: ${esc(fl.from.replace(/\.$/,''))}. <a href="${fl.src}">Source</a>.${fl.est?' Large raft level is an estimate.':''} ${FLOATDEF}</span></p>`}
-const wx=c.weather&&c.weather.periods?`<div class="wx">${c.weather.periods.map(p=>`<div><b>${esc(p.name)}</b>${esc(p.temp)}°${esc(p.unit)} · ${esc(p.short)}${p.rain?' · '+esc(p.rain)+'% rain':''}<br><span class="note">${esc(p.wind)}</span></div>`).join('')}</div>`:'';
-return (items.length?`<div class="live">${items.join('')}</div>`:tierOf(w)=='ref'&&!RANGES[w.id]?'<p class="note">No live gauge on this water. Reference only: regulations, stocking, access and flies.</p>':'')+(warn?`<p class="warn">${esc(warn)} <a href="https://dwr.virginia.gov/blog/safe-practices-for-summer-trout-fishing/">Source</a></p>`:'')+(TT!=null&&TT<68&&new Date().getMonth()>=5&&new Date().getMonth()<=8?`<p class="note"><b>Cool enough for trout:</b> ${TT}°F, under the 68°F comfort limit (Virginia DWR).</p>`:'')+upLine(w)+rng+raft+wx;
+raft=`<p class="raft ${r[0]}"><b>${fl.big?'Rafts':'Floating'}</b> ${esc(r[1])}<br><span class="note">Basis: ${esc(fl.from.replace(/\.$/,''))}. <a href="${fl.src}">Source</a>.${fl.est?' Large raft level is an estimate.':''} ${FLOATDEF}</span></p>`;chips.push([{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-bad'}[r[0]],(fl.big?{low:'Too low for rafts',mid:'Small rafts float',ok:'Rafts float',high:'Experienced boaters only'}:{low:'Too low to float',ok:'Floatable now',high:'Experienced boaters only'})[r[0]]])}
+// Forecast: the next 2 periods; the rest are one tap away.
+const PP=(c.weather&&c.weather.periods)||[],nx=PP.length-2,tile=p=>`<div><b>${esc(p.name)}</b>${esc(p.temp)}°${esc(p.unit)} · ${esc(p.short)}${p.rain?' · '+esc(p.rain)+'% rain':''}<br><span class="note">${esc(p.wind)}</span></div>`;
+const wx=PP.length?`<div class="wx">${PP.slice(0,2).map(tile).join('')}</div>`+(nx>0?`<details class="wxmore" data-k="${w.id}|wx"${OPEN.has(w.id+'|wx')?' open':''}><summary>${nx} more forecast period${nx>1?'s':''}</summary><div class="wx">${PP.slice(2).map(tile).join('')}</div></details>`:''):'';
+// Glance row: the current reading (flow, or gauge height where the gauge has no flow or Bill's range is in feet), the
+// water temperature and the wind forecast for this hour, with the same staleness labels as the full readings below.
+const g=[],t=wtemp(c0),h=windNow(c0.weather),gauge=w.usgs||w.fiman,ftFirst=R&&R.unit=='ft'&&c.height;
+if(c.flow&&!ftFirst)g.push(`<div class="gq"><b>${Math.round(c.flow.value)} cfs${arr('cfs')}</b><span>Flow${w.gproxy?', nearby gauge':''} · ${agoT(c.flow.time)}${c.flow.stale?' (last good reading)':''}</span></div>`);
+else if(c.height)g.push(`<div class="gq"><b>${c.height.value.toFixed(2)} ft${arr('ft')}</b><span>Gauge height${w.gproxy?', nearby gauge':''} · ${agoT(c.height.time)}${c.height.stale?' (last good reading)':''}</span></div>`);
+else if(gauge)g.push(`<div class="gq"><b>No reading</b><span>${gone?'Gauge last reported '+esc(day(gone.time)):'Gauge not reporting'}</span></div>`);
+if(t)g.push(`<div><b>${tlab(t)}</b><span>Water (${t.est?'estimate':'measured'})${!t.est&&c.temp.stale?' (last good reading)':''}</span></div>`);
+if(h)g.push(`<div><b>${h.mph} mph${h.dir!=null?' '+compass(h.dir):''}</b><span>Wind forecast${h.gust!=null&&h.gust>h.mph?', gusts&nbsp;'+h.gust:''}</span></div>`);
+if(g.length&&!gauge)g.unshift(`<div><b>No gauge</b><span>Flow can't be checked here</span></div>`);
+const vr=chips.length?`<div class="verdict">${chips.map(([k,x,e])=>`<span class="${k}">${esc(x)}${e?' <small>(local estimate)</small>':''}</span>`).join('')}</div>`:'';
+// One closed section: every reading in full, the camera, the 48-hour trend, pressure, and the bars and basis behind the
+// chips. A reference-only card with nothing to show at a glance keeps its note in view instead.
+const refTop=!g.length&&!gauge,cool=TT!=null&&TT<68&&new Date().getMonth()>=5&&new Date().getMonth()<=8?`<p class="note"><b>Cool enough for trout:</b> ${TT}°F, under the 68°F comfort limit (Virginia DWR).</p>`:'';
+const sec=(items.length?`<div class="live">${items.join('')}</div>`:'')+cool+(refTop?'':rng)+raft;
+const cam=items.some(x=>x.startsWith('<figure')),pres=!!(c0.pressure&&c0.pressure.time&&Date.now()-Date.parse(c0.pressure.time)<=3*36e5);
+const parts=[cam&&'camera',spark&&'48-hour trend',pres&&'pressure',chips.length?'why we say this':rng&&!refTop?'wadeable range':'reading details'].filter(Boolean),sum=parts.slice(0,-1).join(', ')+(parts.length>1?' and ':'')+parts[parts.length-1];
+const det=sec?`<details class="cond" data-k="${w.id}|cond"${OPEN.has(w.id+'|cond')?' open':''}><summary>${sum[0].toUpperCase()+sum.slice(1)}</summary>${sec}</details>`:'';
+const top=g.length?`<div class="glrow">${g.join('')}</div>`:refTop?(R?rng:'<p class="note">No live gauge on this water. Reference only: regulations, stocking, access and flies.</p>'):'';
+return vr+top+det+(warn?`<p class="warn">${esc(warn)} <a href="https://dwr.virginia.gov/blog/safe-practices-for-summer-trout-fishing/">Source</a></p>`:'')+upLine(w)+wx;
 }
 function launches(w){const L=LAUNCHES[w.id];if(!L)return'';
 const rows=L.map((l,i)=>{const e=LAUNCH_EASE[l.t]||LAUNCH_EASE['?'],g='https://www.google.com/maps/dir/?api=1&destination='+(l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q)),ap=`<a href="https://maps.apple.com/?daddr=${l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q)}">Apple Maps</a>`;
@@ -441,7 +472,7 @@ const rows=A.pts.map(l=>{const g='https://www.google.com/maps/search/?api=1&quer
 return `<details><summary>Public access (${A.pts.length})</summary>${rows}<p class="note">Source: <a href="${A.src.u}">${esc(A.src.t)}</a>. Parking is limited, so check the page before you go.</p></details>`}
 function card(w){
 const wx='https://forecast.weather.gov/MapClick.php?lat='+w.lat+'&lon='+w.lon;
-const links=[`<a href="https://www.google.com/maps/search/?api=1&query=${w.lat},${w.lon}">Google Maps</a>`,`<a href="https://maps.apple.com/?ll=${w.lat},${w.lon}&q=${encodeURIComponent(w.n)}">Apple Maps</a>`,w.usgs&&`<a href="${usgs(w.usgs)}">${esc(gname(w.usgs))} ${esc(w.gname||'')}</a>`,w.fiman&&!w.usgs&&`<a href="https://fiman.nc.gov/">NC FIMAN gauge ${esc(w.fiman)} ${esc(w.fname||'')}</a>`,w.link&&`<a href="${w.link.u}">${esc(w.link.t)}</a>`,`<a href="${wx}">Full NWS forecast</a>`,`<a href="trip.html?id=${w.id}">Trip card (print or offline)</a>`,w.st&&`<a href="${w.st}">Stocking schedule</a>`].filter(Boolean).join('');
+const links=[`<a href="https://www.google.com/maps/search/?api=1&query=${w.lat},${w.lon}">Google Maps</a>`,`<a href="https://maps.apple.com/?ll=${w.lat},${w.lon}&q=${encodeURIComponent(w.n)}">Apple Maps</a>`,w.usgs&&`<a href="${usgs(w.usgs)}" title="${esc(gname(w.usgs)+(w.gname?' '+w.gname:''))}">${esc(gname(w.usgs).replace(/ \S+$/,''))}</a>`,w.fiman&&!w.usgs&&`<a href="https://fiman.nc.gov/" title="${esc('NC FIMAN gauge '+w.fiman+(w.fname?' '+w.fname:''))}">NC FIMAN gauge</a>`,w.link&&`<a href="${w.link.u}">${esc(w.link.t)}</a>`,`<a href="${wx}">NWS forecast</a>`,`<a href="trip.html?id=${w.id}" title="Print it or keep it for offline use">Trip card</a>`,w.st&&`<a href="${w.st}">Stocking schedule</a>`].filter(Boolean).join('<span aria-hidden="true"> · </span>');
 const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}</b>${esc(FLIES[k].s[si])}</div>`).join('');
 const year=w.f.map(k=>{const F=FLIES[k],cit=(F.cited||[]).filter(c=>c.s[si]).map(c=>`<p>${esc(c.s[si])} <span class="note">(<a href="${c.u}">${esc(c.t)}</a>)</span></p>`).join(''),tip=F.tip?`<p class="note">${esc(F.tip)}${F.tipsrc?` (fly list: <a href="${F.tipsrc.u}">${esc(F.tipsrc.t)}</a>)`:''}</p>`:'';return`<details><summary>${cit?'Hatches and all seasons':'All seasons'}: ${F.name}</summary>${cit}${tip}<div class="yr">${SEASONS.map((x,i)=>`<div>${x}</div><div>${esc(F.s[i])}</div>`).join('')}</div></details>`}).join('');
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
@@ -453,7 +484,7 @@ ${live(w)}
 
 <div>${esc(w.reg)} ${w.v?'<span class="verify">Verify</span>':''}</div>
 ${w.phone?`<p class="note"><b>${esc(w.phone)}</b></p>`:''}
-<div class="links">${links}</div>
+<p class="tlinks">${links}</p>
 ${launches(w)}
 ${access(w)}
 ${flies}${year}${more(w)}
@@ -577,8 +608,9 @@ tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(
 let TOAST=0;
 function toast(m,long){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(TOAST);TOAST=setTimeout(()=>t.hidden=true,long?10000:3000)}
 // Share sends a picture of the card itself, not a link (Bill, Dec 19). The card is copied into an off-screen box at
-// phone width in light colors, without its buttons, links and folded sections (road closures are kept, shown open,
-// since a picture can't be tapped), with reading times as clock times and
+// phone width in light colors, without its buttons and links. Folded sections are left out, except road closures (shown
+// open, since a picture can't be tapped) and the readings and forecast sections when they are open on the card (what you
+// see is what you send). Reading times become clock times, and
 // a footer saying when it was shared and where the readings come from. That copy is drawn onto a canvas from the
 // browser's own layout: each box (background, border, rounded corners), each word of text where the page placed it,
 // and the small SVG icons and sparkline. Plain canvas drawing, no library, and nothing is uploaded.
@@ -618,11 +650,11 @@ else{if(cs.overflow!='visible'&&rs[0]){g.beginPath();rr(g,rs[0],radii(cs));g.cli
 for(const n of el.childNodes){if(el.localName=='details'&&!el.open&&n.localName!='summary')continue;if(n.nodeType==1)paintEl(g,n);else if(n.nodeType==3)paintText(g,n,cs)}}g.restore()}
 function shotFoot(w,c){const gg=w.usgs?gname(w.usgs)+(w.gname?' '+w.gname:''):w.fiman?'NC Emergency Management FIMAN gauge '+w.fiman+(w.fname?' '+w.fname:''):'';
 return["Fisherman's Friend · shared "+new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}),
-(gg&&c.querySelector('.live b')?'Gauge: '+gg+(w.gproxy?' (nearby, not on this water)':'')+'. ':'')+(c.querySelector('.wx,.live')?'Weather, wind and air pressure: National Weather Service.':'')+(c.querySelector('.cam')?' River camera photo: U.S. Geological Survey.':''),
+(gg&&c.querySelector('.gq,.live b')?'Gauge: '+gg+(w.gproxy?' (nearby, not on this water)':'')+'. ':'')+(c.querySelector('.wx,.live,.glrow')?'Weather, wind and air pressure: National Weather Service.':'')+(c.querySelector('.cam')?' River camera photo: U.S. Geological Survey.':''),
 c.querySelector('.ptip')?'* Bite from air pressure is angler experience (Virginia DWR, Kentucky Fish and Wildlife), not a proven effect.':''].filter(Boolean)}
 function cardShot(w){const src=document.getElementById('w-'+w.id);if(!src)return null;const box=document.createElement('div'),c=src.cloneNode(true);
 box.className='shot';box.setAttribute('aria-hidden','true');c.removeAttribute('id');c.classList.remove('on');
-c.querySelectorAll('.cardhead button,.match,.links,details:not(.alerts),.cardfoot').forEach(e=>e.remove());
+c.querySelectorAll('.cardhead button,.match,.tlinks,details:not(.alerts):not([data-k]),details[data-k]:not([open]),.cardfoot').forEach(e=>e.remove());
 c.querySelectorAll('details').forEach(d=>d.open=true);c.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));
 c.querySelectorAll('time[datetime]').forEach(e=>e.textContent=clock(e.dateTime));
 c.querySelectorAll('.cam').forEach(f=>{const i=f.querySelector('img');if(!i||!shotImg(i))f.remove()});
