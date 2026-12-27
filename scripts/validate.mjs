@@ -72,7 +72,7 @@ for (const w of checkG) {
   } catch (e) { warnings.push(`${w.id}: could not check gauge (${e.message})`); }
 }
 for (const id of Object.keys(base)) if (!ids.has(id)) errors.push(`baseline-waters.json lists "${id}", which is not a water; remove it`);
-for (const sec of ['launches', 'launch_extra', 'floats', 'access', 'ranges', 'nc_classes', 'va_classes', 'nc_stock_match', 'va_stock_match'])
+for (const sec of ['launches', 'launch_extra', 'floats', 'access', 'cams', 'ranges', 'nc_classes', 'va_classes', 'nc_stock_match', 'va_stock_match'])
   for (const id of Object.keys(d[sec] || {})) if (!ids.has(id)) errors.push(`${sec}: "${id}" is not a water id`);
 for (const sec of ['nc_stock_match', 'va_stock_match'])
   for (const [id, m] of Object.entries(d[sec] || {})) { try { new RegExp(m.stream.pattern, m.stream.flags); } catch (e) { errors.push(`${sec}.${id}: bad regex: ${e.message}`); } }

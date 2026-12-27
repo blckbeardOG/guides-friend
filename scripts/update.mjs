@@ -1,6 +1,6 @@
 // Fetches live river and weather data and writes site/data/conditions.json.
 // Runs on a schedule in GitHub Actions. Optional env: USGS_API_KEY, NPS_API_KEY, DRIVENC_API_KEY.
-import { writeFile, readFile } from 'node:fs/promises';
+import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { WATERS, STOCKMATCH, VASTOCKMATCH, DATA } from '../site/waters.js';
 
 const OUT = new URL('../site/data/conditions.json', import.meta.url);
@@ -12,7 +12,7 @@ const USGS = 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-contin
 
 // Per-source health for the admin page (site/data/status.json). Never store URLs here: some carry API keys.
 const SRC = {};
-const HOSTS = [['api.waterdata.usgs.gov', 'USGS'], ['api.weather.gov/stations', 'NWS observations'], ['api.weather.gov', 'NWS'], ['spartagis.ncem.org', 'FIMAN'], ['developer.nps.gov', 'NPS'], ['drivenc.gov', 'DriveNC'], ['ncpaws.org', 'NC stocking'], ['ncwildlife.gov', 'NC DH schedule'], ['dwr.virginia.gov', 'VA stocking']];
+const HOSTS = [['api.waterdata.usgs.gov/nims', 'USGS cameras'], ['usgs-nims-images', 'USGS cameras'], ['api.waterdata.usgs.gov', 'USGS'], ['api.weather.gov/stations', 'NWS observations'], ['api.weather.gov', 'NWS'], ['spartagis.ncem.org', 'FIMAN'], ['developer.nps.gov', 'NPS'], ['drivenc.gov', 'DriveNC'], ['ncpaws.org', 'NC stocking'], ['ncwildlife.gov', 'NC DH schedule'], ['dwr.virginia.gov', 'VA stocking']];
 const srcOf = url => (HOSTS.find(([h]) => url.includes(h)) || [, 'Other'])[1];
 function track(name, ok, ms, err) {
   const s = SRC[name] ||= { calls: 0, failed: 0, ms_total: 0, ms_max: 0, last_ok: null, error: null };
@@ -30,6 +30,35 @@ async function getJSON(url, headers = UA, tries = 3) {
       console.warn(url, r.status);
     } catch (e) { track(name, false, Date.now() - t0, e.message); console.warn(url, e.message); }
     await new Promise(res => setTimeout(res, 1500 * (i + 1)));
+  }
+  return null;
+}
+// A JPEG, as bytes, for the river camera photos. Anything else (or over 2 MB) counts as a failure.
+async function getJPEG(url, tries = 2) {
+  const name = srcOf(url);
+  for (let i = 0; i < tries; i++) {
+    const t0 = Date.now();
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': UA['User-Agent'] }, signal: AbortSignal.timeout(20000) });
+      const b = r.ok && /^image\/jpeg/.test(r.headers.get('content-type') || '') ? Buffer.from(await r.arrayBuffer()) : null;
+      if (b && b.length < 2e6) { track(name, true, Date.now() - t0); return b; }
+      track(name, false, Date.now() - t0, r.ok ? 'not a JPEG under 2 MB' : 'HTTP ' + r.status);
+      console.warn(url, r.ok ? 'not a JPEG under 2 MB' : r.status);
+    } catch (e) { track(name, false, Date.now() - t0, e.message); console.warn(url, e.message); }
+    await new Promise(res => setTimeout(res, 1500 * (i + 1)));
+  }
+  return null;
+}
+// Width and height from a JPEG's frame header (SOF markers C0 to CF, except C4 DHT, C8 JPG and CC DAC).
+function jpegSize(b) {
+  if (b[0] !== 0xFF || b[1] !== 0xD8) return null;
+  for (let i = 2; i + 9 < b.length;) {
+    if (b[i] !== 0xFF) return null;
+    const m = b[i + 1];
+    if (m === 0xFF) { i++; continue; }
+    if (m === 0x01 || (m >= 0xD0 && m <= 0xD8)) { i += 2; continue; }
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+    i += 2 + b.readUInt16BE(i + 2);
   }
   return null;
 }
@@ -272,6 +301,37 @@ for (const w of WATERS) {
     const v = got.map(id => tot[id]);
     out.waters[w.id].rain24 = { mean: +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(2), max: +Math.max(...v).toFixed(2), n: got.length, of: g.rain.length, time: now };
   }
+}
+// River camera photos from the USGS National Imagery Management System (api.waterdata.usgs.gov/nims/v0; U.S. public
+// domain, credit U.S. Geological Survey). For each camera named in waters.json `cams`, the newest photo is copied to
+// site/data/cams/<cam>.jpg, so the card (and the picture its Share button makes) shows exactly the photo whose time
+// it states. The cameras post every 15 minutes in daylight only. Like air pressure, a photo over 3 hours old is left
+// out, and nothing is carried forward. A camera USGS marks hidden (hideCam) is never shown.
+const CAMRES = { cams: 0, photos: 0 };
+{
+  const CAMS = DATA.cams || {}, NIMS = 'https://api.waterdata.usgs.gov/nims/v0/';
+  const h = { ...UA }; if (KEY) h['X-Api-Key'] = KEY;
+  const fresh3 = t => t && Date.now() - Date.parse(t) <= 3 * 3600e3;
+  const ids = [...new Set(Object.values(CAMS).map(c => c.cam))], photo = {};
+  CAMRES.cams = ids.length;
+  if (ids.length) await mkdir(new URL('../site/data/cams/', import.meta.url), { recursive: true });
+  for (const cam of ids) {
+    const q = encodeURIComponent(cam);
+    const m = ((await getJSON(NIMS + 'cameras?camId=' + q + '&returnFields=newestImageDT,smallDir,hideCam,camName,nwisId', h, 2)) || [])[0];
+    if (!m || m.hideCam || !m.smallDir || !fresh3(m.newestImageDT)) continue;
+    // The newest file name carries the photo's time (UTC): <cam>___2026-12-27T17-00-32Z.jpg
+    const f = ((await getJSON(NIMS + 'listFiles?camId=' + q + '&limit=1', h, 2)) || [])[0];
+    const t = typeof f === 'string' && /___(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)Z\.jpg$/.exec(f);
+    const time = t && `${t[1]}T${t[2]}:${t[3]}:${t[4]}Z`;
+    if (!fresh3(time)) continue;
+    const img = await getJPEG(m.smallDir + f), size = img && jpegSize(img);
+    if (!size) continue;
+    await writeFile(new URL('../site/data/cams/' + cam + '.jpg', import.meta.url), img);
+    photo[cam] = { time, file: 'data/cams/' + cam + '.jpg', url: m.smallDir + f, w: size.w, h: size.h, cam, name: m.camName || cam, site: m.nwisId || null };
+  }
+  for (const [id, c] of Object.entries(CAMS)) if (photo[c.cam] && out.waters[id]) out.waters[id].cam = photo[c.cam];
+  CAMRES.photos = Object.keys(photo).length;
+  if (ids.length) console.log(`USGS cameras: ${CAMRES.photos} of ${ids.length} cameras have a photo from the last 3 hours.`);
 }
 // NC trout stockings from the NCWRC Daily Trout Stockings page (public, reference use; robots.txt says ai-train=no,
 // so this data is only displayed, never used for training). Fetched at most every 6 hours; history carried forward.
@@ -561,6 +621,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched ? 'fetched ' + out.stocking.va.fetched : 'not fetched',
     NPS: out.parkway ? (out.parkway.alerts || []).length + ' alerts' : 'not configured',
     DriveNC: out.roads ? Object.keys(out.roads.near).length + ' waters with closures' : 'not configured',
+    'USGS cameras': CAMRES.cams ? CAMRES.photos + ' of ' + CAMRES.cams + ' cameras with a photo from the last 3 hours (they post in daylight only)' : 'none listed',
   };
   const sources = {};
   // Carry each source's last success forward from the previous run, so "no success for 2 hours" can be judged.
@@ -570,7 +631,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
   // Sources fetched less often than every run (stocking every 6 h, DH schedule daily) are skipped on most runs;
   // report their last successful fetch from the cached data instead of "never".
   const cachedAt = { 'NC stocking': out.stocking && out.stocking.fetched, 'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched, 'NC DH schedule': stockHist.sources.dh && stockHist.sources.dh.fetched };
-  for (const k of ['USGS', 'FIMAN', 'NWS', 'NWS observations', 'NC stocking', 'NC DH schedule', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
+  for (const k of ['USGS', 'USGS cameras', 'FIMAN', 'NWS', 'NWS observations', 'NC stocking', 'NC DH schedule', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
     const s = SRC[k];
     sources[k] = s ? { calls: s.calls, failed: s.failed, ms_avg: Math.round(s.ms_total / s.calls), ms_max: s.ms_max, last_ok: later(s.last_ok || cachedAt[k], (prevS[k] || {}).last_ok), error: s.failed ? s.error : null, result: counts[k] || null }
       : { calls: 0, failed: 0, last_ok: later(cachedAt[k], (prevS[k] || {}).last_ok), error: null, cached: !!cachedAt[k], result: (cachedAt[k] ? 'cached, not due this run; ' : '') + (counts[k] || 'skipped this run') };

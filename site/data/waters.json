@@ -15,6 +15,7 @@
     "launches": "Virginia launch types and positions from the Virginia DWR boating access layer (services.dwr.virginia.gov/arcgis/rest/services/Public/BoatingAccessSites), checked Dec 2026. Smith River entries are the official Smith River Blueway access points, upstream to downstream; the Blueway publishes no launch types, so t is \"?\". Entries with lat null get a map search from q.",
     "floats": "Only waters with a published flow range. big is an estimate of 1.5 x min where est is true (shown as \"est.\" on the card). Each entry cites its source in src.",
     "access": "Walk-in public access points for wading. Each block cites its source in src.",
+    "cams": "River cameras from the USGS National Imagery Management System camera list (api.waterdata.usgs.gov/nims/v0/cameras), checked Dec 27, 2026. VA_New_River_near_Galax sits at USGS gauge 03164000 (its nwisId), the gauge the New River and Mouth of Wilson cards use; USGS NLDI shows that gauge downstream of both pins. VA_New_River_at_Allisonia sits at USGS gauge 03168000; USGS NLDI shows it downstream of the Foster Falls pin. Both post a photo every 15 minutes in daylight only. USGS photos are U.S. public domain (the NIMS API license); credit U.S. Geological Survey.",
     "ranges": "Fishable ranges are local estimates from Bill, not official numbers, and are labeled as such on the site.",
     "nc_signs": "Sign colors from the NC regulations digest, general mountain trout regulations.",
     "nc_classes": "NC trout classifications per water, taken from the regulation text (same NC digest).",
@@ -2120,6 +2121,26 @@
           "note": "From I-40 west to Morganton, NC 18/181 north, then right on SR 1337."
         }
       ]
+    }
+  },
+  "cams": {
+    "new": {
+      "cam": "VA_New_River_near_Galax",
+      "where": "River camera at the gauge near Galax",
+      "src": "https://api.waterdata.usgs.gov/nims/v0/cameras?camId=VA_New_River_near_Galax",
+      "ver": "2026-12-27"
+    },
+    "newwilson": {
+      "cam": "VA_New_River_near_Galax",
+      "where": "River camera at the gauge near Galax, downstream of Mouth of Wilson",
+      "src": "https://api.waterdata.usgs.gov/nims/v0/cameras?camId=VA_New_River_near_Galax",
+      "ver": "2026-12-27"
+    },
+    "newfoster": {
+      "cam": "VA_New_River_at_Allisonia",
+      "where": "River camera at Allisonia, downstream of Foster Falls",
+      "src": "https://api.waterdata.usgs.gov/nims/v0/cameras?camId=VA_New_River_at_Allisonia",
+      "ver": "2026-12-27"
     }
   },
   "ranges": {
