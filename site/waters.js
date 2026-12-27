@@ -29,6 +29,8 @@ export const LAUNCH_EXTRA = D.launch_extra;
 export const LAUNCH_EASE = D.launch_ease;
 export const FLOATS = D.floats;
 export const ACCESS = D.access;
+// USGS river camera per water id: { cam, where, src, ver }. The updater copies each camera's newest photo.
+export const CAMS = D.cams || {};
 export const RANGES = D.ranges;
 export const NCSIGNS = D.nc_signs;
 export const CLASSES = D.nc_classes;

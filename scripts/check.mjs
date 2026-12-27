@@ -1,4 +1,4 @@
-// Weekly health check. Looks for dead USGS and FIMAN gauges, broken links and stale stocking data,
+// Weekly health check. Looks for dead USGS and FIMAN gauges, quiet river cameras, broken links and stale stocking data,
 // and writes a Markdown report to check-report.md (and the Actions job summary).
 // Exit code is 0 even when problems are found; the workflow reads the report and opens an issue.
 // Optional env: USGS_API_KEY, SITE_URL (default: https:// plus the domain in site/CNAME).
@@ -58,6 +58,20 @@ if (fim.size) {
       else if (Date.now() - t[id] > 3 * DAY + 5 * 3600e3) problems.gauges.push(`FIMAN ${id}: last reading ${new Date(t[id]).toISOString().slice(0, 10)}. Used by ${used.join(', ')}.`);
     }
   } catch (e) { problems.gauges.push('The FIMAN map service did not answer, so FIMAN gauges were not checked this week.'); }
+}
+// USGS river cameras (cams in waters.json): flagged when USGS no longer lists the camera, hides it, or its newest
+// photo is over 3 days old. The cards hide old photos on their own; this only reports a camera that has gone quiet.
+const camUse = new Map();
+for (const [id, c] of Object.entries(D.cams || {})) camUse.set(c.cam, (camUse.get(c.cam) || []).concat(id));
+for (const [cam, used] of camUse) {
+  try {
+    const r = await fetch('https://api.waterdata.usgs.gov/nims/v0/cameras?returnFields=newestImageDT,hideCam&camId=' + encodeURIComponent(cam), { headers: h, signal: AbortSignal.timeout(30000) });
+    const c = r.ok ? ((await r.json()) || [])[0] : null;
+    if (!c) problems.gauges.push(`USGS camera ${cam}: not listed by USGS (HTTP ${r.status}). Used by ${used.join(', ')}.`);
+    else if (c.hideCam) problems.gauges.push(`USGS camera ${cam}: USGS has hidden it, so the cards no longer show it. Used by ${used.join(', ')}.`);
+    else if (!c.newestImageDT || Date.now() - Date.parse(c.newestImageDT) > 3 * DAY) problems.gauges.push(`USGS camera ${cam}: newest photo ${c.newestImageDT ? c.newestImageDT.slice(0, 10) : 'none'}. Used by ${used.join(', ')}.`);
+  } catch (e) { problems.gauges.push(`USGS camera ${cam}: could not check (${e.message}).`); }
+  await sleep(500);
 }
 
 // --- Links --------------------------------------------------------------------------------
@@ -163,7 +177,7 @@ const count = problems.gauges.length + problems.links.length + problems.stocking
 const md = [
   `## Weekly data check, ${new Date().toISOString().slice(0, 10)}`,
   count ? `${count} problem(s) found.` : 'No problems found.',
-  sec('Gauges', problems.gauges, `All ${gauges.size} gauges reported in the last 3 days.`),
+  sec('Gauges', problems.gauges, `All ${gauges.size} gauges reported in the last 3 days${camUse.size ? `, and all ${camUse.size} river cameras posted photos` : ''}.`),
   sec('Broken links', problems.links, `All ${urls.size} links answered.`),
   sec('Links to check by hand', problems.manual, 'None.'),
   sec('Stocking data', problems.stocking, 'Stocking data is current.'),
