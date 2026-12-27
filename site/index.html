@@ -234,8 +234,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const now=new Date(),si=seasonOf(now.getMonth());
 document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
 let PKA=0,filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null,RAIN=null,ACC=null,HIST=null,SH=null;
-// State from the area line: Virginia waters say VA; the rest are in NC (Price Lake's area line names only the Parkway).
-const stateOf=w=>/\bVA\b|Virginia/.test(w.a)?'VA':'NC';
+// State from the county part of the area line (before the first " · "): Virginia waters say VA; the rest are in NC
+// (Price Lake's area line names only the Parkway). Only the county part counts, because "Surry Co., NC · Virginia line
+// to NC 89 bridge" is an NC water (scripts/update.mjs reads it the same way).
+const stateOf=w=>/\b(VA|Virginia)\b/.test(w.a.split(' · ')[0])?'VA':'NC';
 // Trout regulation and stocking types: NC classes (CLASSES) and Virginia categories (VACLASS).
 const REGT=[['HS','Hatchery Supported (NC)'],['DH','Delayed Harvest'],['WT','Wild Trout'],['CR','Catch and Release'],['SR','Special Regulation'],['A','Category A (VA)'],['B','Category B (VA)'],['C','Category C (VA)'],['FF','Fee Fishing (VA)']];
 function regOf(w){const r=new Set([...(CLASSES[w.id]||[]),...(VACLASS[w.id]||[])]);if(D.wild[w.id])r.add('WT');return[...r]}

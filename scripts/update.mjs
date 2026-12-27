@@ -5,6 +5,9 @@ import { WATERS, STOCKMATCH, VASTOCKMATCH, DATA } from '../site/waters.js';
 import { warningsAt, zonesOf } from './nws_alerts.mjs';
 
 const OUT = new URL('../site/data/conditions.json', import.meta.url);
+// State from the county part of the area line (before the first " · "), as the page reads it: "Surry Co., NC · Virginia
+// line to NC 89 bridge" is an NC water.
+const stateOf = w => /\b(VA|Virginia)\b/.test(w.a.split(' · ')[0]) ? 'VA' : 'NC';
 const UA = { 'User-Agent': 'GuidesFriend fishing conditions site', Accept: 'application/geo+json, application/json' };
 // Gauge ids: plain numbers are USGS; an agency prefix such as VA087- (Virginia DEQ) is another agency's gauge in USGS Water Data, kept as is.
 const mlid = x => (/-/.test(x) ? x : 'USGS-' + x);
@@ -534,7 +537,7 @@ if (DNC) {
     const closures = ev.filter(e => e && e.Latitude != null && e.Longitude != null && (e.IsFullClosure || e.EventType === 'closures'));
     const near = {};
     for (const w of WATERS) {
-      if (/\bVA\b|Virginia/.test(w.a)) continue;
+      if (stateOf(w) === 'VA') continue;
       const hits = closures.map(e => {
         const d = Math.min(kmTo(w.lat, w.lon, e.Latitude, e.Longitude), e.LatitudeSecondary != null ? kmTo(w.lat, w.lon, e.LatitudeSecondary, e.LongitudeSecondary) : Infinity);
         return { e, d };
@@ -611,7 +614,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     const status = !gauged ? 'no gauge' : !r ? 'no reading' : (r.stale || age(r) > 1440) ? 'stale' : 'live';
     const hits = (out.stocking && out.stocking.hits && out.stocking.hits[w.id]) || [];
     waters[w.id] = {
-      n: w.n, a: w.a, k: w.k, st: /\bVA\b|Virginia/.test(w.a) ? 'VA' : 'NC', usgs: w.usgs || null, fiman: w.fiman || null, proxy: !!w.gproxy, status,
+      n: w.n, a: w.a, k: w.k, st: stateOf(w), usgs: w.usgs || null, fiman: w.fiman || null, proxy: !!w.gproxy, status,
       tier: !gauged ? 'ref' : (RANGES[w.id] || (w.usgs && bands[w.usgs])) ? 'full' : 'gauge',
       flow: o.flow ? o.flow.value : null, height: o.height ? o.height.value : null, temp: o.temp ? o.temp.value : null, temp_est: o.temp_est ? o.temp_est.value : null,
       age_min: age(r), time: r ? r.time : null,
