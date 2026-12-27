@@ -22,7 +22,8 @@
     "nc_stock_match": "Matched against the NCWRC Daily Trout Stockings table (County and Stream columns). History builds up from Dec 12, 2026.",
     "va_classes": "Virginia trout regulation types per water. A, B, C = DWR stocking categories; DH Delayed Harvest; SR special regulation; CR catch and release; FF fee fishing.",
     "va_stock_match": "Matched against the Virginia DWR trout stocking report (County and Waterbody columns). County names compared without \"County\" or \"City\". History builds up from Dec 12, 2026.",
-    "flies": "Season lines in s are general picks (the warm spring line has no published source and is marked verify). Entries in cited were read directly from the linked source on 2026-12-14: NC hatch chart on ncwildlife.gov (undated; footer links NCWRC and NC Trout Unlimited) and Virginia DWR blog posts. Only what the source states is shown."
+    "flies": "Season lines in s are general picks (the warm spring line has no published source and is marked verify). Entries in cited were read directly from the linked source on 2026-12-14: NC hatch chart on ncwildlife.gov (undated; footer links NCWRC and NC Trout Unlimited) and Virginia DWR blog posts. Only what the source states is shown.",
+    "hatches": "Read on 2026-12-27 from the North Carolina Hatch Chart, a one-page PDF on ncwildlife.gov (NCWRC logo and ncwildlife.org/trout at top left, Trout Unlimited logo and northcarolinatu.org at top right; the file is dated March 2019). Rows, emergence, sizes and patterns as printed, in the chart's order; only punctuation is normalized (en dashes in sizes, straight apostrophes, a missing comma in the June and July midge patterns and in the late-March Quill Gordon emergence). m narrows a row inside the January to March block where the chart says February to March or late March. The chart covers North Carolina, so the page shows it on NC trout streams only, not on lakes, tailwaters or Virginia waters."
   },
   "seasons": [
     "Winter",
@@ -107,6 +108,383 @@
         }
       ]
     }
+  },
+  "hatches": {
+    "src": {
+      "t": "North Carolina Hatch Chart (NCWRC and NC Trout Unlimited)",
+      "u": "https://www.ncwildlife.gov/media/3078/download",
+      "ver": "2026-12-27"
+    },
+    "groups": [
+      {
+        "m": [
+          1,
+          2,
+          3
+        ],
+        "rows": [
+          {
+            "n": "Midges",
+            "when": "Afternoon",
+            "size": "18–24",
+            "pat": "Gray and Olive Midge, Griffith's Gnat, Renegade"
+          },
+          {
+            "n": "Blue Winged Olive",
+            "m": [
+              2,
+              3
+            ],
+            "when": "February – March, Early Afternoons, Warm Days",
+            "size": "18",
+            "pat": "Blue Winged Olive, Adams"
+          },
+          {
+            "n": "Early Black Stone Fly",
+            "m": [
+              2,
+              3
+            ],
+            "when": "February – March, All Day",
+            "size": "18",
+            "pat": "Black Stone Fly Adult, Black Elk Hair Caddis"
+          },
+          {
+            "n": "Blue Quill",
+            "m": [
+              3
+            ],
+            "when": "Late March, Morning to Early Afternoon",
+            "size": "18",
+            "pat": "Blue Quill, Adams"
+          },
+          {
+            "n": "Quill Gordon",
+            "m": [
+              3
+            ],
+            "when": "Late March, Early Afternoon",
+            "size": "12–14",
+            "pat": "Quill Gordon, Adams"
+          }
+        ]
+      },
+      {
+        "m": [
+          4
+        ],
+        "rows": [
+          {
+            "n": "Midges",
+            "when": "Afternoon",
+            "size": "18–24",
+            "pat": "Black, Grey, and Olive Midge, Griffith's Gnat, Renegade"
+          },
+          {
+            "n": "Hendrickson",
+            "when": "All Day",
+            "size": "14",
+            "pat": "Hendrickson, Red Quill"
+          },
+          {
+            "n": "March Brown",
+            "when": "Mid-April, All Day, Sporadically",
+            "size": "12",
+            "pat": "March Brown, Adams"
+          },
+          {
+            "n": "Blue Quill",
+            "when": "Early April, Mornings to Early Afternoons",
+            "size": "16–18",
+            "pat": "Blue Quill, Adams"
+          },
+          {
+            "n": "Quill Gordon",
+            "when": "Early April, Early Afternoons",
+            "size": "12–14",
+            "pat": "Quill Gordon, Adams"
+          },
+          {
+            "n": "Giant Stone Fly",
+            "when": "Mid-April, Early Morning",
+            "size": "4–8",
+            "pat": "Stimulator"
+          },
+          {
+            "n": "Black Caddis",
+            "when": "Mid-April, Mid-Mornings",
+            "size": "14–16",
+            "pat": "Dark Elk Hair Caddis, Dark Thunderhead"
+          },
+          {
+            "n": "Mottled Brown Caddis",
+            "when": "All Day, Sporadically",
+            "size": "12–16",
+            "pat": "Elk Hair Caddis, Thunderhead, Irresistible Adams"
+          }
+        ]
+      },
+      {
+        "m": [
+          5
+        ],
+        "rows": [
+          {
+            "n": "Midges",
+            "when": "Afternoon",
+            "size": "18–24",
+            "pat": "Gray, Olive, and Cream Midge, Griffith's Gnat, Renegade"
+          },
+          {
+            "n": "March Brown",
+            "when": "All Day, Sporadically",
+            "size": "12",
+            "pat": "March Brown, Adams"
+          },
+          {
+            "n": "Light Cahill",
+            "when": "Afternoon to Evening",
+            "size": "14–18",
+            "pat": "Light Cahill"
+          },
+          {
+            "n": "Sulphurs",
+            "when": "Early May, Late Afternoon and Evening",
+            "size": "14–18",
+            "pat": "Sulphurs, Yellow Humpy, Yellow Hammer"
+          },
+          {
+            "n": "Black Caddis",
+            "when": "Early May, All Day",
+            "size": "14–16",
+            "pat": "Dark Elk Hair Caddis, Dark Thunderhead"
+          },
+          {
+            "n": "Blue Winged Olive",
+            "when": "Mid-May, Early Afternoon",
+            "size": "20–22",
+            "pat": "Blue Winged Olive, Adams"
+          },
+          {
+            "n": "Giant Stone Fly",
+            "when": "Early May, Early Morning",
+            "size": "4–8",
+            "pat": "Stimulator"
+          },
+          {
+            "n": "Mottled Brown Caddis",
+            "when": "All Day, Sporadically",
+            "size": "12–16",
+            "pat": "Elk Hair Caddis, Thunderhead, Irresistible Adams"
+          },
+          {
+            "n": "Green Sedge",
+            "when": "All Day, Sporadically",
+            "size": "14–16",
+            "pat": "Green Rock Worm, Light Elk Hair Caddis, Green Humpy"
+          }
+        ]
+      },
+      {
+        "m": [
+          6
+        ],
+        "rows": [
+          {
+            "n": "Midges",
+            "when": "Afternoon",
+            "size": "18–24",
+            "pat": "Gray, Olive, and Cream Midge, Griffith's Gnat, Renegade"
+          },
+          {
+            "n": "Light Cahill",
+            "when": "Late Afternoon and Evening, Sporadically",
+            "size": "14–18",
+            "pat": "Light Cahill"
+          },
+          {
+            "n": "Sulphurs",
+            "when": "Late Afternoon and Evening",
+            "size": "14–18",
+            "pat": "Sulphurs, Yellow Humpy, Yellow Hammer"
+          },
+          {
+            "n": "Dun Variant",
+            "when": "All Day, Sporadically",
+            "size": "12",
+            "pat": "Adams"
+          },
+          {
+            "n": "Yellow Stone Fly",
+            "when": "Late Afternoons",
+            "size": "14–16",
+            "pat": "Yellow Sallie, Stimulator, Yellow Palmer, Tellico Nymph"
+          },
+          {
+            "n": "Mottled Brown Caddis",
+            "when": "All Day, Sporadically",
+            "size": "12–16",
+            "pat": "Elk Hair Caddis, Thunderhead, Irresistible Adams"
+          },
+          {
+            "n": "Green Sedge",
+            "when": "All Day, Sporadically",
+            "size": "14–16",
+            "pat": "Green Rock Worm, Light Elk Hair Caddis, Green Humpy"
+          },
+          {
+            "n": "Terrestrials/Attractors",
+            "when": "All Summer",
+            "size": "",
+            "pat": "Inchworms, Black Ants, Beetles, Crickets, Royal Wulff, Royal Coachman"
+          }
+        ]
+      },
+      {
+        "m": [
+          7
+        ],
+        "rows": [
+          {
+            "n": "Midges",
+            "when": "Afternoon",
+            "size": "18–24",
+            "pat": "Gray, Olive, and Cream Midge, Griffith's Gnat, Renegade"
+          },
+          {
+            "n": "Dun Variant",
+            "when": "All Day, Sporadically",
+            "size": "12",
+            "pat": "Adams"
+          },
+          {
+            "n": "Sulphurs",
+            "when": "Late Afternoon and Evening",
+            "size": "14–18",
+            "pat": "Sulphurs, Yellow Humpy, Yellow Hammer"
+          },
+          {
+            "n": "Yellow Stone Fly",
+            "when": "Late Afternoons",
+            "size": "14–16",
+            "pat": "Yellow Sallie, Stimulator, Yellow Palmer, Tellico Nymph"
+          },
+          {
+            "n": "Golden Stone Fly",
+            "when": "Early Morning and at Dusk",
+            "size": "6–12",
+            "pat": "Stimulator"
+          },
+          {
+            "n": "Light Cahill",
+            "when": "Late Afternoon and Evening, Sporadically",
+            "size": "14–18",
+            "pat": "Light Cahill"
+          },
+          {
+            "n": "Terrestrials/Attractors",
+            "when": "All Summer",
+            "size": "",
+            "pat": "Inchworms, Black Ants, Beetles, Crickets, Royal Wulff, Royal Coachman"
+          }
+        ]
+      },
+      {
+        "m": [
+          8
+        ],
+        "rows": [
+          {
+            "n": "Midges",
+            "when": "Afternoon",
+            "size": "18–24",
+            "pat": "Black, Grey, and Olive Midge, Griffith's Gnat, Renegade"
+          },
+          {
+            "n": "Dun Variant",
+            "when": "All Day, Sporadically",
+            "size": "12",
+            "pat": "Adams"
+          },
+          {
+            "n": "Golden Stone Fly",
+            "when": "Early Morning and at Dusk",
+            "size": "6–12",
+            "pat": "Stimulator"
+          },
+          {
+            "n": "Light Cahill",
+            "when": "Late Afternoon and Evening, Sporadically",
+            "size": "14–18",
+            "pat": "Light Cahill"
+          },
+          {
+            "n": "Terrestrials/Attractors",
+            "when": "All Summer",
+            "size": "",
+            "pat": "Inchworms, Black Ants, Beetles, Crickets, Royal Wulff, Royal Coachman"
+          }
+        ]
+      },
+      {
+        "m": [
+          9
+        ],
+        "rows": [
+          {
+            "n": "Midges",
+            "when": "Afternoon",
+            "size": "18–24",
+            "pat": "Black, Grey, and Olive Midge, Griffith's Gnat, Renegade"
+          },
+          {
+            "n": "Light Cahill",
+            "when": "Usually at Dusk",
+            "size": "14–18",
+            "pat": "Light Cahill"
+          },
+          {
+            "n": "Dun Variant",
+            "when": "All Day, Sporadically",
+            "size": "12",
+            "pat": "Adams"
+          },
+          {
+            "n": "Terrestrials/Attractors",
+            "when": "All Summer",
+            "size": "",
+            "pat": "Inchworms, Black Ants, Beetles, Crickets, Royal Wulff, Royal Coachman"
+          }
+        ]
+      },
+      {
+        "m": [
+          10,
+          11,
+          12
+        ],
+        "rows": [
+          {
+            "n": "Midges",
+            "when": "Afternoon",
+            "size": "18–24",
+            "pat": "Black, Grey, and Olive Midge, Griffith's Gnat, Renegade"
+          },
+          {
+            "n": "Blue Winged Olive",
+            "when": "Afternoon",
+            "size": "18–24",
+            "pat": "Blue Winged Olive, Adams"
+          },
+          {
+            "n": "Early Black Stone Fly",
+            "when": "All Day",
+            "size": "18",
+            "pat": "Black Adult Stone Fly, Black Elk Hair Caddis"
+          }
+        ]
+      }
+    ]
   },
   "waters": [
     {
