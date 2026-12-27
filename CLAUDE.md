@@ -15,6 +15,7 @@ Fly fishing conditions for waters within 120 miles of Winston-Salem, NC (NC and 
 - Credit every data source in the footer of `site/index.html`. Fetch politely (batched, identified User-Agent, cached). Never use scraped data for AI training (NCWRC robots.txt says ai-train=no).
 - Keep water ids stable: URLs (`#w-<id>`, `trip.html?id=<id>`, and links people shared before Share sent a picture), `conditions.json` and any app key on them.
 - Small PRs, one feature each.
+- **Module versions:** pages import the site's own modules as `./waters.js?v=<hash>` and `./picker.js?v=<hash>` (the first 8 hex digits of the file's SHA-256); `npm run validate` fails and prints the new value when a module changes. Without it a phone can pair a new page with an old module from its cache (GitHub Pages lets browsers keep files 10 minutes, and a Home Screen app keeps its own cache), and one missing import blanks the page (Dec 27, 2026). Read new `waters.json` sections through `DATA`, which every version of `waters.js` exports, instead of adding an export that a page imports.
 
 ## Layout
 

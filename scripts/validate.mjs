@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import Ajv from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { hashWater } from './baseline.mjs';
+import { createHash } from 'node:crypto';
 
 const load = async p => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'));
 const schema = await load('../site/data/waters.schema.json');
@@ -21,6 +22,17 @@ if (R.max_mi != null && R.radius_mi > R.max_mi) errors.push(`region: radius_mi $
 // The page's static description text must name the same radius.
 const html = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
 for (const m of html.matchAll(/within (\d+) miles of/g)) if (+m[1] !== R.radius_mi) errors.push(`site/index.html says "within ${m[1]} miles"; region.radius_mi is ${R.radius_mi}`);
+// The pages import the site's own modules as ./name.js?v=<first 8 hex digits of the file's SHA-256>, so a phone fetches
+// the new copy after an update. Without it a browser can pair a new page with an old module from its cache (GitHub Pages
+// lets browsers keep files 10 minutes), and a page importing a name the old copy lacks is blank (Dec 27, 2026).
+const hash8 = async f => createHash('sha256').update((await readFile(new URL('../site/' + f, import.meta.url), 'utf8')).replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);
+for (const page of ['index.html', 'trip.html', 'admin.html']) {
+  const src = await readFile(new URL('../site/' + page, import.meta.url), 'utf8');
+  for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"]\.\/([\w-]+\.js)(?:\?v=([^'"]*))?['"]/g)) {
+    const want = await hash8(m[1]);
+    if (m[2] !== want) errors.push(`site/${page} imports ./${m[1]}${m[2] != null ? '?v=' + m[2] + ', but the file has changed' : ' with no version'}. Change it to ./${m[1]}?v=${want}, so phones fetch the new copy after an update instead of an old one.`);
+  }
+}
 const ids = new Set();
 for (const w of d.waters || []) {
   if (ids.has(w.id)) errors.push(`duplicate water id: ${w.id}`);

@@ -30,7 +30,8 @@ ul{margin:4px 0;padding-left:20px}
 <body>
 <main id="m"><p>Loading…</p></main>
 <script type="module">
-import {WATERS,FLIES,SEASONS,seasonOf,LAUNCHES,ACCESS,RANGES,FLOATS} from './waters.js';
+// ?v= is the first 8 hex digits of the file's SHA-256 (checked by npm run validate), so phones fetch the new copy after an update.
+import {WATERS,FLIES,SEASONS,seasonOf,LAUNCHES,ACCESS,RANGES,FLOATS} from './waters.js?v=4678742b';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const id=new URLSearchParams(location.search).get('id'),w=WATERS.find(x=>x.id==id),m=document.getElementById('m');
 if(!w){m.innerHTML='<p>Water not found. <a href="./">Back to the site</a></p>'}else{
