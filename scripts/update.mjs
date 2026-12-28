@@ -2,6 +2,7 @@
 // Runs on a schedule in GitHub Actions. Optional env: USGS_API_KEY, NPS_API_KEY, DRIVENC_API_KEY.
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { WATERS, STOCKMATCH, VASTOCKMATCH, DATA } from '../site/waters.js';
+import { VAPLAN_URL, parseVaPlan, plannedFor } from './va_plan.mjs';
 import { warningsAt, zonesOf } from './nws_alerts.mjs';
 
 const OUT = new URL('../site/data/conditions.json', import.meta.url);
@@ -435,6 +436,31 @@ if (!out.stocking.va.fetched || Date.now() - Date.parse(out.stocking.va.fetched)
     } else console.warn('VA stocking report', r.status);
   } catch (e) { track('VA stocking', false, 30000, e.message); console.warn('VA stocking report', e.message); }
 }
+// Virginia planned stockings from the DWR monthly trout stocking schedule (scripts/va_plan.mjs), fetched at most every
+// 6 hours: up to 3 dates still ahead per water, matched like the daily report. Planned only: a planned date is never
+// recorded as stocked (stocking history takes only the daily report above), and the page shows a date only while it is
+// ahead and the schedule was read in the last 2 days.
+{
+  const old = (oldStock.va || {}).plan || {};
+  out.stocking.va.plan = { fetched: old.fetched || null, source: VAPLAN_URL, next: old.next || {}, rows: old.rows || 0, skipped: old.skipped || 0 };
+  if (!old.fetched || Date.now() - Date.parse(old.fetched) > 6 * 3600e3) {
+    const t0 = Date.now();
+    try {
+      const r = await fetch(VAPLAN_URL, { headers: { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' }, signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const { rows, skipped } = parseVaPlan(await r.text());
+      // No rows means the page changed its layout: count it as a failed fetch, so the admin page and alerts show it.
+      track('VA stocking plan', rows.length > 0, Date.now() - t0, 'no schedule rows found (page layout changed?)');
+      if (rows.length) {
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+        const next = {};
+        for (const [id, m] of Object.entries(VASTOCKMATCH)) { const P = plannedFor(rows, m, today); if (P.length) next[id] = P; }
+        out.stocking.va.plan = { fetched: new Date().toISOString(), source: VAPLAN_URL, next, rows: rows.length, skipped: skipped.length };
+        console.log(`VA stocking schedule: ${rows.length} rows (${skipped.length} skipped: dated outside their month, moved with no new date, or no date); planned dates ahead for ${Object.keys(next).length} waters.`);
+      } else console.warn('VA stocking schedule: no schedule rows found');
+    } catch (e) { track('VA stocking plan', false, Date.now() - t0, e.message); console.warn('VA stocking schedule', e.message); }
+  }
+}
 // --- Stocking history (site/data/stocking-history.json) -----------------------------------------
 // Every stocking record seen, per water, so "last stocked" survives after the daily tables roll off.
 // Carried forward from the live site run to run (like history.json). Sources: the stockings matched
@@ -644,6 +670,7 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
     'NC stocking': out.stocking && out.stocking.fetched ? 'fetched ' + out.stocking.fetched : 'not fetched',
     'NC DH schedule': stockHist.sources.dh ? stockHist.sources.dh.t + (stockHist.unmatched.length ? '; not on this site: ' + stockHist.unmatched.join('; ') : '') : 'not fetched',
     'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched ? 'fetched ' + out.stocking.va.fetched : 'not fetched',
+    'VA stocking plan': (P => P && P.fetched ? `${Object.keys(P.next).length} waters with a planned date ahead; ${P.rows} schedule rows, ${P.skipped} skipped (dated outside their month, moved with no new date, or no date)` : 'not fetched')(out.stocking && out.stocking.va && out.stocking.va.plan),
     NPS: out.parkway ? (out.parkway.alerts || []).length + ' alerts' : 'not configured',
     DriveNC: out.roads ? Object.keys(out.roads.near).length + ' waters with closures' : 'not configured',
     'NWS alerts': ALERTRES.checked ? ALERTRES.waters + ' waters under a storm or flood warning (' + ALERTRES.active + ' NWS alerts in effect in NC and VA)' : 'not checked',
@@ -656,8 +683,8 @@ console.log(`Wrote conditions for ${WATERS.length} waters; ${n} of ${g} gauged w
   const later = (a, b) => (!a ? b || null : !b ? a : a > b ? a : b);
   // Sources fetched less often than every run (stocking every 6 h, DH schedule daily) are skipped on most runs;
   // report their last successful fetch from the cached data instead of "never".
-  const cachedAt = { 'NC stocking': out.stocking && out.stocking.fetched, 'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched, 'NC DH schedule': stockHist.sources.dh && stockHist.sources.dh.fetched };
-  for (const k of ['USGS', 'USGS cameras', 'FIMAN', 'NWS', 'NWS observations', 'NWS alerts', 'NC stocking', 'NC DH schedule', 'VA stocking', 'NPS', 'DriveNC', 'Weekly check']) {
+  const cachedAt = { 'NC stocking': out.stocking && out.stocking.fetched, 'VA stocking': out.stocking && out.stocking.va && out.stocking.va.fetched, 'VA stocking plan': out.stocking && out.stocking.va && out.stocking.va.plan && out.stocking.va.plan.fetched, 'NC DH schedule': stockHist.sources.dh && stockHist.sources.dh.fetched };
+  for (const k of ['USGS', 'USGS cameras', 'FIMAN', 'NWS', 'NWS observations', 'NWS alerts', 'NC stocking', 'NC DH schedule', 'VA stocking', 'VA stocking plan', 'NPS', 'DriveNC', 'Weekly check']) {
     const s = SRC[k];
     sources[k] = s ? { calls: s.calls, failed: s.failed, ms_avg: Math.round(s.ms_total / s.calls), ms_max: s.ms_max, last_ok: later(s.last_ok || cachedAt[k], (prevS[k] || {}).last_ok), error: s.failed ? s.error : null, result: counts[k] || null }
       : { calls: 0, failed: 0, last_ok: later(cachedAt[k], (prevS[k] || {}).last_ok), error: null, cached: !!cachedAt[k], result: (cachedAt[k] ? 'cached, not due this run; ' : '') + (counts[k] || 'skipped this run') };

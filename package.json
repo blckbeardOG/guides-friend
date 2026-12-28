@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "update": "node scripts/update.mjs",
-    "validate": "node scripts/validate.mjs && node scripts/test_picker.mjs && node scripts/test_alerts.mjs",
-    "test": "node scripts/test_picker.mjs && node scripts/test_alerts.mjs"
+    "validate": "node scripts/validate.mjs && node scripts/test_picker.mjs && node scripts/test_alerts.mjs && node scripts/test_va_plan.mjs",
+    "test": "node scripts/test_picker.mjs && node scripts/test_alerts.mjs && node scripts/test_va_plan.mjs"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
