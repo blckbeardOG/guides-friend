@@ -124,6 +124,24 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font
 /* Card top (Dec 27, 2026): verdict chips, then the glance row (flow, water temperature, wind). Every reading in full, the
    camera, trend, pressure and the basis for the chips are in the closed section below them. */
 .verdict{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.verdict span{font-weight:600;font-size:14px;padding:2px 10px;border-radius:14px}.verdict small{font-weight:400;font-size:13px}
+/* Recently stocked list (Dec 28, 2026): short rows; a row opens the water's card in place. */
+.seg2{display:flex;gap:8px;margin:0 0 4px}
+.sh{font:700 20px "Barlow Condensed",sans-serif;margin:16px 0 6px}.sh small{font:400 14px "Source Sans 3",sans-serif;color:var(--mute);margin-left:4px}
+.slist{list-style:none;margin:0 0 8px;padding:0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.slist>li+li{border-top:1px solid var(--line)}
+.srow>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:1px;padding:10px 14px;list-style:none;font-weight:400;color:var(--ink);min-height:44px}
+.srow>summary::-webkit-details-marker{display:none}
+.srow .nm{font-weight:600;font-size:17px;display:flex;align-items:center;gap:8px}
+.srow .nm::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);rotate:-45deg}
+.srow[open] .nm::before{rotate:45deg}
+@media(prefers-reduced-motion:no-preference){.srow .nm::before{transition:rotate .2s}}
+.srow .r{grid-column:2;grid-row:1/span 2;text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.srow .r small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.srow .ar{grid-column:1;font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:15px}
+.srow .sd,.srow .vd{grid-column:1/-1;font-size:15px;padding-left:15px}
+.srow .sd b{color:var(--water);font-weight:600}
+.srow .vd{font-weight:600;font-size:14px;background:none;justify-self:start}.srow .vd small{font-weight:400}
+.srow .sbody{padding:0 8px 8px}.srow .sbody .card{border-width:0;padding:8px 6px}
 .v-low{background:light-dark(#e6edf1,#1d2a31);color:light-dark(#3d5866,#a9c3d1)}.v-good{background:light-dark(#e3f2e9,#16301f);color:light-dark(#1f6b43,#6fcf97)}
 .v-amber{background:light-dark(#fff1d9,#33280f);color:light-dark(#8a5200,#f0b45a)}.v-bad{background:light-dark(#fde7e4,#3a1a16);color:light-dark(#a3271b,#ff9a8a)}
 .glrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;background:var(--land);border-radius:8px;padding:10px 12px;margin:4px 0 8px}
@@ -198,6 +216,7 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 <button id="f-all" aria-pressed="true">All waters</button>
 <button id="f-trout" aria-pressed="false">Trout</button>
 <button id="f-warm" aria-pressed="false">Warmwater</button>
+<button id="f-stk" aria-pressed="false">Recently stocked</button>
 <button id="f-mine" aria-pressed="false">★ My waters</button>
 <button id="near" aria-pressed="false" title="Sort by distance from you. Your location stays on this device.">📍 Near me</button>
 <button id="pickbtn" aria-expanded="false" aria-controls="picker">🎲 Pick a stream for me</button>
@@ -295,16 +314,20 @@ function roadLine(w){const R=ROADS[w.id];if(!R)return'';const dt=x=>x?new Date(x
 function wildLine(w){const d=D.wild[w.id];if(!d)return'';const sp=(d.sp||[]).join(', ');return`<p class="note">Wild trout (Virginia DWR): ${esc(d.n)}, class ${esc(d.cls||'?')}${sp?', '+esc(sp):''}. Many wild streams cross private land.</p>`}
 // NC trout sign triangle in the official colors.
 function signs(w){const c=CLASSES[w.id];if(!c)return'';return`<div class="signs">${c.map(k=>{const s=NCSIGNS[k];return`<span class="sign" title="${s.name}"><svg viewBox="0 0 24 22" width="22" height="20" aria-hidden="true"><path d="M12 1.5 23 20.5H1Z" fill="${s.edge}" stroke="#555" stroke-width=".8"/><path d="M12 6.5 18.6 18H5.4Z" fill="${s.fill}"/></svg>${s.name}</span>`}).join('')}</div>`}
-// Recently stocked badge from the NCWRC Daily Trout Stockings table.
-function stocked(w){const va=!!VASTOCKMATCH[w.id],nc=!!STOCKMATCH[w.id];if(!nc&&!va)return'';const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+// The newest stocking on record for a water: stocking-history.json, or the live report while that file loads.
+// { last: { date, cls, src, n? }, S: the sources, at: where the fish went (see secs), days: calendar days ago } or null.
+function lastStock(w){const va=!!VASTOCKMATCH[w.id],nc=!!STOCKMATCH[w.id];if(!nc&&!va)return null;
 let recs=((SH&&SH.w)||{})[w.id]||[],S=(SH&&SH.sources)||{};
 if(!recs.length&&STK){recs=((STK.hits||{})[w.id]||[]).map(h=>({date:h.date,cls:h.cls,src:va?'va':'nc',n:String(h.stream||'').replace(/\s*\[[^\]]*\]\s*/g,' ').trim()}));S={nc:{t:'NCWRC daily trout stockings',u:STK.source},va:{t:'Virginia DWR trout stocking report',u:(STK.va||{}).source}}}
 const today=new Date().toISOString().slice(0,10),last=recs.filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date))[0];
-if(!last)return'';
+return last?{last,S,at:secs(recs.filter(r=>r.date==last.date&&r.src==last.src),w),days:daysAgo(last.date)}:null}
+// Calendar days from a YYYY-MM-DD date to today, local time.
+function daysAgo(d){const t=new Date();t.setHours(12,0,0,0);return Math.round((t-new Date(d+'T12:00:00'))/864e5)}
+// Stocking line on the card: NCWRC daily stockings and Delayed Harvest schedule, Virginia DWR stocking report.
+function stocked(w){const L=lastStock(w);if(!L)return'';const{last,S,at,days}=L,fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 // Since: Virginia records start with the season read from DWR's report (sources.va.since), others with the site's start.
 const since=new Date(((S[last.src]||{}).since||(SH&&SH.since)||'2026-11-01')+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}),rec=` Records on this site start ${since}.`;
-const src=S[last.src]||{},link=src.u?`<a href="${src.u}">${esc(src.t)}</a>`:esc(src.t||''),days=Math.floor((Date.now()-Date.parse(last.date+'T12:00:00'))/864e5);
-const at=secs(recs.filter(r=>r.date==last.date&&r.src==last.src),w),what=`${fmt(last.date)} (${esc(last.cls)})${at?' at '+esc(at):''}`;
+const src=S[last.src]||{},link=src.u?`<a href="${src.u}">${esc(src.t)}</a>`:esc(src.t||''),what=`${fmt(last.date)} (${esc(last.cls)})${at?' at '+esc(at):''}`;
 return(days<=21?`<p class="stocked">Recently stocked: ${what}. Source: ${link}.${rec}</p>`:`<p class="note">Last stocked: ${what}. Source: ${link}.${rec}</p>`)}
 // Where the fish went, as the source names it ("Cripple Creek (Collins Cove)", "Fox Creek and Middle Fox Creek"):
 // shown when a name differs from the card's own name, which it would only repeat otherwise.
@@ -317,6 +340,39 @@ function planned(w){const P=STK&&STK.va&&STK.va.plan;if(!VASTOCKMATCH[w.id]||!P|
 const t=ymdLocal(),x=((P.next||{})[w.id]||[]).find(r=>r.date>=t);return x?{date:x.date,today:x.date==t,P}:null}
 function planLine(w){const x=planned(w);if(!x)return'';const d=new Date(x.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
 return`<p class="note plan">Next planned stocking: ${x.today?'today, ':''}${d} (<a href="${x.P.source}">Virginia DWR monthly schedule</a>; dates can change).</p>`}
+// Recently stocked (Dec 28, 2026): one short row per water, newest stocking first, in three groups (the last 14 days,
+// 15 to 30 days, earlier this season), each with its flow verdict so a blown-out creek doesn't look like a good bet.
+// "Coming up" lists Virginia's planned dates on their own, never mixed with stockings. A row opens the water's full
+// card in place. Follows the search, the state and the other filters; the season starts October 1.
+let STKV='done';
+function season0(){const t=ymdLocal(),y=+t.slice(0,4);return(+t.slice(5,7)>=10?y:y-1)+'-10-01'}
+function inStk(w){if(STKV=='next')return!!planned(w);const L=lastStock(w);return!!L&&L.last.date>=season0()}
+const dAgo=n=>n<=0?'Today':n==1?'Yesterday':n+' days ago',mday=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+// The reading a row shows: flow, or gauge height where the gauge has no flow or Bill's range is in feet, with its age;
+// never a reading over 24 hours old, and a kept reading says so.
+function nowRead(w){const c0=C[w.id]||{},R=RANGES[w.id],f=fresh(c0.flow),h=fresh(c0.height),T=trend(w),arr=u=>T&&T.u==u?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':'';
+if(f&&!(R&&R.unit=='ft'&&h))return{v:Math.round(f.value)+' cfs'+arr('cfs'),r:f};
+if(h)return{v:h.value.toFixed(2)+' ft'+arr('ft'),r:h};
+return{v:w.usgs||w.fiman?'No reading':'No gauge'}}
+function srow(w,mid,right){const k=w.id+'|stk',open=OPEN.has(k),r=nowRead(w),fc=STKV=='done'&&flowChip(w);
+const rt=right||r.v+(r.r?`<small>${r.r.stale?'last good reading, ':''}${agoT(r.r.time)}</small>`:'');
+return`<li id="s-${w.id}"><details class="srow" data-k="${k}" data-id="${w.id}"${open?' open':''}><summary><span class="nm">${esc(w.n)}</span><span class="r">${rt}</span><span class="ar">${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</span>${mid}${fc?`<span class="vd ${fc[0]}">${esc(fc[1])}${fc[2]?' <small>(local estimate)</small>':''}</span>`:''}</summary><div class="sbody">${open?card(w):''}</div></details></li>`}
+function sgroup(n,h,sub,rows){return rows.length?`<h3 class="sh" id="sg-${n}">${h} <small>${sub}</small></h3><ul class="slist" aria-labelledby="sg-${n}">${rows.join('')}</ul>`:''}
+function stockView(){const A=W.filter(hit),fy=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'});
+const seg=`<div class="seg2" role="group" aria-label="Stockings">${[['done','Already stocked'],['next','Coming up']].map(([k,t])=>`<button data-stkv="${k}" aria-pressed="${STKV==k}">${t}</button>`).join('')}</div>`;
+if(STKV=='next'){const P=STK&&STK.va&&STK.va.plan,fresh2=P&&P.fetched&&Date.now()-Date.parse(P.fetched)<=2*864e5;
+const L=A.map(w=>({w,x:planned(w)})).sort((a,b)=>a.x.date.localeCompare(b.x.date)||a.w.n.localeCompare(b.w.n));
+const rows=L.map(({w,x})=>{const N=P.next[w.id]||[],at=secs(N.filter(r=>r.date==x.date).map(r=>({n:r.stream})),w),later=[...new Set(N.filter(r=>r.date>x.date).map(r=>mday(r.date)))];
+const mid=[at&&esc(at),later.length&&'then '+later.join(', ')].filter(Boolean).join(' · ');
+return srow(w,mid?`<span class="sd">${mid}</span>`:'',`${x.today?'Today':mday(x.date)}<small>planned</small>`)});
+return seg+(rows.length?sgroup(4,'Planned, not stocked yet','Virginia only. Dates can change.',rows)+`<p class="note">From the ${lk('Virginia DWR monthly trout stocking schedule',P.source)}, read ${ago(P.fetched)}. Only the daily stocking report means a water was stocked.</p>`
+:`<p class="note">${fresh2?'No planned Virginia stockings ahead for the waters shown.':'The Virginia DWR monthly schedule hasn’t been read in the last 2 days, so no planned dates are shown.'}</p>`)}
+const L=A.map(w=>({w,L:lastStock(w)})).sort((a,b)=>b.L.last.date.localeCompare(a.L.last.date)||a.w.n.localeCompare(b.w.n));
+const row=({w,L})=>{const x=L.last.src=='dh'?(L.at?L.at+', ':'')+'per NCWRC schedule':L.at;return srow(w,`<span class="sd"><b>${dAgo(L.days)}, ${mday(L.last.date)}</b>${x?' · '+esc(x):''}</span>`)};
+const g=(a,b)=>L.filter(o=>o.L.days>=a&&o.L.days<=b).map(row),S=(SH&&SH.sources)||{};
+const h=sgroup(1,'Last 14 days','Newest first',g(-9,14))+sgroup(2,'15 to 30 days ago','Newest first',g(15,30))+sgroup(3,'Earlier this season','Since October 1',g(31,1e4));
+return seg+(h?h+`<p class="note">Virginia: ${lk('Virginia DWR trout stocking report',(S.va||{}).u||(STK&&STK.va&&STK.va.source))}. North Carolina: ${lk('NCWRC daily trout stockings',(S.nc||{}).u||(STK&&STK.source))} and the ${lk('NCWRC Delayed Harvest schedule',(S.dh||{}).u)}, where the date is the scheduled day. Records on this site start ${fy((S.va||{}).since||(SH&&SH.since)||'2026-11-01')} for Virginia and ${fy((SH&&SH.since)||'2026-11-01')} for North Carolina.</p>`
+:`<p class="note">No stockings on record this season for the waters shown.${filtered()&&filter=='stocked'&&(mine||state||tag||reg||qs)?' Clear the search or filters to see more.':''}</p>`)}
 function stockNote(w){const N=NC_STOCK_NOTE;return STOCKMATCH[w.id]&&N?`<p class="note">${esc(N.t)} Sources: ${N.src.map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(', ')}.</p>`:''}
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 // The same, marked with its time, so the shared picture of a card can show the clock time instead (cardShot)
@@ -326,7 +382,7 @@ let simple=(localStorage.getItem('ff-map')||'simple')=='simple'; // simple map i
 // Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
 const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem('ff-fav')||'[]')}catch(e){return[]}})());
 function toggleFav(id){FAV.has(id)?FAV.delete(id):FAV.add(id);try{localStorage.setItem('ff-fav',JSON.stringify([...FAV]))}catch(e){}render()}
-let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(!mine||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||ttOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs)||!!qmatch(w));
+let qs='';const hit=w=>(filter=='all'||(filter=='stocked'?inStk(w):w.k==filter))&&(!mine||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||ttOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs)||!!qmatch(w));
 // Search also reads launch, access point and float section names, then the regulation text (where named sections are described).
 const SRCH=Object.fromEntries(W.map(w=>[w.id,[...(LAUNCHES[w.id]||[]).map(l=>['launch',l.n]),...((ACCESS[w.id]||{}).pts||[]).map(l=>['access point',l.n]),...(FLOATS[w.id]?[['float',FLOATS[w.id].from]]:[]),['regulations',w.reg||'']]]));
 function qmatch(w){if(!qs)return null;const m=(SRCH[w.id]||[]).filter(x=>x[1]&&x[1].toLowerCase().includes(qs));return m.length?m:null}
@@ -437,7 +493,16 @@ function hatchLine(w){const R=hatchesNow(w);if(!R)return'';const k=w.id+'|hatch'
 return`<details class="hatch" data-k="${k}"${OPEN.has(k)?' open':''}><summary><span>${now.toLocaleDateString('en-US',{month:'long'})} hatches:</span> ${R.slice(0,3).map(r=>esc(r.n)+(r.size?` <span class="sz">#${esc(r.size)}</span>`:'')).join(', ')}${R.length>3?` and ${R.length-3} more`:''}</summary><ul>${R.map(r=>`<li><span>${esc(r.n)}</span>${r.size?`, <span class="sz">size ${esc(r.size)}</span>`:''}. ${esc(sentence(r.when))}. Patterns: ${esc(r.pat)}.</li>`).join('')}</ul></details>`}
 // Card sections the reader opened stay open when the cards are drawn again (after a star, a filter or late data).
 const OPEN=new Set();
-document.getElementById('list').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)e.target.open?OPEN.add(k):OPEN.delete(k)},true);
+document.getElementById('list').addEventListener('toggle',e=>{const d=e.target,k=d.dataset&&d.dataset.k;if(k)d.open?OPEN.add(k):OPEN.delete(k);
+if(d.open&&d.classList.contains('srow')){const b=d.querySelector(':scope>.sbody'),w=W.find(x=>x.id==d.dataset.id);if(b&&w&&!b.firstChild)b.innerHTML=card(w)}},true);
+// The flow verdict as the card's chip says it: where the current reading sits in Bill's wadeable range (local estimate)
+// or in this month's typical range from USGS daily flows. [chip class, words, 1 if a local estimate] or null.
+function flowChip(w){const c0=C[w.id]||{},R=RANGES[w.id];
+if(R){const rd=R.unit=='ft'?fresh(c0.height):fresh(c0.flow);if(!rd)return null;const v=rd.value,cl=v<R.ideal[0]?'low':v<=R.ideal[1]?'ok':v<=R.high?'mid':'high';
+return[{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-bad'}[cl],cl=='ok'?(R.wade&&v<=R.wade?'Easy wading':'Wadeable'):{low:'Low',mid:'Wade with care',high:'Too high to wade'}[cl],1]}
+const B=w.usgs&&BANDS&&BANDS.gauges[w.usgs],f=fresh(c0.flow);if(!B||!f)return null;
+const[p25,p60,p85]=B.months[new Date().getMonth()+1],v=f.value,cl=v<p25?'low':v<=p60?'ok':v<=p85?'mid':'high';
+return[{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-amber'}[cl],{low:'Low',ok:'Typical',mid:'Above typical',high:'High'}[cl]+' for '+new Date().toLocaleDateString('en-US',{month:'long'})]}
 function live(w){
 const c0=C[w.id]||{},items=[],c={...c0,flow:fresh(c0.flow),height:fresh(c0.height),temp:fresh(c0.temp),flow2:fresh(c0.flow2),xg:(c0.xg||[]).map(x=>({...x,flow:fresh(x.flow)}))};
 const gone=['flow','height','temp'].map(k=>c0[k]).find(r=>r&&r.time&&!fresh(r));
@@ -464,7 +529,7 @@ const R=RANGES[w.id],chips=[];let rng='';
 const B=!R&&w.usgs&&BANDS&&BANDS.gauges[w.usgs];
 if(B&&c.flow){const mo=new Date().getMonth()+1,[p25,p60,p85]=B.months[mo],mn=new Date().toLocaleDateString('en-US',{month:'long'}),v=c.flow.value,max=p85*1.6,pc=x=>Math.max(0,Math.min(100,x/max*100)),seg=(a,b,cl)=>`<i class="${cl}" style="width:${pc(b)-pc(a)}%"></i>`,f=x=>Math.round(x).toLocaleString();
 let st,cl;if(v<p25){st='Low for '+mn+'.';cl='low'}else if(v<=p60){st='Typical for '+mn+'.';cl='ok'}else if(v<=p85){st='Above typical for '+mn+'.';cl='mid'}else{st='High for '+mn+', in the top 15% of days.';cl='high'}
-rng=`<div class="rng ${cl}"><h4>Typical for this month</h4><div class="bar hist">${seg(0,p25,'l')}${seg(p25,p60,'g')}${seg(p60,p85,'a')}${seg(p85,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Typical ${mn} flow ${f(p25)} to ${f(p60)} cfs. High above ${f(p85)} cfs.</p><p class="note">From USGS daily flows ${BANDS.period.slice(0,4)} to ${BANDS.period.slice(-10,-6)} (25th, 60th and 85th percentiles). Not a wading or fishability call.</p></div>`;chips.push([{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-amber'}[cl],{low:'Low',ok:'Typical',mid:'Above typical',high:'High'}[cl]+' for '+mn])}
+rng=`<div class="rng ${cl}"><h4>Typical for this month</h4><div class="bar hist">${seg(0,p25,'l')}${seg(p25,p60,'g')}${seg(p60,p85,'a')}${seg(p85,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Typical ${mn} flow ${f(p25)} to ${f(p60)} cfs. High above ${f(p85)} cfs.</p><p class="note">From USGS daily flows ${BANDS.period.slice(0,4)} to ${BANDS.period.slice(-10,-6)} (25th, 60th and 85th percentiles). Not a wading or fishability call.</p></div>`}
 if(R){const ft=R.unit=='ft',rd=ft?c.height:c.flow,u=ft?' ft':' cfs',f=x=>ft?x.toFixed(1):x.toLocaleString();
 const max=R.high*1.35,pc=x=>Math.max(0,Math.min(100,x/max*100)),seg=(a,b,cl)=>`<i class="${cl}" style="width:${pc(b)-pc(a)}%"></i>`;
 let st='',cl='';
@@ -473,9 +538,10 @@ if(v<R.ideal[0]){st='Low. Below the wadeable range.';cl='low'}
 else if(v<=R.ideal[1]){st=R.wade?(v<=R.wade?'In the wadeable range. Easy wading.':'In the wadeable range. Wading gets harder above '+f(R.wade)+u+'.'):'In the wadeable range.';cl='ok'}
 else if(v<=R.high){st='Above the ideal range. Wade with care.';cl='mid'}
 else{st='High. Too high to wade safely.';cl='high'}
-rng=`<div class="rng ${cl}"><h4>Wadeable (local estimate)</h4><div class="bar">${seg(0,R.ideal[0],'l')}${seg(R.ideal[0],R.ideal[1],'g')}${seg(R.ideal[1],R.high,'a')}${seg(R.high,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Wadeable ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}.</p><p class="note">${esc(R.note)} Bill's local estimate, not official.</p></div>`;chips.push([{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-bad'}[cl],cl=='ok'?(R.wade&&v<=R.wade?'Easy wading':'Wadeable'):{low:'Low',mid:'Wade with care',high:'Too high to wade'}[cl],1])}
+rng=`<div class="rng ${cl}"><h4>Wadeable (local estimate)</h4><div class="bar">${seg(0,R.ideal[0],'l')}${seg(R.ideal[0],R.ideal[1],'g')}${seg(R.ideal[1],R.high,'a')}${seg(R.high,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Wadeable ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}.</p><p class="note">${esc(R.note)} Bill's local estimate, not official.</p></div>`}
 else if(!w.usgs&&!w.fiman)rng=`<p class="note">No live gauge on this water, so flow can't be checked here. ${esc(R.note)}</p>`;
 else rng=`<p class="note">Wadeable (local estimate) ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}. ${esc(R.note)}</p>`}
+{const fc=flowChip(w);if(fc)chips.push(fc)}
 const fl=FLOATS[w.id];let raft='';
 if(fl&&c.flow){const v=c.flow.value,e=fl.est?' (est.)':'';
 const r=!fl.big?(v<fl.min?['low','Below the published minimum of '+fl.min.toLocaleString()+' cfs. Expect to drag.']:fl.max&&v>fl.max?['high','Above '+fl.max.toLocaleString()+' cfs. Experienced boaters only.']:['ok','At or above the published minimum of '+fl.min.toLocaleString()+' cfs.']):v<fl.min?['low','Too low for rafts. Expect scraping below '+fl.min.toLocaleString()+' cfs.']:fl.max&&v>fl.max?['high','Above '+fl.max.toLocaleString()+' cfs. Experienced boaters only.']:v<fl.big?['mid','Small rafts and inflatables float. Larger rafts may scrape until about '+fl.big.toLocaleString()+' cfs'+e+'.']:['ok','Small and large rafts float.'];
@@ -621,12 +687,12 @@ function renderBest(){renderBrief();const el=document.getElementById('best');con
 // Reset: clears every filter and the search; shown only while something is filtered.
 const filtered=()=>filter!='all'||mine||state||tag||reg||qs;
 function resetFilters(){filter='all';mine=false;state='';tag=null;reg='';qs='';rs.value='';document.getElementById('q').value='';
-['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k=='all'));document.getElementById('f-mine').setAttribute('aria-pressed','false');
+['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k=='all'));document.getElementById('f-stk').setAttribute('aria-pressed','false');document.getElementById('f-mine').setAttribute('aria-pressed','false');
 document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==''));tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));render()}
-function render(){document.getElementById('reset').hidden=!filtered();drawMap();renderBest();renderPicker();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';document.getElementById('list').innerHTML=(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
+function render(){document.getElementById('reset').hidden=!filtered();drawMap();renderBest();renderPicker();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';document.getElementById('list').innerHTML=filter=='stocked'?stockView():(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
 // Deselect: clears the highlight and the #w- link, then returns to the top of the page (map and filters).
 function unpick(){sel=null;history.replaceState(null,'',location.pathname+location.search);render();scrollTo({top:0,behavior:'smooth'})}
-function pick(id,fromMap){if(fromMap&&sel==id)return unpick();sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!ttOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById('w-'+id);if(el)el.scrollIntoView({block:'start'})}
+function pick(id,fromMap){if(fromMap&&sel==id)return unpick();sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!ttOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter=='stocked'){if(inStk(w)){OPEN.add(id+'|stk');render()}else setFilter('all')}else if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById((filter=='stocked'?'s-':'w-')+id);if(el)el.scrollIntoView({block:'start'})}
 // Pick a stream for me (rules in picker.js). Follows the filters above; picks are kept in memory only.
 let PSTY=[],PSEEN=new Set(),PLAST=null;
 function pickItems(){return W.filter(hit).map(w=>{const a=assess(w);if(!a)return{id:w.id,w,k:w.k,st:null,sc:0,why:[],fresh:false,tags:tagsOf(w)};
@@ -640,8 +706,9 @@ function renderPicker(){const el=document.getElementById('picker');if(el.hidden)
   else if(PLAST)res=`<p>${esc(PLAST.reason)}</p><div class="acts"><button data-pspin>Try again</button></div>`;
   el.innerHTML=`<div class="styles" role="group" aria-label="Fishing style">${st}</div><div class="res" aria-live="polite">${res}</div><p class="note">Picks use live gauge readings and local-estimate or typical-for-the-month ranges, never high, rising, too-warm, unread or road-closed water. Follows the filters above. Always check conditions and regulations before you go.</p>`}
 function doSpin(){PLAST=spin(pickItems(),PSTY.filter(k=>k!='near'||ME),PSEEN);renderPicker()}
-function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
+function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));document.getElementById('f-stk').setAttribute('aria-pressed',f=='stocked');render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
+document.getElementById('f-stk').addEventListener('click',()=>setFilter('stocked'));
 // "Near me": asks for the location only when tapped, keeps it in memory for this page view, sends and stores nothing.
 document.getElementById('pickbtn').addEventListener('click',e=>{const el=document.getElementById('picker'),b=e.currentTarget;el.hidden=!el.hidden;b.setAttribute('aria-expanded',!el.hidden);if(!el.hidden)doSpin()});
 document.getElementById('picker').addEventListener('click',e=>{const s=e.target.closest('button[data-sty]');if(s){const k=s.dataset.sty;PSTY=PSTY.includes(k)?PSTY.filter(x=>x!=k):[...PSTY,k];PSEEN=new Set();doSpin();return}
@@ -740,11 +807,11 @@ function chipFilter(k){if(TT_CHIP.includes(k)){reg=reg==k?'':k;rs.value=reg}else
 if(sel){sel=null;history.replaceState(null,'',location.pathname+location.search)}render();document.getElementById('count').scrollIntoView({block:'center',behavior:'smooth'})}
 // A river camera photo that fails to load is removed, so the card never shows a broken picture with a time beside it.
 document.getElementById('list').addEventListener('error',e=>{const f=e.target.closest&&e.target.closest('.cam');if(f)f.remove()},true);
-document.getElementById('list').addEventListener('click',e=>{const ch=e.target.closest('button[data-chip]');if(ch){chipFilter(ch.dataset.chip);return}const sh=e.target.closest('button[data-share]');if(sh){shareWater(sh.dataset.share);return}if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
+document.getElementById('list').addEventListener('click',e=>{const sv=e.target.closest('button[data-stkv]');if(sv){STKV=sv.dataset.stkv;render();return}const ch=e.target.closest('button[data-chip]');if(ch){chipFilter(ch.dataset.chip);return}const sh=e.target.closest('button[data-share]');if(sh){shareWater(sh.dataset.share);return}if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
 document.getElementById('best').addEventListener('click',e=>{const a=e.target.closest('a[data-best]');if(a){e.preventDefault();pick(a.dataset.best)}});
 document.getElementById('reset').addEventListener('click',resetFilters);
 document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.currentTarget.setAttribute('aria-pressed',mine);render()});
-function fromHash(){const h=location.hash.slice(1);if(h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))){sel=h.slice(2);render();document.getElementById(h)?.scrollIntoView({block:'start'})}}
+function fromHash(){const h=location.hash.slice(1);if(h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))){if(filter=='stocked')return pick(h.slice(2));sel=h.slice(2);render();document.getElementById(h)?.scrollIntoView({block:'start'})}}
 addEventListener('hashchange',fromHash);
 render();fromHash();
 fetch('data/stocking-history.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){SH=j;render()}}).catch(()=>{});
