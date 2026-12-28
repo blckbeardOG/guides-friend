@@ -25,19 +25,18 @@
 @font-face{font-family:"Source Sans 3";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format("woff2")}
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#101716);--card:light-dark(#fff,#18211f);--ink:light-dark(#1b2523,#e6ece9);--mute:light-dark(#56635f,#9aa8a3);--line:light-dark(#d6ddd9,#2a3532);--water:light-dark(#1f6f8b,#5fb3cf);--land:light-dark(#dfe6dc,#1a2422);--acc:#d9482b;--band:light-dark(#1b2523,#0a0f0e);--warm:light-dark(#b86e12,#e3a04a)}
 :root[data-theme=light]{color-scheme:light}
-.theme{display:inline-flex;gap:4px;margin:12px 0 0 10px;vertical-align:middle}
-.theme button{min-height:32px;font-size:13px;padding:0 10px;border-radius:16px;background:transparent;color:#cfd8d4;border-color:#4a5753}
-.theme button[aria-pressed=true]{background:#eef3f1;color:#1b2523;border-color:#eef3f1}
+.theme{display:flex;flex-wrap:wrap;gap:8px}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0}
 a{color:var(--water)}
-header{background:var(--band);color:#eef3f1;padding:22px 16px 18px}
+header{background:var(--band);color:#eef3f1;padding:8px 16px}
 header .in,main{max-width:1240px;margin:0 auto}
-header h1{font-size:clamp(32px,5vw,48px)}
-header p{margin:6px 0 0;color:#b9c6c1;max-width:70ch}
-.season{display:inline-block;margin-top:12px;background:var(--acc);color:#fff;padding:4px 12px;border-radius:4px;font-weight:600}
+header .in{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}
+header h1{grid-column:1 / -1;font-size:24px;line-height:1.15}header h1 .ed{font-size:18px;font-weight:600;opacity:.8;white-space:nowrap}
+#about-btn{padding:0 14px;background:transparent;color:#eef3f1;border-color:#4a5753}
+@media(min-width:700px){header .in{grid-template-columns:auto 1fr auto}header h1{grid-column:auto;font-size:28px}header h1 .ed{font-size:20px}.upd{text-align:right}}
 main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .mapbox{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:12px;align-self:start}
@@ -80,18 +79,23 @@ button.chip{background:none;font:inherit;font-size:13px;font-weight:600;cursor:p
 button.chip:hover{border-color:var(--ink);color:var(--ink)}
 button.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip.va{border-color:#1f6f8b;color:var(--ink)}
-.regbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-weight:600;font-size:15px}
-.regbar select{width:auto;padding:6px 10px;min-height:40px}
-.states{display:inline-flex;gap:6px}
-.tagbar{display:flex;gap:4px;flex-wrap:wrap;margin:-4px 0 12px}
-.tagbar button{min-height:24px;font-size:12px;padding:0 8px;border-radius:12px}
-#reset{min-height:24px;font-size:12px;padding:0 8px;margin-left:6px}
+.trow{display:flex;gap:8px;margin-bottom:8px}.trow input{flex:1;width:auto;min-height:44px}#fbtn{flex:none}
+#fbtn[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fpanel{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px;margin:0 0 8px}
+.fpanel fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}
+.fpanel legend,.fpanel .fl{display:block;font-weight:600;font-size:15px;margin:0 0 6px;padding:0}
+.fpanel .note{display:inline-flex;align-items:center;min-height:44px}
+.states,.tagbar{display:flex;flex-wrap:wrap;gap:6px}
+.fpanel select{width:auto;max-width:100%;min-height:44px;margin-right:8px}
+.fact{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}#fdone{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.countline{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 12px}
+#reset{min-height:40px;font-size:14px;padding:0 12px}
 .alerts{background:light-dark(#fff4e5,#2e2414);border:1px solid var(--warm);border-radius:8px;padding:10px 14px;margin-bottom:12px}
 .alerts summary{font-weight:600;cursor:pointer}
 .leaflet-popup-content{font:14px/1.4 "Source Sans 3",sans-serif}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);padding:6px 4px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 button{font:600 16px "Source Sans 3",sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -117,7 +121,7 @@ details{margin-top:8px}summary{cursor:pointer;font-weight:600;min-height:32px}
 form{display:grid;gap:8px;margin-top:10px}
 input,select,textarea{font:16px "Source Sans 3",sans-serif;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font-size:14px}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font-size:14px}#credits:focus{outline:none}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .live{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0;padding:10px 12px;border-radius:6px;background:var(--bg)}
 .live div{display:grid}.live b{font:700 26px/1 "Barlow Condensed",sans-serif}.live span{font-size:13px;color:var(--mute)}
@@ -171,6 +175,9 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 .fav.share{display:inline-flex;align-items:center;justify-content:center}
 /* Share: the off-screen copy of a card that is drawn into the picture (cardShot), and the window that shows the picture */
 .shot{position:fixed;left:-10000px;top:0;width:444px;padding:12px;background:var(--bg);color:var(--ink);color-scheme:light}.shot .card{margin:0}.shot .wx{grid-template-columns:repeat(2,1fr)}.shot a{color:inherit;text-decoration:none}.shot summary{list-style:none}.shot summary::-webkit-details-marker{display:none}.shotfoot{margin:10px 0 0;font-size:13px}
+#about{width:min(calc(100% - 24px),560px);max-height:calc(100% - 48px);padding:0 16px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#about:modal{overscroll-behavior:contain}#about::backdrop{background:#0009;overflow:hidden;overscroll-behavior:contain}
+.abar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 4px}.abar h1{font-size:24px}#about h2{font-size:19px;margin:18px 0 8px}#about p{margin:8px 0}
+.alinks{list-style:none;margin:0;padding:0}.alinks a{display:flex;align-items:center;min-height:44px;font-weight:600}
 #shotdlg{width:min(92vw,480px);padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#shotdlg:modal{overscroll-behavior:contain}#shotdlg::backdrop{background:#0009;overflow:hidden;overscroll-behavior:contain}
 #shotdlg h1{font:700 22px "Barlow Condensed",sans-serif;margin:0 0 4px}#shotdlg img{display:block;width:100%;height:auto;margin:12px 0 0;border:1px solid var(--line);border-radius:6px}#shotdlg form{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px}#shotdlg a{font-weight:600}
 #toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:2000;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow-wrap:anywhere}
@@ -187,7 +194,7 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 .bar b{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--card)}
 .sp{margin:2px 0 8px;font-size:15px}
 .warn{color:var(--acc);font-weight:600;font-size:15px}
-.upd{display:block;margin-top:6px;font-size:14px;color:#b9c6c1}
+.upd{font-size:14px;color:#b9c6c1}
 .totop{margin:12px 0 0;text-align:right;font-weight:600}
 #totop-btn{position:fixed;right:16px;bottom:16px;z-index:5;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;padding:10px 16px;border-radius:24px;box-shadow:0 2px 8px #0004;opacity:0;pointer-events:none;transition:opacity .2s}
 #totop-btn.show{opacity:1;pointer-events:auto}
@@ -199,11 +206,9 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 </head>
 <body>
 <header id="top"><div class="in">
-<h1>Fisherman's Friend <span style="font-weight:600;opacity:.8">- Piedmont Edition</span></h1>
-<p>Live flows, water temperature, weather, regulations, stocking and this season's flies for every water within 120 miles of Winston-Salem, from the Blue Ridge in North Carolina to southwest Virginia and Roanoke.</p>
-<span class="season" id="season">Season</span>
+<h1>Fisherman's Friend <span class="ed">- Piedmont Edition</span></h1>
 <span class="upd" id="upd">Loading live conditions…</span>
-<div class="theme" role="group" aria-label="Color theme"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+<button type="button" id="about-btn" aria-haspopup="dialog" aria-controls="about">About</button>
 </div></header>
 <main>
 <section class="mapbox" aria-label="Map of waters">
@@ -219,7 +224,14 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 <div class="legend"><span><i style="background:var(--water)"></i>Trout</span><span><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span class="lineleg"><b style="background:#1d4f9c"></b>Wild</span><span class="lineleg"><b style="background:#1f7a3a"></b>Stocked</span><span class="lineleg"><b style="background:#111"></b>Delayed Harvest</span><span class="lineleg"><b style="background:#c4262e"></b>Catch and release or special</span><span class="pwleg" id="pwleg" hidden><em></em>Blue Ridge Parkway</span><span>Stream lines and pins are approximate</span><span class="touchhint">Pinch to zoom. Use two fingers to move the map.</span></div>
 </section>
 <section>
-<div class="filters" role="group" aria-label="Filter waters">
+<div class="trow"><input id="q" type="search" placeholder="Search waters, launches, sections" aria-label="Search waters, launches and sections" autocomplete="off"><button type="button" id="fbtn" aria-expanded="false" aria-controls="fpanel">Filter</button></div>
+<div id="fpanel" class="fpanel" hidden>
+<fieldset class="states"><legend>State</legend><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></fieldset>
+<fieldset><legend>Show only</legend><div class="tagbar" id="tagbar"></div></fieldset>
+<label class="fl" for="reg">Trout type</label><select id="reg"></select><a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a>
+<div class="fact"><button type="button" id="fclear" hidden>Clear all</button><button type="button" id="fdone">Show waters</button></div>
+</div>
+<div class="filters" role="group" aria-label="Show waters">
 <button id="f-all" aria-pressed="true">All waters</button>
 <button id="f-trout" aria-pressed="false">Trout</button>
 <button id="f-warm" aria-pressed="false">Warmwater</button>
@@ -227,12 +239,9 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 <button id="f-mine" aria-pressed="false">★ My waters</button>
 <button id="near" aria-pressed="false" title="Sort by distance from you. Your location stays on this device.">📍 Near me</button>
 <button id="pickbtn" aria-expanded="false" aria-controls="picker">🎲 Pick a stream for me</button>
-<span class="states" role="group" aria-label="Filter by state"><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></span>
-<input id="q" type="search" placeholder="Search waters, launches, sections" aria-label="Search waters, launches and sections" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
 </div>
 <div id="picker" class="picker" hidden></div>
-<div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
-<div class="regbar"><label for="reg">Trout type</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a> <span id="count" class="note" aria-live="polite"></span><button id="reset" type="button" hidden>✕ Reset filters</button></div>
+<p class="countline"><span id="count" class="note" aria-live="polite"></span><button id="reset" type="button" hidden>✕ Reset filters</button></p>
 <div id="brief"></div>
 <div id="alerts"></div>
 <div id="best"></div>
@@ -240,11 +249,19 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 </section>
 </main>
 <dialog id="wd" class="wd" aria-label="Water"><div class="wdbar"><button type="button" id="wd-x">← Back to the list</button></div><div id="wd-c"></div></dialog>
-<footer>
+<dialog id="about" closedby="any" aria-labelledby="about-h"><div class="abar"><h1 id="about-h">About this site</h1><form method="dialog"><button autofocus>Close</button></form></div>
+<p>Live flows, water temperature, weather, regulations, stocking and this season's flies for every water within 120 miles of Winston-Salem, from the Blue Ridge in North Carolina to southwest Virginia and Roanoke.</p>
+<p id="season">Season</p>
+<h2>Colors</h2>
+<div class="theme" role="group" aria-label="Colors"><button data-t="auto">Same as this device</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+<h2>More</h2>
+<ul class="alinks"><li><a class="lay" href="classic.html">Use the old layout</a></li><li><a href="#credits" data-credits>Sources and credits</a></li><li><a href="admin.html">Data health</a></li></ul>
+</dialog>
+<footer id="credits" tabindex="-1">
 <p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> (plus <a href="https://www.deq.virginia.gov/">Virginia DEQ</a> gauges it serves) and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Live data updates every few hours; the top of the page says when it last updated. Where no gauge measures water temperature, an estimate (marked "est.") comes from <a href="https://www.weather.gov/">National Weather Service</a> air temperature observations, using a model fit to USGS water temperature history and <a href="https://open-meteo.com/">Open-Meteo</a> historical weather (ERA5; contains modified Copernicus Climate Change Service information). It is typically within 3°F (<a href="https://github.com/blckbeardog/guides-friend/blob/main/scripts/temp-calibration.md">how it was tested</a>), not for tailwaters or lakes. "Typical for this month" bars come from USGS daily flow history. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC regulations: <a href="https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations">warmwater</a> and mountain trout by county (<a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m">A to M</a>, <a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-n-z">N to Z</a>). NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://ncwildlife.gov/media/3080/download">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
 <p id="pnote">* Expected bite from air pressure: anglers widely report fish feeding more as pressure falls ahead of a front and less under the high pressure after it passes (<a href="https://dwr.virginia.gov/blog/fish-bite-in-the-rain/">Virginia DWR</a>, <a href="https://fw.ky.gov/Fish/Pages/Best-Weather-Trends-for-Spring-Fishing.aspx">Kentucky Fish and Wildlife</a>). This is angler experience, not a proven effect: a <a href="https://pines.bemidjistate.edu/j-earth-life-sci/50/">2014 Bemidji State lab study</a> found no effect of pressure on yellow perch feeding. It is never used to rank waters.</p>
 <p>Data credits: Storm and flood warnings are <a href="https://www.weather.gov/">National Weather Service</a> warnings in effect at each water's map pin (or, for warnings issued by zone, its forecast zone or county), checked at each data update, every few hours, so a new warning can take hours to show. This site is not a warning service: check weather.gov or a weather radio before you go. Air pressure is the latest reading at the nearest <a href="https://www.weather.gov/">National Weather Service</a> observation station, with its change over about 3 hours; readings older than 3 hours are not shown. Wind is the National Weather Service hourly forecast for the hour that covers now. Land access along trout streams from <a href="https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview">USGS GAP PAD-US 4.1</a> (2025) with the state and Forest Service land layers below; it can be wrong or out of date and is not a survey or legal advice. Rain in the watershed comes from <a href="https://waterdata.usgs.gov/">USGS</a> rain gauges inside each river gauge's watershed as mapped by the <a href="https://waterdata.usgs.gov/blog/nldi-intro/">USGS NLDI</a>; travel times are estimates from past rises. Float ranges from <a href="https://www.howsyourriver.com/">HowsYourRiver</a> (New River), <a href="https://www.americanwhitewater.org/">American Whitewater</a> reviewers (Smith River) and <a href="https://www.greatoutdoorprovision.com/">Great Outdoor Provision Co.</a> (Dan River). Cited fly notes, and this month's hatches on NC trout streams, from the <a href="https://www.ncwildlife.gov/media/3078/download">North Carolina Hatch Chart</a> (NCWRC and NC Trout Unlimited) and Virginia DWR smallmouth articles. Virginia trout waters and boat ramps from <a href="https://dwr.virginia.gov/">Virginia Department of Wildlife Resources</a> map layers. Virginia trout stockings from the <a href="https://dwr.virginia.gov/fishing/trout-stocking-schedule/">Virginia DWR daily trout stocking report</a>, and planned dates from its <a href="https://dwr.virginia.gov/fishing/trout/monthly-trout-stocking-schedule/">monthly trout stocking schedule</a>; planned dates can change, and a stocking shows as done only once the daily report lists it. Blue Ridge Parkway fishing rules from the Parkway's <a href="https://www.nps.gov/blri/learn/management/compendium-cfr-2-3.htm">Superintendent's Compendium</a> and <a href="https://www.nps.gov/blri/planyourvisit/fishing.htm">fishing page</a>, and the Virginia National Forest Permit rule from <a href="https://dwr.virginia.gov/fishing/regulations/licenses/">Virginia DWR</a>. NC trout stockings from the <a href="https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx">NC Wildlife Resources Commission</a> and its <a href="https://www.ncwildlife.gov/delayed-harvest-schedule">Delayed Harvest schedule</a>, kept as a stocking history; 2026 stocking context from NCWRC and NewsChannel 9; NC trout stream locations from the NCWRC Public Mountain Trout Waters layer. Virginia wild trout streams from the Virginia DWR trout layer. National Forest land from the USDA Forest Service. NC game lands from the <a href="https://www.ncwildlife.gov/">NC Wildlife Resources Commission</a>; NC state parks, state forests and WRC land from the NC State Property Office state-owned land layer (via <a href="https://www.nconemap.gov/">NC OneMap</a>); Virginia Wildlife Management Areas from Virginia DWR. NC road closures from <a href="https://www.drivenc.gov/">NCDOT DriveNC</a>. Road crossings are public road bridges and culverts on the mapped trout streams, from the <a href="https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_Bridges/MapServer">NCDOT Bridge Locations</a> and <a href="https://services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/VDOT_Structures/FeatureServer">VDOT Structures</a> inventories, leaving out roads closed to walkers (NCDOT access control layer and VDOT's roads prohibited to pedestrians); a crossing is not a parking area or permission to cross the land beside it. Land boundaries are approximate; private property is possible anywhere. Basemap from USGS The National Map. State lines on the Simple map from US Census TIGER 2015 boundaries, as published by the <a href="https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_State_01/MapServer">USDA Forest Service</a>; city markers are approximate. Parkway alerts and boundary from the National Park Service. River camera photos from the <a href="https://api.waterdata.usgs.gov/docs/nims">U.S. Geological Survey National Imagery Management System</a> (public domain), copied at each data update with the time each was taken; the cameras post in daylight only, and a photo over 3 hours old is not shown. Where USGS has no current gauge, gauge height comes from the <a href="https://fiman.nc.gov/">NC Emergency Management FIMAN</a> network (provisional).</p>
-<p><a href="admin.html">Data health</a> · <a id="lay" href="classic.html">Use the old layout</a></p>
+<p><a href="admin.html">Data health</a> · <a id="lay" class="lay" href="classic.html">Use the old layout</a></p>
 <p>&copy; 2026 Fisherman's Friend - Piedmont Edition. All rights reserved. Site design, text and compilation may not be copied or republished without permission. Government data shown here (USGS, NWS, NCWRC, Virginia DWR, NC Emergency Management, USDA Forest Service, National Park Service) remains public and belongs to its sources, credited above. Maps and images supplied by others belong to their creators.</p>
 </footer>
 <a href="#top" id="totop-btn" aria-label="Back to top">↑ Top</a>
@@ -266,6 +283,8 @@ document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+n
 let PKA=0,filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null,RAIN=null,ACC=null,HIST=null,SH=null,CROSS=null;
 // The water view (see showWater): the open water's id, and whether the list is behind it in the history.
 const WD=document.getElementById('wd'),WDC=document.getElementById('wd-c'),T0=document.title;let WOPEN=null,WPOP=false,BASE=false;
+// Filter (Dec 28, 2026): state, tags and trout type sit in one panel; the button says how many are on.
+const FB=document.getElementById('fbtn'),FP=document.getElementById('fpanel');
 // State from the county part of the area line (before the first " · "): Virginia waters say VA; the rest are in NC
 // (Price Lake's area line names only the Parkway). Only the county part counts, because "Surry Co., NC · Virginia line
 // to NC 89 bridge" is an NC water (scripts/update.mjs reads it the same way).
@@ -704,7 +723,8 @@ const filtered=()=>filter!='all'||mine||state||tag||reg||qs;
 function resetFilters(){filter='all';mine=false;state='';tag=null;reg='';qs='';rs.value='';document.getElementById('q').value='';
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k=='all'));document.getElementById('f-stk').setAttribute('aria-pressed','false');document.getElementById('f-mine').setAttribute('aria-pressed','false');
 document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==''));tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));render()}
-function render(){document.getElementById('reset').hidden=!filtered();drawMap();renderBest();renderPicker();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';const rows=filter=='stocked'?'':(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(w=>wrow(w,stkMid(w))).join('');
+function render(){document.getElementById('reset').hidden=!filtered();drawMap();renderBest();renderPicker();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';
+const nf=(state?1:0)+(tag?1:0)+(reg?1:0);FB.textContent=nf?'Filter ('+nf+')':'Filter';document.getElementById('fclear').hidden=!nf;document.getElementById('fdone').textContent=n?'Show '+n+' water'+(n>1?'s':''):'No waters match';const rows=filter=='stocked'?'':(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(w=>wrow(w,stkMid(w))).join('');
 document.getElementById('list').innerHTML=filter=='stocked'?stockView():rows?`<ul class="slist" aria-label="Waters">${rows}</ul>`:(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>');if(WOPEN)showWater(WOPEN)}
 // Deselect: clears the highlight and the #w- link, then returns to the top of the page (map and filters).
 function unpick(){if(WOPEN)history.back()}
@@ -747,9 +767,20 @@ const rs=document.getElementById('reg');
 rs.innerHTML='<option value="">All types</option>'+TTYPE.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 rs.addEventListener('change',()=>{reg=rs.value;render()});
 // Theme: Auto follows the device setting; Light or Dark is saved in this browser.
-function setTheme(t){const r=document.documentElement;if(t=='auto')delete r.dataset.theme;else r.dataset.theme=t;try{localStorage.setItem('ff-theme',t)}catch(e){}document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t))}
+const DARK=matchMedia('(prefers-color-scheme: dark)');
+function showTheme(t){const r=document.documentElement;if(t=='light'||t=='dark')r.dataset.theme=t;else{t='auto';delete r.dataset.theme}
+document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));document.querySelector('.theme [data-t=auto]').textContent='Same as this device ('+(DARK.matches?'dark':'light')+' now)'}
+function setTheme(t){try{if(t=='auto')localStorage.removeItem('ff-theme');else localStorage.setItem('ff-theme',t)}catch(e){}showTheme(t)}
 document.querySelector('.theme').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTheme(b.dataset.t)});
-setTheme(document.documentElement.dataset.theme||'auto');
+showTheme(document.documentElement.dataset.theme);DARK.addEventListener('change',()=>showTheme(document.documentElement.dataset.theme));
+addEventListener('storage',e=>{if(e.key=='ff-theme'||e.key==null)showTheme(e.newValue)});
+// About: what the site is, colors and links. Sources and credits close it and go to the footer.
+const AB=document.getElementById('about');
+document.getElementById('about-btn').addEventListener('click',()=>AB.showModal());
+AB.addEventListener('click',e=>{if(!e.target.closest('a[data-credits]'))return;e.preventDefault();AB.close();requestAnimationFrame(()=>{const c=document.getElementById('credits');c.scrollIntoView({behavior:'instant'});c.focus({preventScroll:true})})});
+// Light dismiss (tap outside) where the browser has no closedby yet (Safari): the press and the release both outside.
+if(!('closedBy' in HTMLDialogElement.prototype))for(const d of document.querySelectorAll('dialog[closedby="any"]')){const out=e=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};let po=false;
+d.addEventListener('pointerdown',e=>{po=out(e)});d.addEventListener('pointerup',e=>{if(po&&out(e))d.close()})}
 const tb=document.getElementById('tagbar');
 tb.innerHTML=TAGS.filter(([k])=>!['wild','stocked','dh'].includes(k)).map(([k,n])=>`<button data-tag="${k}" aria-pressed="false"${k=='float'?` title="${FLOATDEF}"`:''}>${n}</button>`).join('');
 tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
@@ -830,6 +861,10 @@ const cardClick=e=>{const sv=e.target.closest('button[data-stkv]');if(sv){STKV=s
 document.getElementById('list').addEventListener('click',cardClick);WD.addEventListener('click',cardClick);
 document.getElementById('best').addEventListener('click',e=>{const a=e.target.closest('a[data-best]');if(a){e.preventDefault();pick(a.dataset.best)}});
 document.getElementById('reset').addEventListener('click',resetFilters);
+const setFP=o=>{FP.hidden=!o;FB.setAttribute('aria-expanded',o)};
+FB.addEventListener('click',()=>setFP(FP.hidden));
+document.getElementById('fdone').addEventListener('click',()=>{setFP(false);FB.focus()});
+document.getElementById('fclear').addEventListener('click',()=>{state='';tag=null;reg='';rs.value='';document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==''));tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));render();document.getElementById('fdone').focus()});
 document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.currentTarget.setAttribute('aria-pressed',mine);render()});
 // One water at a time (Dec 28, 2026): a row, pin or link opens the water's full card in a full-screen view, built only
 // then. Its address is #w-<id>, so shared links open it, and Back (the button, the phone's Back, Esc) closes it to the
@@ -845,7 +880,7 @@ document.getElementById('wd-x').addEventListener('click',()=>history.back());
 WD.addEventListener('close',()=>{if(!WPOP&&WOPEN)history.back()});
 addEventListener('hashchange',fromHash);
 // The other layout's link keeps the open water (#w-<id>), so a shared link works in either.
-{const a=document.getElementById('lay'),f=()=>a.href=a.getAttribute('href').split('#')[0]+location.hash;if(a){f();addEventListener('hashchange',f)}}
+{const L=document.querySelectorAll('a.lay'),f=()=>L.forEach(a=>a.href=a.getAttribute('href').split('#')[0]+location.hash);f();addEventListener('hashchange',f)}
 render();fromHash();
 fetch('data/stocking-history.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){SH=j;render()}}).catch(()=>{});
 fetch('data/history.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){HIST=j;render()}}).catch(()=>{});
