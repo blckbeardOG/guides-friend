@@ -169,6 +169,8 @@ for (const w of D.waters.filter(w => w.k === 'trout' && !/\bLake\b/.test(w.n))) 
 for (const w of D.waters) for (const [k, p] of Object.entries(w.prov || {})) {
   const d = new Date(p.ver + 'T12:00:00'); d.setFullYear(d.getFullYear() + 1);
   if (d < new Date()) problems.classes.push(`${w.id} (${w.n}): ${k} source last checked ${p.ver}; due for re-verification${p.u ? ' at ' + p.u : ''}.`);
+  // A temporary notice (closure, moved stocking) carries its own check date.
+  else if (p.due && new Date(p.due + 'T12:00:00') < new Date()) problems.classes.push(`${w.id} (${w.n}): ${k} source holds a temporary notice to check again by ${p.due}${p.u ? ' at ' + p.u : ''}; update the card if it changed, then set ver and due.`);
 }
 
 // --- Report -------------------------------------------------------------------------------

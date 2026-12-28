@@ -1744,9 +1744,32 @@
       ],
       "reg": "Virginia stocked trout water, Category A, per the Virginia DWR stocked trout waters layer.",
       "v": 0,
-      "lat": 36.8322,
-      "lon": -81.0579,
-      "st": "https://dwr.virginia.gov/fishing/trout-stocking-schedule"
+      "lat": 36.8332,
+      "lon": -81.0464,
+      "st": "https://dwr.virginia.gov/fishing/trout-stocking-schedule",
+      "sp": "Raven Cliff Recreation Area is closed for Hurricane Helene repairs into early 2027. Until it reopens, Virginia DWR stocks its share at the lower section near Collins Cove Horse Camp, where the map pin is. DWR also stocks a section near Route 94.",
+      "prov": {
+        "reg": {
+          "conf": "verified",
+          "t": "Virginia DWR stocked trout waters layer: Cripple Creek, Wythe County, Category A",
+          "u": "https://services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters/FeatureServer/1",
+          "ver": "2026-12-28"
+        },
+        "pin": {
+          "conf": "verified",
+          "t": "Virginia DWR stocking notice (Raven Cliff closed, its stockings at Collins Cove) and stocked trout waters layer",
+          "u": "https://dwr.virginia.gov/fishing/trout-stocking-schedule/",
+          "ver": "2026-12-28",
+          "due": "2027-02-01"
+        },
+        "access": {
+          "conf": "verified",
+          "t": "U.S. Forest Service: Raven Cliff Recreation Area (closed) and Collins Cove Horse Campground",
+          "u": "https://www.fs.usda.gov/r08/gwj/recreation/raven-cliff-recreation-area",
+          "ver": "2026-12-28",
+          "due": "2027-02-01"
+        }
+      }
     },
     {
       "id": "bigglade",
