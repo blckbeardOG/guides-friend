@@ -21,7 +21,7 @@ Fly fishing conditions for waters within 120 miles of Winston-Salem, NC (NC and 
 
 | Path | What it is |
 | --- | --- |
-| `site/data/waters.json` | **All static water data.** The one file to edit to add or change a water. `hatches` is the North Carolina Hatch Chart (NCWRC and NC Trout Unlimited) month by month, as printed; NC trout stream cards (not lakes, tailwaters or Virginia waters) show this month's rows in the fly section, and the trip card lists them. |
+| `site/data/waters.json` | **All static water data.** The one file to edit to add or change a water. `hatches` is the North Carolina Hatch Chart (NCWRC and NC Trout Unlimited) month by month, as printed; NC trout stream cards (not lakes, tailwaters or Virginia waters) show this month's rows in the fly section, and the trip card lists them. `park_rules` holds Blue Ridge Parkway fishing rules (NPS compendium, 36 CFR 2.3) for the waters with a Parkway portion and the Virginia National Forest Permit for the Virginia waters tagged National Forest (validate checks that list against `derived.json`); cards show them in one closed rules section after the regulation text, and the trip card under Regulations. |
 | `site/data/waters.schema.json` | JSON Schema for `waters.json`, with a description of every field. |
 | `site/waters.js` | Loads `waters.json` (browser and Node) and exports the names `index.html` and the scripts use. No data here. |
 | `site/data/conditions.json` | Live data, written by `scripts/update.mjs` on each deploy run. Not committed with real data; the deploy job builds it. |
