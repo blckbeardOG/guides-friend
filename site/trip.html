@@ -35,8 +35,8 @@ import {WATERS,FLIES,SEASONS,seasonOf,LAUNCHES,ACCESS,RANGES,FLOATS,DATA} from '
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const id=new URLSearchParams(location.search).get('id'),w=WATERS.find(x=>x.id==id),m=document.getElementById('m');
 if(!w){m.innerHTML='<p>Water not found. <a href="./">Back to the site</a></p>'}else{
-let C={},updated=null,BANDS=null,stk=[],roads=[];
-try{const r=await fetch('data/conditions.json?t='+Date.now());if(r.ok){const d=await r.json();C=(d.waters||{})[id]||{};updated=d.updated;stk=((d.stocking||{}).hits||{})[id]||[];roads=((d.roads||{}).near||{})[id]||[]}}catch(e){}
+let C={},updated=null,BANDS=null,stk=[],roads=[],plan=null;
+try{const r=await fetch('data/conditions.json?t='+Date.now());if(r.ok){const d=await r.json();C=(d.waters||{})[id]||{};updated=d.updated;stk=((d.stocking||{}).hits||{})[id]||[];roads=((d.roads||{}).near||{})[id]||[];plan=((d.stocking||{}).va||{}).plan||null}}catch(e){}
 let lastStk=null;try{const r=await fetch('data/stocking-history.json');if(r.ok){const h=await r.json();const t=new Date().toISOString().slice(0,10),x=((h.w||{})[id]||[]).filter(r=>r.date<=t)[0];if(x)lastStk={...x,s:(h.sources||{})[x.src]||{},since:h.since||'2026-11-01'}}}catch(e){}
 try{const r=await fetch('data/bands.json');if(r.ok)BANDS=await r.json()}catch(e){}
 let X=[],XS=null;try{const r=await fetch('data/crossings.json');if(r.ok){const j=await r.json();X=(j.w||{})[id]||[];XS=(j.src||{})[/\b(VA|Virginia)\b/.test(w.a.split(' · ')[0])?'va':'nc']}}catch(e){}
@@ -64,6 +64,10 @@ const HATCH=DATA.hatches,hg=HATCH&&w.k=='trout'&&!/\b(VA|Virginia)\b/.test(w.a.s
 const HR=hg?hg.rows.filter(r=>!r.m||r.m.includes(now.getMonth()+1)):[],sentence=t=>t.replace(/\b[A-Z][a-z]+/g,(x,i)=>i&&!/^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(x)?x.toLowerCase():x);
 const hatch=HR.length?`<h2>${esc(mn)} hatches</h2><ul>${HR.map(r=>`<li><b>${esc(r.n)}</b>${r.size?', size '+esc(r.size):''}. ${esc(sentence(r.when))}. Patterns: ${esc(r.pat)}.</li>`).join('')}</ul><p class="note">${esc(HATCH.src.t)}: usual timing in North Carolina, not a report from this water.</p>`:'';
 const flies=w.f.map(k=>`<li><b>${esc(FLIES[k].name)}</b> (${esc(SEASONS[si])}): ${esc(FLIES[k].s[si])}${FLIES[k].tip?` <span class="note">${esc(FLIES[k].tip)}${FLIES[k].tipsrc?' (fly list: '+esc(FLIES[k].tipsrc.t)+')':''}</span>`:''}${(FLIES[k].cited||[]).filter(c=>c.s[si]).map(c=>`<br>${esc(c.s[si])} <span class="note">(${esc(c.t)})</span>`).join('')}</li>`).join('');
+// Next planned stocking from the Virginia DWR monthly schedule, by the card's rules: Virginia waters only, a date still ahead, schedule read in the last 2 days.
+const ymd=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const np=(DATA.va_stock_match||{})[id]&&plan&&plan.fetched&&Date.now()-Date.parse(plan.fetched)<=2*864e5?((plan.next||{})[id]||[]).find(r=>r.date>=ymd()):null;
+const nextPlan=np?(np.date==ymd()?'today, ':'')+new Date(np.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
 const pt=l=>l.lat!=null?l.lat.toFixed(4)+', '+l.lon.toFixed(4):esc(l.q||'');
 const L=LAUNCHES[id]||[],A=ACCESS[id],F=FLOATS[id];
 document.title=w.n+' · Trip card';
@@ -72,7 +76,7 @@ m.innerHTML=`<div class="bar"><a href="./#w-${esc(id)}">Back to the site</a><but
 <p class="note">Conditions as of ${when(updated)||'unknown'}. Printed or offline copies go out of date, so check the live site before you go.</p>
 <h2>Conditions</h2>${nws}${cells.length?`<div class="grid">${cells.join('')}</div>`:'<p>No current reading.</p>'}${rng?`<p>${esc(rng)}</p>`:''}${warn?`<p class="warn">${esc(warn)}</p>`:''}${w.gnote?`<p class="note">${esc(w.gnote)}</p>`:''}${roads.length?`<p class="warn">Road closure${roads.length>1?'s':''} within 5 miles: ${roads.map(r=>esc(r.road+' ('+r.desc+')')).join('; ')} (NCDOT DriveNC).</p>`:''}
 <h2>Weather (NWS)</h2>${wx}
-<h2>Regulations</h2><p>${esc(w.reg)}${w.v?' <b>(verify)</b>':''}</p><p class="note">Always check the current NC regulations digest or Virginia DWR before you fish.</p>${lastStk?`<p>Last stocked: ${esc(lastStk.date)} (${esc(lastStk.cls)}). Source: ${esc(lastStk.s.t||'')}. Records on this site start ${new Date(lastStk.since+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'})}.</p>`:stk.length?`<p>Last stocked: ${esc(stk[0].date)} (${esc(stk[0].stream)}).</p>`:''}
+<h2>Regulations</h2><p>${esc(w.reg)}${w.v?' <b>(verify)</b>':''}</p><p class="note">Always check the current NC regulations digest or Virginia DWR before you fish.</p>${lastStk?`<p>Last stocked: ${esc(lastStk.date)} (${esc(lastStk.cls)}). Source: ${esc(lastStk.s.t||'')}. Records on this site start ${new Date(lastStk.since+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'})}.</p>`:stk.length?`<p>Last stocked: ${esc(stk[0].date)} (${esc(stk[0].stream)}).</p>`:''}${nextPlan?`<p>Next planned stocking: ${esc(nextPlan)} (Virginia DWR monthly trout stocking schedule; dates can change).</p>`:''}
 <h2>Flies for ${esc(SEASONS[si].toLowerCase())}</h2><ul>${flies}</ul>${hatch}
 ${A?`<h2>Public access</h2><table>${A.pts.map(l=>`<tr><td><b>${esc(l.n)}</b>${l.note?'<br><span class="note">'+esc(l.note)+'</span>':''}</td><td>${pt(l)}</td></tr>`).join('')}</table><p class="note">Source: ${esc(A.src.t)}.</p>`:''}
 ${X.length?`<h2>Road crossings</h2><p class="note">Roadside: check parking signs and posted land. Public road bridges and culverts on the mapped trout stream, nearest the map pin first.</p><table>${X.map(x=>`<tr><td><b>${esc(x.r)}</b> ${esc(x.t)}<br><span class="note">${x.km/1.609<0.1?'At the map pin':(x.km/1.609).toFixed(1)+' mi from the map pin'}</span></td><td>${pt(x)}</td></tr>`).join('')}</table>${XS?`<p class="note">Source: ${esc(XS.t)}.</p>`:''}`:''}
