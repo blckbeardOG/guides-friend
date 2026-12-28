@@ -86,6 +86,19 @@ for (const w of checkG) {
 for (const id of Object.keys(base)) if (!ids.has(id)) errors.push(`baseline-waters.json lists "${id}", which is not a water; remove it`);
 for (const sec of ['launches', 'launch_extra', 'floats', 'access', 'cams', 'ranges', 'nc_classes', 'va_classes', 'nc_stock_match', 'va_stock_match'])
   for (const id of Object.keys(d[sec] || {})) if (!ids.has(id)) errors.push(`${sec}: "${id}" is not a water id`);
+// Parkway and National Forest rules: ids are waters, sources exist, and the National Forest permit list matches the
+// Virginia waters tagged National Forest in derived.json (a new Virginia forest water must be added to it).
+{
+  const PR = d.park_rules;
+  if (PR) {
+    for (const part of ['parkway', 'vanf']) for (const k of PR[part].src) if (!PR.src[k]) errors.push(`park_rules.${part}: source "${k}" is not in park_rules.src`);
+    for (const id of Object.keys(PR.parkway.w)) if (!ids.has(id)) errors.push(`park_rules.parkway.w: "${id}" is not a water id`);
+    const der = await load('../site/data/derived.json'), vaOf = w => /\b(VA|Virginia)\b/.test(w.a.split(' · ')[0]);
+    const want = new Set(d.waters.filter(w => vaOf(w) && (der.forest || {})[w.id]).map(w => w.id)), have = new Set(PR.vanf.w);
+    for (const id of have) if (!ids.has(id)) errors.push(`park_rules.vanf.w: "${id}" is not a water id`); else if (!want.has(id)) errors.push(`park_rules.vanf.w: "${id}" is not a Virginia water tagged National Forest in derived.json`);
+    for (const id of want) if (!have.has(id)) errors.push(`park_rules.vanf.w: Virginia water "${id}" is tagged National Forest in derived.json; add it so its card shows the National Forest Permit`);
+  }
+}
 for (const sec of ['nc_stock_match', 'va_stock_match'])
   for (const [id, m] of Object.entries(d[sec] || {})) { try { new RegExp(m.stream.pattern, m.stream.flags); } catch (e) { errors.push(`${sec}.${id}: bad regex: ${e.message}`); } }
 for (const [id, r] of Object.entries(d.ranges || {})) if (r.ideal && !(r.ideal[0] < r.ideal[1] && r.ideal[1] <= r.high)) errors.push(`ranges.${id}: expected ideal low < ideal high <= high`);

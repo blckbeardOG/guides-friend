@@ -23,7 +23,8 @@
     "va_classes": "Virginia trout regulation types per water. A, B, C = DWR stocking categories; DH Delayed Harvest; SR special regulation; CR catch and release; FF fee fishing.",
     "va_stock_match": "Matched against the Virginia DWR trout stocking report (County and Waterbody columns). County names compared without \"County\" or \"City\". History builds up from Dec 12, 2026.",
     "flies": "Season lines in s are general picks (the warm spring line has no published source and is marked verify). Entries in cited were read directly from the linked source on 2026-12-14: NC hatch chart on ncwildlife.gov (undated; footer links NCWRC and NC Trout Unlimited) and Virginia DWR blog posts. Only what the source states is shown.",
-    "hatches": "Read on 2026-12-27 from the North Carolina Hatch Chart, a one-page PDF on ncwildlife.gov (NCWRC logo and ncwildlife.org/trout at top left, Trout Unlimited logo and northcarolinatu.org at top right; the file is dated March 2019). Rows, emergence, sizes and patterns as printed, in the chart's order; only punctuation is normalized (en dashes in sizes, straight apostrophes, a missing comma in the June and July midge patterns and in the late-March Quill Gordon emergence). m narrows a row inside the January to March block where the chart says February to March or late March. The chart covers North Carolina, so the page shows it on NC trout streams only, not on lakes, tailwaters or Virginia waters."
+    "hatches": "Read on 2026-12-27 from the North Carolina Hatch Chart, a one-page PDF on ncwildlife.gov (NCWRC logo and ncwildlife.org/trout at top left, Trout Unlimited logo and northcarolinatu.org at top right; the file is dated March 2019). Rows, emergence, sizes and patterns as printed, in the chart's order; only punctuation is normalized (en dashes in sizes, straight apostrophes, a missing comma in the June and July midge patterns and in the late-March Quill Gordon emergence). m narrows a row inside the January to March block where the chart says February to March or late March. The chart covers North Carolina, so the page shows it on NC trout streams only, not on lakes, tailwaters or Virginia waters.",
+    "park_rules": "Parkway rules from the Blue Ridge Parkway Superintendent's Compendium, 36 CFR 2.3 Fishing (updated Jan 14, 2026): Hatchery Supported waters on the Parkway (Linville River, Avery County; Middle Fork New River; Big Pine Creek), Upper and Lower Boone Fork, single-hook artificial lures on Rock Castle and Little Rock Castle Creeks, catch and release on the East Fork of Chestnut Creek; license, one line, no fishing from bridges. Hours, dams and posted rules from the NPS fishing page (updated Oct 31, 2024). The compendium's Peak Creek is in Ashe County, NC, not our Pulaski County peakcreek, and it does not name Round Meadow Creek, so neither gets a line. Virginia National Forest Permit from the Virginia DWR licenses page; vanf.w lists the Virginia waters tagged National Forest in derived.json (validate checks they match). Read Dec 28, 2026."
   },
   "seasons": [
     "Winter",
@@ -3547,6 +3548,57 @@
         "pattern": "CRIPPLE",
         "flags": "i"
       }
+    }
+  },
+  "park_rules": {
+    "src": {
+      "nps": {
+        "t": "Blue Ridge Parkway Superintendent's Compendium, 36 CFR 2.3 Fishing (updated Jan 14, 2026)",
+        "u": "https://www.nps.gov/blri/learn/management/compendium-cfr-2-3.htm",
+        "ver": "2026-12-28"
+      },
+      "npsfish": {
+        "t": "Blue Ridge Parkway: Fishing (updated Oct 31, 2024)",
+        "u": "https://www.nps.gov/blri/planyourvisit/fishing.htm",
+        "ver": "2026-12-28"
+      },
+      "vanf": {
+        "t": "Virginia DWR fishing licenses: National Forest Permit",
+        "u": "https://dwr.virginia.gov/fishing/regulations/licenses/",
+        "ver": "2026-12-28"
+      }
+    },
+    "parkway": {
+      "t": "A North Carolina or Virginia fishing license is valid on Parkway waters. Fishing is allowed from half an hour before sunrise to half an hour after sunset, with one line per person, and never from a bridge, a dam or the walls beside it. Each trout stream's rules are posted on its bank.",
+      "src": [
+        "nps",
+        "npsfish"
+      ],
+      "w": {
+        "boonefork": "Upstream from Price Lake: no more than 4 fish, and none under 7 inches. From Price Lake Dam to the Parkway boundary: catch and release only.",
+        "rockcastle": "Rock Castle Creek and Little Rock Castle Creek on the Parkway: only artificial lures with one single-point hook.",
+        "chestnut": "The East Fork of Chestnut Creek and its tributaries on the Parkway: catch and release only.",
+        "linville": "The Linville River on the Parkway (Avery County) is Hatchery Supported water: 7 trout a day, closed from March 1 to 7 a.m. on the first Saturday in April.",
+        "mfnew": "The Middle Fork New River on the Parkway is Hatchery Supported water: 7 trout a day, closed from March 1 to 7 a.m. on the first Saturday in April.",
+        "bigpine": "Big Pine Creek on the Parkway is Hatchery Supported water: 7 trout a day, closed from March 1 to 7 a.m. on the first Saturday in April."
+      }
+    },
+    "vanf": {
+      "t": "Fishing on National Forest land here needs a Virginia National Forest Permit as well as your fishing license. Residents under 16 or over 65 and nonresidents under 16 don't need one.",
+      "src": [
+        "vanf"
+      ],
+      "w": [
+        "foxva",
+        "lickcreek",
+        "stonygiles",
+        "dismal",
+        "craigcreek",
+        "mfholston",
+        "sfholston",
+        "whitetop",
+        "cripple"
+      ]
     }
   }
 }

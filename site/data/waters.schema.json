@@ -183,7 +183,18 @@
     "nc_stock_note": { "type": "object", "description": "Short note shown with NC stocking info, with its sources", "required": ["t", "src"], "properties": { "t": { "type": "string" }, "src": { "type": "array", "items": { "$ref": "#/$defs/link" } } }, "additionalProperties": false },
     "nc_stock_match": { "type": "object", "additionalProperties": { "$ref": "#/$defs/stockMatch" } },
     "va_classes": { "type": "object", "additionalProperties": { "type": "array", "items": { "enum": ["A", "B", "C", "DH", "SR", "CR", "FF"] } } },
-    "va_stock_match": { "type": "object", "additionalProperties": { "$ref": "#/$defs/stockMatch" } }
+    "va_stock_match": { "type": "object", "additionalProperties": { "$ref": "#/$defs/stockMatch" } },
+    "park_rules": {
+      "type": "object",
+      "description": "Blue Ridge Parkway fishing rules and the Virginia National Forest Permit, shown in a closed rules section on the waters named and on the trip card. src: sources by key. parkway.w: one line per water with a Parkway portion (its own Parkway rule), shown with parkway.t, the rules on all Parkway waters. vanf.w: Virginia waters tagged National Forest in derived.json, shown with vanf.t",
+      "required": ["src", "parkway", "vanf"],
+      "properties": {
+        "src": { "type": "object", "additionalProperties": { "type": "object", "required": ["t", "u", "ver"], "properties": { "t": { "type": "string" }, "u": { "type": "string", "format": "uri" }, "ver": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } }, "additionalProperties": false } },
+        "parkway": { "type": "object", "required": ["t", "src", "w"], "properties": { "t": { "type": "string" }, "src": { "type": "array", "items": { "type": "string" } }, "w": { "type": "object", "additionalProperties": { "type": "string" } } }, "additionalProperties": false },
+        "vanf": { "type": "object", "required": ["t", "src", "w"], "properties": { "t": { "type": "string" }, "src": { "type": "array", "items": { "type": "string" } }, "w": { "type": "array", "items": { "type": "string" } } }, "additionalProperties": false }
+      },
+      "additionalProperties": false
+    }
   },
   "additionalProperties": false
 }
