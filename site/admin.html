@@ -119,9 +119,10 @@ Promise.all(['waters','bands'].map(f=>fetch('data/'+f+'.json').then(r=>r.json())
     R.push(`<tr><td><b>${esc(w.n)}</b><br><span class="mute">USGS ${w.usgs}</span></td><td class="num">${f(r.ideal[0])}–${f(r.ideal[1])}<br><span class="mute">high ${f(r.high)}</span></td>${cells.join('')}</tr>`)}
   document.querySelector('#rh thead').innerHTML=`<tr><th>Water</th><th>Your ideal</th>${M.map(m=>`<th class="num">${m}</th>`).join('')}</tr>`;
   document.querySelector('#rh tbody').innerHTML=R.join('');
-  // Re-verification: every prov part, oldest first; due 12 months after its date.
-  const due=v=>{const d=new Date(v+'T12:00:00');d.setFullYear(d.getFullYear()+1);return d},PL={reg:'Regulations',pin:'Map pin',gauge:'Gauge',access:'Access',launches:'Launches'};
-  const RV=D.waters.flatMap(w=>Object.entries(w.prov||{}).map(([k,p])=>({w,k,p,d:due(p.ver)}))).sort((a,b)=>a.d-b.d);
+  // Re-verification: every prov part, oldest first; due 12 months after its date, or on its own due date when it
+  // holds a temporary notice (a closure, a moved stocking), whichever comes first.
+  const due=p=>{const d=new Date(p.ver+'T12:00:00');d.setFullYear(d.getFullYear()+1);const t=p.due&&new Date(p.due+'T12:00:00');return t&&t<d?t:d},PL={reg:'Regulations',pin:'Map pin',gauge:'Gauge',access:'Access',launches:'Launches'};
+  const RV=D.waters.flatMap(w=>Object.entries(w.prov||{}).map(([k,p])=>({w,k,p,d:due(p)}))).sort((a,b)=>a.d-b.d);
   document.querySelector('#rv tbody').innerHTML=RV.map(x=>`<tr><td><b>${esc(x.w.n)}</b></td><td>${PL[x.k]||x.k}</td><td>${esc(x.p.conf)}</td><td>${x.p.u?`<a href="${esc(x.p.u)}">${esc(x.p.t||'source')}</a>`:esc(x.p.t||'')}</td><td>${esc(x.p.ver)}</td><td${x.d<new Date()?' style="color:var(--bad);font-weight:600"':''}>${x.d.toISOString().slice(0,10)}</td></tr>`).join('')||'<tr><td colspan="6">No dated sources yet.</td></tr>';
   const od=RV.filter(x=>x.d<new Date());
   document.querySelector('#rvd summary').insertAdjacentHTML('beforeend',` (${RV.length} parts on ${new Set(RV.map(x=>x.w.id)).size} waters, ${od.length} overdue)`);

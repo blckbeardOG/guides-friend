@@ -72,7 +72,7 @@ const pt=l=>l.lat!=null?l.lat.toFixed(4)+', '+l.lon.toFixed(4):esc(l.q||'');
 const L=LAUNCHES[id]||[],A=ACCESS[id],F=FLOATS[id];
 document.title=w.n+' · Trip card';
 m.innerHTML=`<div class="bar"><a href="./#w-${esc(id)}">Back to the site</a><button id="pr">Print</button></div>
-<h1>${esc(w.n)}</h1><div class="mute">${esc(w.a)} · ${w.k=='trout'?'Trout':'Warmwater'}</div>
+<h1>${esc(w.n)}</h1><div class="mute">${esc(w.a)} · ${w.k=='trout'?'Trout':'Warmwater'}</div>${w.sp?`<p>${esc(w.sp)}</p>`:''}
 <p class="note">Conditions as of ${when(updated)||'unknown'}. Printed or offline copies go out of date, so check the live site before you go.</p>
 <h2>Conditions</h2>${nws}${cells.length?`<div class="grid">${cells.join('')}</div>`:'<p>No current reading.</p>'}${rng?`<p>${esc(rng)}</p>`:''}${warn?`<p class="warn">${esc(warn)}</p>`:''}${w.gnote?`<p class="note">${esc(w.gnote)}</p>`:''}${roads.length?`<p class="warn">Road closure${roads.length>1?'s':''} within 5 miles: ${roads.map(r=>esc(r.road+' ('+r.desc+')')).join('; ')} (NCDOT DriveNC).</p>`:''}
 <h2>Weather (NWS)</h2>${wx}
