@@ -173,14 +173,45 @@ for (const w of D.waters) for (const [k, p] of Object.entries(w.prov || {})) {
   else if (p.due && new Date(p.due + 'T12:00:00') < new Date()) problems.classes.push(`${w.id} (${w.n}): ${k} source holds a temporary notice to check again by ${p.due}${p.u ? ' at ' + p.u : ''}; update the card if it changed, then set ver and due.`);
 }
 
+// --- Pages ---------------------------------------------------------------------------------
+// The live index.html and classic.html (the old layout, kept while Bill compares the two) load in a real browser past
+// the password screen and draw their waters, with no page errors, so the old page cannot break unnoticed. Needs
+// Playwright, which check.yml installs; without it the pages are listed to check by hand.
+problems.pages = [];
+let pagesChecked = 0;
+{
+  let pw = null;
+  try { pw = await import('playwright'); } catch {}
+  if (!pw) problems.manual.push('Playwright is not installed here, so index.html and classic.html were not loaded in a browser.');
+  else {
+    const hash = ((await readFile(new URL('site/gate.js', ROOT), 'utf8')).match(/PASSWORD_SHA256 = '([0-9a-f]{64})'/) || [])[1];
+    const b = await pw.chromium.launch();
+    for (const [page, sel] of [['', '#list .wrow, #list article'], ['classic.html', '#list article']]) {
+      const ctx = await b.newContext({ userAgent: UA });
+      await ctx.addInitScript(h => localStorage.setItem('ff-pass', h), hash);
+      const p = await ctx.newPage(), errs = [];
+      p.on('pageerror', e => errs.push(e.message));
+      try {
+        await p.goto(`${SITE}/${page}`, { waitUntil: 'load', timeout: 60000 });
+        await p.waitForFunction(s => document.querySelectorAll(s).length >= 50, sel, { timeout: 30000 });
+        pagesChecked++;
+      } catch (e) { problems.pages.push(`${SITE}/${page}: did not draw its waters (${String(e.message).split('\n')[0]}).`); }
+      if (errs.length) problems.pages.push(`${SITE}/${page}: page errors: ${errs.slice(0, 3).join(' | ')}`);
+      await ctx.close();
+    }
+    await b.close();
+  }
+}
+
 // --- Report -------------------------------------------------------------------------------
 const sec = (title, list, empty) => `### ${title}\n\n${list.length ? list.map(x => '- ' + x).join('\n') : empty}\n`;
-const count = problems.gauges.length + problems.links.length + problems.stocking.length + problems.classes.length;
+const count = problems.gauges.length + problems.links.length + problems.stocking.length + problems.classes.length + problems.pages.length;
 const md = [
   `## Weekly data check, ${new Date().toISOString().slice(0, 10)}`,
   count ? `${count} problem(s) found.` : 'No problems found.',
   sec('Gauges', problems.gauges, `All ${gauges.size} gauges reported in the last 3 days${camUse.size ? `, and all ${camUse.size} river cameras posted photos` : ''}.`),
   sec('Broken links', problems.links, `All ${urls.size} links answered.`),
+  sec('Pages', problems.pages, pagesChecked ? 'The new and old layouts both loaded and drew their waters.' : 'Not loaded in a browser this week (see Links to check by hand).'),
   sec('Links to check by hand', problems.manual, 'None.'),
   sec('Stocking data', problems.stocking, 'Stocking data is current.'),
   sec('Regulation class vs state layers (review against the current digest)', problems.classes, `All ${classChecked} trout waters with class codes match the state layers near their pins.`),
