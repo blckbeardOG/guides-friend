@@ -186,7 +186,8 @@ let pagesChecked = 0;
   else {
     const hash = ((await readFile(new URL('site/gate.js', ROOT), 'utf8')).match(/PASSWORD_SHA256 = '([0-9a-f]{64})'/) || [])[1];
     const b = await pw.chromium.launch();
-    for (const [page, sel] of [['', '#list .wrow, #list article'], ['classic.html', '#list article']]) {
+    // index.html opens on its map; its Today section (#today) lists every water at any screen size.
+    for (const [page, sel] of [['#today', '#list .wrow'], ['classic.html', '#list article']]) {
       const ctx = await b.newContext({ userAgent: UA });
       await ctx.addInitScript(h => localStorage.setItem('ff-pass', h), hash);
       const p = await ctx.newPage(), errs = [];
