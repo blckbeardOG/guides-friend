@@ -26,11 +26,18 @@ for (const m of html.matchAll(/within (\d+) miles of/g)) if (+m[1] !== R.radius_
 // the new copy after an update. Without it a browser can pair a new page with an old module from its cache (GitHub Pages
 // lets browsers keep files 10 minutes), and a page importing a name the old copy lacks is blank (Dec 27, 2026).
 const hash8 = async f => createHash('sha256').update((await readFile(new URL('../site/' + f, import.meta.url), 'utf8')).replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);
-for (const page of ['index.html', 'trip.html', 'admin.html']) {
+// classic.html is the old layout, kept live while Bill compares the two: it must keep loading, so its imports are
+// checked like the others, and every name a page imports must still be exported.
+for (const page of ['index.html', 'classic.html', 'trip.html', 'admin.html']) {
   const src = await readFile(new URL('../site/' + page, import.meta.url), 'utf8');
   for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"]\.\/([\w-]+\.js)(?:\?v=([^'"]*))?['"]/g)) {
     const want = await hash8(m[1]);
     if (m[2] !== want) errors.push(`site/${page} imports ./${m[1]}${m[2] != null ? '?v=' + m[2] + ', but the file has changed' : ' with no version'}. Change it to ./${m[1]}?v=${want}, so phones fetch the new copy after an update instead of an old one.`);
+  }
+  for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]\.\/([\w-]+\.js)/g)) {
+    const mod = await import('../site/' + m[2]);
+    for (const n of m[1].split(',').map(x => x.trim().split(/\s+as\s+/)[0]).filter(Boolean))
+      if (!(n in mod)) errors.push(`site/${page} imports ${n} from ./${m[2]}, which no longer exports it, so that page would be blank. Read new data through DATA instead of renaming or removing an export.`);
   }
 }
 const ids = new Set();

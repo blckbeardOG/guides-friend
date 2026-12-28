@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<!-- The old layout (Dec 28, 2026), kept while Bill compares it with the new one: frozen, on the same data files.
+     Keep the data fields it reads (add, never rename or remove) and update its module versions with index.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fisherman's Friend - Piedmont Edition (old layout)</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<script>try{const t=localStorage.getItem('ff-theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b2523">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Fisherman's Friend">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="gate.js?v=6"></script>
+<meta name="description" content="Live river flows, water temperature, weather, regulations, stocking and seasonal flies for fly fishing within 120 miles of Winston-Salem, NC, including the Blue Ridge Parkway and southwest Virginia.">
+<link rel="preload" href="fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Self-hosted fonts (SIL Open Font License, files in fonts/, from Fontsource) */
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#101716);--card:light-dark(#fff,#18211f);--ink:light-dark(#1b2523,#e6ece9);--mute:light-dark(#56635f,#9aa8a3);--line:light-dark(#d6ddd9,#2a3532);--water:light-dark(#1f6f8b,#5fb3cf);--land:light-dark(#dfe6dc,#1a2422);--acc:#d9482b;--band:light-dark(#1b2523,#0a0f0e);--warm:light-dark(#b86e12,#e3a04a)}
+:root[data-theme=light]{color-scheme:light}
+.theme{display:inline-flex;gap:4px;margin:12px 0 0 10px;vertical-align:middle}
+.theme button{min-height:32px;font-size:13px;padding:0 10px;border-radius:16px;background:transparent;color:#cfd8d4;border-color:#4a5753}
+.theme button[aria-pressed=true]{background:#eef3f1;color:#1b2523;border-color:#eef3f1}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0}
+a{color:var(--water)}
+header{background:var(--band);color:#eef3f1;padding:22px 16px 18px}
+header .in,main{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:#b9c6c1;max-width:70ch}
+.season{display:inline-block;margin-top:12px;background:var(--acc);color:#fff;padding:4px 12px;border-radius:4px;font-weight:600}
+main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:12px;align-self:start}
+@media(max-width:860px){.mapbox{position:static}}
+#map{height:540px;border-radius:6px;z-index:0}
+.mapswitch{display:flex;gap:6px;margin-bottom:8px}
+.mapswitch button{min-height:36px;font-size:14px;padding:0 14px;border-radius:18px}
+.mapbox.simple #layers,.mapbox.simple .legend b,.mapbox.simple .lineleg{display:none}
+/* Simple map: the same zoomable map with no basemap, only state lines, state names, cities, the Parkway and pins. */
+.mapbox.simple #map{background:var(--land)}
+.sb{stroke:var(--mute)}
+.slab span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--mute);font:600 13px/1 "Source Sans 3",sans-serif;letter-spacing:.08em;opacity:.75}
+.city i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;background:var(--ink)}
+.city span{position:absolute;top:5px;transform:translateX(-50%);white-space:nowrap;font:italic 12px/1.2 "Source Sans 3",sans-serif;color:var(--mute);text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+/* A city name moves beside, above or to a corner of its square when below would overlap another name (placeCities) */
+.city span.r{top:0;left:6px;transform:translateY(-50%)}.city span.l{top:0;right:6px;transform:translateY(-50%)}.city span.a{top:auto;bottom:5px}
+.city span.br{top:3px;left:4px;transform:none}.city span.bl{top:3px;right:4px;transform:none}.city span.ar{top:auto;bottom:3px;left:4px;transform:none}.city span.al{top:auto;bottom:3px;right:4px;transform:none}.city.h,.slab.h{display:none}
+/* Water names on the pins when zoomed in, and on the selected pin */
+.leaflet-tooltip.plabel{background:none;border:0;box-shadow:none;padding:0 2px;font:600 12px/1.2 "Source Sans 3",sans-serif;color:var(--ink);text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 3px var(--card)}
+.leaflet-tooltip.plabel:before{display:none}
+.leaflet-tooltip.plabel.on{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:2px 6px;text-shadow:none}
+.touchhint{display:none}@media(pointer:coarse){.touchhint{display:inline}}
+/* Pin colors follow the theme, matching the legend */
+.leaflet-pins-pane .pin-t{fill:var(--water)}.leaflet-pins-pane .pin-w{fill:var(--warm)}
+.leaflet-pins-pane path:focus{outline:none;stroke:var(--acc);stroke-width:4}
+.legend .pwleg em{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:4px;background:#d9482b}
+.mapbox:not(.simple) .pwleg{display:none}
+@media(max-width:860px){#map{height:420px}}
+.layers{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;padding:8px 4px 0}
+.cardfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:4px 16px;margin-top:8px;font-size:14px}.cardfoot details{flex:1 1 auto}.cardfoot summary{cursor:pointer;color:var(--mute);list-style:none;display:inline}.cardfoot summary::-webkit-details-marker{display:none}.cardfoot details[open]{flex-basis:100%}.srcs dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:8px 0}.srcs dt{font-weight:600}.srcs dd{margin:0}
+.layers label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.layers label[hidden]{display:none}
+.layers input{width:auto;min-height:0}
+.legend b{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:4px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}
+.picker{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.picker .styles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.picker .styles button{font-size:13px;padding:3px 10px}.picker .res h3{margin:4px 0}.picker .res ul{margin:4px 0 6px 18px;padding:0}.picker .acts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.chip{font-size:13px;font-weight:600;padding:1px 9px;border-radius:12px;border:1px solid var(--line);color:var(--mute)}
+.ptip{display:block;font-size:12px;margin-top:2px}
+button.chip{background:none;font:inherit;font-size:13px;font-weight:600;cursor:pointer;margin:0}
+button.chip:hover{border-color:var(--ink);color:var(--ink)}
+button.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip.va{border-color:#1f6f8b;color:var(--ink)}
+.regbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-weight:600;font-size:15px}
+.regbar select{width:auto;padding:6px 10px;min-height:40px}
+.states{display:inline-flex;gap:6px}
+.tagbar{display:flex;gap:4px;flex-wrap:wrap;margin:-4px 0 12px}
+.tagbar button{min-height:24px;font-size:12px;padding:0 8px;border-radius:12px}
+#reset{min-height:24px;font-size:12px;padding:0 8px;margin-left:6px}
+.alerts{background:light-dark(#fff4e5,#2e2414);border:1px solid var(--warm);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.alerts summary{font-weight:600;cursor:pointer}
+.leaflet-popup-content{font:14px/1.4 "Source Sans 3",sans-serif}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);padding:6px 4px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button{font:600 16px "Source Sans 3",sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px}
+.card h2{font-size:28px;cursor:pointer}
+.card.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.meta{color:var(--mute);font-size:15px;margin:2px 0 10px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:4px;margin-right:6px;color:#fff}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.links a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:6px;text-decoration:none;font-weight:600;font-size:15px}
+.flies{border-left:4px solid var(--acc);padding:4px 0 4px 12px;margin:10px 0}
+.flies b{display:block;font-size:14px;color:var(--mute)}
+/* This month's hatches (North Carolina Hatch Chart) in the fly section of NC trout streams: one line; the full list opens on tap */
+.flies .hatch{margin:4px 0 0}.flies .hatch>summary{font-weight:400;font-size:15px;padding-top:4px}.flies .hatch>summary>span{font-weight:600}
+.flies .hatch ul{margin:2px 0 4px;padding-left:18px;font-size:14px}.flies .hatch li{margin:3px 0}.flies .hatch li>span{font-weight:600}.flies .hatch .sz{white-space:nowrap;font-weight:400}
+.note{font-size:15px;color:var(--mute)}
+.verify{font-size:13px;color:var(--warm);font-weight:600}
+details{margin-top:8px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.yr{display:grid;grid-template-columns:7em minmax(0,1fr);gap:4px 10px;font-size:15px;margin-top:6px}
+.yr div:nth-child(odd){font-weight:600}
+.rep{border-top:1px solid var(--line);padding:8px 0;font-size:15px}
+.rep .who{color:var(--mute);font-size:14px}
+form{display:grid;gap:8px;margin-top:10px}
+input,select,textarea{font:16px "Source Sans 3",sans-serif;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.live{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0;padding:10px 12px;border-radius:6px;background:var(--bg)}
+.live div{display:grid}.live b{font:700 26px/1 "Barlow Condensed",sans-serif}.live span{font-size:13px;color:var(--mute)}
+/* Card top (Dec 27, 2026): verdict chips, then the glance row (flow, water temperature, wind). Every reading in full, the
+   camera, trend, pressure and the basis for the chips are in the closed section below them. */
+.verdict{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.verdict span{font-weight:600;font-size:14px;padding:2px 10px;border-radius:14px}.verdict small{font-weight:400;font-size:13px}
+/* Recently stocked list (Dec 28, 2026): short rows; a row opens the water's card in place. */
+.seg2{display:flex;gap:8px;margin:0 0 4px}
+.sh{font:700 20px "Barlow Condensed",sans-serif;margin:16px 0 6px}.sh small{font:400 14px "Source Sans 3",sans-serif;color:var(--mute);margin-left:4px}
+.slist{list-style:none;margin:0 0 8px;padding:0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.slist>li+li{border-top:1px solid var(--line)}
+.srow>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:1px;padding:10px 14px;list-style:none;font-weight:400;color:var(--ink);min-height:44px}
+.srow>summary::-webkit-details-marker{display:none}
+.srow .nm{font-weight:600;font-size:17px;display:flex;align-items:center;gap:8px}
+.srow .nm::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);rotate:-45deg}
+.srow[open] .nm::before{rotate:45deg}
+@media(prefers-reduced-motion:no-preference){.srow .nm::before{transition:rotate .2s}}
+.srow .r{grid-column:2;grid-row:1/span 2;text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.srow .r small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.srow .ar{grid-column:1;font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:15px}
+.srow .sd,.srow .vd{grid-column:1/-1;font-size:15px;padding-left:15px}
+.srow .sd b{color:var(--water);font-weight:600}
+.srow .vd{font-weight:600;font-size:14px;background:none;justify-self:start}.srow .vd small{font-weight:400}
+.srow .sbody{padding:0 8px 8px}.srow .sbody .card{border-width:0;padding:8px 6px}
+.v-low{background:light-dark(#e6edf1,#1d2a31);color:light-dark(#3d5866,#a9c3d1)}.v-good{background:light-dark(#e3f2e9,#16301f);color:light-dark(#1f6b43,#6fcf97)}
+.v-amber{background:light-dark(#fff1d9,#33280f);color:light-dark(#8a5200,#f0b45a)}.v-bad{background:light-dark(#fde7e4,#3a1a16);color:light-dark(#a3271b,#ff9a8a)}
+.glrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;background:var(--land);border-radius:8px;padding:10px 12px;margin:4px 0 8px}
+.glrow>div{display:grid;align-content:start}.glrow b{font:700 21px/1.1 "Barlow Condensed",sans-serif}.glrow b .tr{font-size:19px;vertical-align:1px}.glrow>div>span{font-size:13px;color:var(--mute)}
+details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
+/* NWS storm or flood warning in effect at the water: one red line at the top of the card, only while one runs */
+.nwsw{margin:0 0 8px;color:light-dark(#b3261e,#ff8a80);font-weight:600;font-size:15px}.nwsw a{color:inherit}
+.tlinks{margin:8px 0;font-size:15px;line-height:1.75}.tlinks span{color:var(--mute)}
+/* River camera photo (USGS) at the bottom of the live readings */
+.live .cam{flex-basis:100%;margin:2px 0 0;min-width:0}.cam img{display:block;width:100%;max-width:420px;height:auto;border-radius:6px;background:var(--line)}.cam figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.wx{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0;font-size:14px}
+@media (min-width:700px){.wx{grid-template-columns:repeat(3,1fr)}}
+.wx div{border:1px solid var(--line);border-radius:6px;padding:6px 8px}.wx b{display:block}
+.raft{margin:6px 0;padding:8px 12px;border-radius:6px;border-left:4px solid var(--mute);background:var(--bg)}
+.raft.ok{border-color:#2e8b57}.raft.mid{border-color:var(--warm)}.raft.low,.raft.high{border-color:var(--acc)}
+.ln{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.lk{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.lk a{font-weight:600}.access .ah{font-weight:600;margin:12px 0 2px}
+.ease{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:4px;color:#fff;background:var(--mute)}
+.e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
+.fav.share{display:inline-flex;align-items:center;justify-content:center}
+/* Share: the off-screen copy of a card that is drawn into the picture (cardShot), and the window that shows the picture */
+.shot{position:fixed;left:-10000px;top:0;width:444px;padding:12px;background:var(--bg);color:var(--ink);color-scheme:light}.shot .card{margin:0}.shot .wx{grid-template-columns:repeat(2,1fr)}.shot a{color:inherit;text-decoration:none}.shot summary{list-style:none}.shot summary::-webkit-details-marker{display:none}.shotfoot{margin:10px 0 0;font-size:13px}
+#shotdlg{width:min(92vw,480px);padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#shotdlg:modal{overscroll-behavior:contain}#shotdlg::backdrop{background:#0009;overflow:hidden;overscroll-behavior:contain}
+#shotdlg h1{font:700 22px "Barlow Condensed",sans-serif;margin:0 0 4px}#shotdlg img{display:block;width:100%;height:auto;margin:12px 0 0;border:1px solid var(--line);border-radius:6px}#shotdlg form{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px}#shotdlg a{font-weight:600}
+#toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:2000;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow-wrap:anywhere}
+.cardhead{display:flex;align-items:flex-start;gap:8px}.cardhead h2{flex:1}.unsel{min-height:40px;min-width:44px;padding:0 10px;font-size:20px;line-height:1;border-radius:20px;color:var(--mute);margin-left:6px}
+.fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
+.tr{font:700 22px system-ui,sans-serif;vertical-align:2px}.tr-rising{color:#c4262e}.tr-falling{color:#2e8b57}.tr-steady{color:var(--mute)}.spark{display:block;color:var(--water)}.sparkbox span{font-size:13px;color:var(--mute)}
+.glance{margin:6px 0;padding-left:18px}.glance li{margin:3px 0}
+.best{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:0 0 12px}.best summary{font:700 20px "Barlow Condensed",sans-serif}.best ol{margin:8px 0;padding-left:22px}.best li{margin:6px 0}
+.rng{margin:8px 0}.rng p{margin:4px 0;font-size:15px}
+.bar{position:relative;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.bar i{display:block;height:100%}.bar .l{background:#8aa0ad}.bar .g{background:#2e8b57}.bar .a{background:var(--warm)}.bar .r{background:var(--acc)}
+.rng h4{margin:0 0 4px;font:600 12px system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.bar.hist{height:6px;margin:2px 0}.bar.hist .l{background:#cfe0ea}.bar.hist .g{background:#8db8d3}.bar.hist .a{background:#4f8bb3}.bar.hist .r{background:#24577c}
+.bar b{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--card)}
+.sp{margin:2px 0 8px;font-size:15px}
+.warn{color:var(--acc);font-weight:600;font-size:15px}
+.upd{display:block;margin-top:6px;font-size:14px;color:#b9c6c1}
+.totop{margin:12px 0 0;text-align:right;font-weight:600}
+#totop-btn{position:fixed;right:16px;bottom:16px;z-index:5;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;padding:10px 16px;border-radius:24px;box-shadow:0 2px 8px #0004;opacity:0;pointer-events:none;transition:opacity .2s}
+#totop-btn.show{opacity:1;pointer-events:auto}
+.signs{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 10px;font-size:14px;font-weight:600}
+.sign{display:inline-flex;align-items:center;gap:5px}
+.sign svg{width:22px;height:20px;flex:none}
+.stocked{display:inline-block;background:light-dark(#e3f3e6,#16301d);border-left:4px solid #1f7a3a;padding:4px 10px;border-radius:4px;margin:0 0 10px;font-weight:600}
+</style>
+</head>
+<body>
+<header id="top"><div class="in">
+<h1>Fisherman's Friend <span style="font-weight:600;opacity:.8">- Piedmont Edition</span></h1>
+<p>Live flows, water temperature, weather, regulations, stocking and this season's flies for every water within 120 miles of Winston-Salem, from the Blue Ridge in North Carolina to southwest Virginia and Roanoke.</p>
+<span class="season" id="season">Season</span>
+<span class="upd" id="upd">Loading live conditions…</span>
+<div class="theme" role="group" aria-label="Color theme"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+</div></header>
+<main>
+<section class="mapbox" aria-label="Map of waters">
+<div class="mapswitch" role="group" aria-label="Map style"><button id="m-topo" aria-pressed="true">Topo map</button><button id="m-simple" aria-pressed="false">Simple map</button></div>
+<div id="map" role="region" aria-label="Map of waters within 120 miles of Winston-Salem"></div>
+<div class="layers" id="layers">
+<label><input type="checkbox" id="l-streams" checked>Trout streams</label>
+<label><input type="checkbox" id="l-forest">National Forest land</label>
+<label><input type="checkbox" id="l-land">State and game lands</label>
+<label title="Land status comes from public datasets, can be wrong or out of date, is not a survey or legal advice; confirm access and get permission."><input type="checkbox" id="l-access">Land access on trout streams</label>
+<label id="l-parkway-box" hidden><input type="checkbox" id="l-parkway" checked>Blue Ridge Parkway</label>
+</div>
+<div class="legend"><span><i style="background:var(--water)"></i>Trout</span><span><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span class="lineleg"><b style="background:#1d4f9c"></b>Wild</span><span class="lineleg"><b style="background:#1f7a3a"></b>Stocked</span><span class="lineleg"><b style="background:#111"></b>Delayed Harvest</span><span class="lineleg"><b style="background:#c4262e"></b>Catch and release or special</span><span class="pwleg" id="pwleg" hidden><em></em>Blue Ridge Parkway</span><span>Stream lines and pins are approximate</span><span class="touchhint">Pinch to zoom. Use two fingers to move the map.</span></div>
+</section>
+<section>
+<div class="filters" role="group" aria-label="Filter waters">
+<button id="f-all" aria-pressed="true">All waters</button>
+<button id="f-trout" aria-pressed="false">Trout</button>
+<button id="f-warm" aria-pressed="false">Warmwater</button>
+<button id="f-stk" aria-pressed="false">Recently stocked</button>
+<button id="f-mine" aria-pressed="false">★ My waters</button>
+<button id="near" aria-pressed="false" title="Sort by distance from you. Your location stays on this device.">📍 Near me</button>
+<button id="pickbtn" aria-expanded="false" aria-controls="picker">🎲 Pick a stream for me</button>
+<span class="states" role="group" aria-label="Filter by state"><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></span>
+<input id="q" type="search" placeholder="Search waters, launches, sections" aria-label="Search waters, launches and sections" autocomplete="off" style="flex:1;min-width:150px;max-width:260px">
+</div>
+<div id="picker" class="picker" hidden></div>
+<div class="tagbar" id="tagbar" role="group" aria-label="Filter by tag"></div>
+<div class="regbar"><label for="reg">Trout type</label> <select id="reg"></select> <a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a> <span id="count" class="note" aria-live="polite"></span><button id="reset" type="button" hidden>✕ Reset filters</button></div>
+<div id="brief"></div>
+<div id="alerts"></div>
+<div id="best"></div>
+<div id="list"></div>
+</section>
+</main>
+<footer>
+<p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> (plus <a href="https://www.deq.virginia.gov/">Virginia DEQ</a> gauges it serves) and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Live data updates every few hours; the top of the page says when it last updated. Where no gauge measures water temperature, an estimate (marked "est.") comes from <a href="https://www.weather.gov/">National Weather Service</a> air temperature observations, using a model fit to USGS water temperature history and <a href="https://open-meteo.com/">Open-Meteo</a> historical weather (ERA5; contains modified Copernicus Climate Change Service information). It is typically within 3°F (<a href="https://github.com/blckbeardog/guides-friend/blob/main/scripts/temp-calibration.md">how it was tested</a>), not for tailwaters or lakes. "Typical for this month" bars come from USGS daily flow history. Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC regulations: <a href="https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations">warmwater</a> and mountain trout by county (<a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m">A to M</a>, <a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-n-z">N to Z</a>). NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://ncwildlife.gov/media/3080/download">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
+<p id="pnote">* Expected bite from air pressure: anglers widely report fish feeding more as pressure falls ahead of a front and less under the high pressure after it passes (<a href="https://dwr.virginia.gov/blog/fish-bite-in-the-rain/">Virginia DWR</a>, <a href="https://fw.ky.gov/Fish/Pages/Best-Weather-Trends-for-Spring-Fishing.aspx">Kentucky Fish and Wildlife</a>). This is angler experience, not a proven effect: a <a href="https://pines.bemidjistate.edu/j-earth-life-sci/50/">2014 Bemidji State lab study</a> found no effect of pressure on yellow perch feeding. It is never used to rank waters.</p>
+<p>Data credits: Storm and flood warnings are <a href="https://www.weather.gov/">National Weather Service</a> warnings in effect at each water's map pin (or, for warnings issued by zone, its forecast zone or county), checked at each data update, every few hours, so a new warning can take hours to show. This site is not a warning service: check weather.gov or a weather radio before you go. Air pressure is the latest reading at the nearest <a href="https://www.weather.gov/">National Weather Service</a> observation station, with its change over about 3 hours; readings older than 3 hours are not shown. Wind is the National Weather Service hourly forecast for the hour that covers now. Land access along trout streams from <a href="https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview">USGS GAP PAD-US 4.1</a> (2025) with the state and Forest Service land layers below; it can be wrong or out of date and is not a survey or legal advice. Rain in the watershed comes from <a href="https://waterdata.usgs.gov/">USGS</a> rain gauges inside each river gauge's watershed as mapped by the <a href="https://waterdata.usgs.gov/blog/nldi-intro/">USGS NLDI</a>; travel times are estimates from past rises. Float ranges from <a href="https://www.howsyourriver.com/">HowsYourRiver</a> (New River), <a href="https://www.americanwhitewater.org/">American Whitewater</a> reviewers (Smith River) and <a href="https://www.greatoutdoorprovision.com/">Great Outdoor Provision Co.</a> (Dan River). Cited fly notes, and this month's hatches on NC trout streams, from the <a href="https://www.ncwildlife.gov/media/3078/download">North Carolina Hatch Chart</a> (NCWRC and NC Trout Unlimited) and Virginia DWR smallmouth articles. Virginia trout waters and boat ramps from <a href="https://dwr.virginia.gov/">Virginia Department of Wildlife Resources</a> map layers. Virginia trout stockings from the <a href="https://dwr.virginia.gov/fishing/trout-stocking-schedule/">Virginia DWR daily trout stocking report</a>, and planned dates from its <a href="https://dwr.virginia.gov/fishing/trout/monthly-trout-stocking-schedule/">monthly trout stocking schedule</a>; planned dates can change, and a stocking shows as done only once the daily report lists it. Blue Ridge Parkway fishing rules from the Parkway's <a href="https://www.nps.gov/blri/learn/management/compendium-cfr-2-3.htm">Superintendent's Compendium</a> and <a href="https://www.nps.gov/blri/planyourvisit/fishing.htm">fishing page</a>, and the Virginia National Forest Permit rule from <a href="https://dwr.virginia.gov/fishing/regulations/licenses/">Virginia DWR</a>. NC trout stockings from the <a href="https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx">NC Wildlife Resources Commission</a> and its <a href="https://www.ncwildlife.gov/delayed-harvest-schedule">Delayed Harvest schedule</a>, kept as a stocking history; 2026 stocking context from NCWRC and NewsChannel 9; NC trout stream locations from the NCWRC Public Mountain Trout Waters layer. Virginia wild trout streams from the Virginia DWR trout layer. National Forest land from the USDA Forest Service. NC game lands from the <a href="https://www.ncwildlife.gov/">NC Wildlife Resources Commission</a>; NC state parks, state forests and WRC land from the NC State Property Office state-owned land layer (via <a href="https://www.nconemap.gov/">NC OneMap</a>); Virginia Wildlife Management Areas from Virginia DWR. NC road closures from <a href="https://www.drivenc.gov/">NCDOT DriveNC</a>. Road crossings are public road bridges and culverts on the mapped trout streams, from the <a href="https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_Bridges/MapServer">NCDOT Bridge Locations</a> and <a href="https://services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/VDOT_Structures/FeatureServer">VDOT Structures</a> inventories, leaving out roads closed to walkers (NCDOT access control layer and VDOT's roads prohibited to pedestrians); a crossing is not a parking area or permission to cross the land beside it. Land boundaries are approximate; private property is possible anywhere. Basemap from USGS The National Map. State lines on the Simple map from US Census TIGER 2015 boundaries, as published by the <a href="https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_State_01/MapServer">USDA Forest Service</a>; city markers are approximate. Parkway alerts and boundary from the National Park Service. River camera photos from the <a href="https://api.waterdata.usgs.gov/docs/nims">U.S. Geological Survey National Imagery Management System</a> (public domain), copied at each data update with the time each was taken; the cameras post in daylight only, and a photo over 3 hours old is not shown. Where USGS has no current gauge, gauge height comes from the <a href="https://fiman.nc.gov/">NC Emergency Management FIMAN</a> network (provisional).</p>
+<p><a href="admin.html">Data health</a> · <a id="lay" href="./">Use the new layout</a></p>
+<p>&copy; 2026 Fisherman's Friend - Piedmont Edition. All rights reserved. Site design, text and compilation may not be copied or republished without permission. Government data shown here (USGS, NWS, NCWRC, Virginia DWR, NC Emergency Management, USDA Forest Service, National Park Service) remains public and belongs to its sources, credited above. Maps and images supplied by others belong to their creators.</p>
+</footer>
+<a href="#top" id="totop-btn" aria-label="Back to top">↑ Top</a>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module">
+// The site's own modules are imported with ?v= set to the first 8 hex digits of the file's SHA-256 (npm run validate
+// checks it and prints the new value when a file changes), so a phone fetches the new copy after an update instead of
+// pairing this page with an old copy from its cache. New waters.json sections are read through DATA, which every
+// version of waters.js exports, so even an old copy can't stop the page from starting (blank page, Dec 27, 2026).
+import {STYLES,NEAR_MI,spin} from './picker.js?v=bdcca816';
+import {REGION,WATERS as W,FLIES,NC_STOCK_NOTE,SEASONS,seasonOf,LAUNCHES,LAUNCH_EASE,LAUNCH_SRC,LAUNCH_EXTRA,FLOATS,ACCESS,RANGES,NCSIGNS,CLASSES,STOCKMATCH,VACLASS,VASTOCKMATCH,DATA} from './waters.js?v=4678742b';
+// USGS river camera per water id (waters.json cams)
+const CAMS=DATA.cams||{};
+// Gauge ids: plain numbers are USGS; an agency prefix (VA087- = Virginia DEQ) is another agency's gauge served by USGS Water Data.
+const mlid=id=>/-/.test(id)?id:'USGS-'+id,usgs=id=>'https://waterdata.usgs.gov/monitoring-location/'+mlid(id)+'/',GAG={VA087:'Virginia DEQ'},gname=id=>{const m=/^([A-Z]{2}\d{3})-(.+)$/.exec(id);return m?(GAG[m[1]]||m[1])+' gauge '+m[2]:'USGS gauge '+id};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date(),si=seasonOf(now.getMonth());
+document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
+let PKA=0,filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null,RAIN=null,ACC=null,HIST=null,SH=null,CROSS=null;
+// State from the county part of the area line (before the first " · "): Virginia waters say VA; the rest are in NC
+// (Price Lake's area line names only the Parkway). Only the county part counts, because "Surry Co., NC · Virginia line
+// to NC 89 bridge" is an NC water (scripts/update.mjs reads it the same way).
+const stateOf=w=>/\b(VA|Virginia)\b/.test(w.a.split(' · ')[0])?'VA':'NC';
+// Trout regulation and stocking types: NC classes (CLASSES) and Virginia categories (VACLASS).
+const REGT=[['HS','Hatchery Supported (NC)'],['DH','Delayed Harvest'],['WT','Wild Trout'],['CR','Catch and Release'],['SR','Special Regulation'],['A','Category A (VA)'],['B','Category B (VA)'],['C','Category C (VA)'],['FF','Fee Fishing (VA)']];
+function regOf(w){const r=new Set([...(CLASSES[w.id]||[]),...(VACLASS[w.id]||[])]);if(D.wild[w.id])r.add('WT');return[...r]}
+// One trout type filter over both states' systems. NC: Hatchery Supported, Delayed Harvest, Wild Trout, Catch and Release, Special Regulation.
+// VA: stocked Categories A, B and C (the VA counterpart of NC Hatchery Supported), Delayed Harvest, Fee Fishing, special regulation and catch and release.
+const TTYPE=[['wild','Wild trout'],['stocked','Stocked (any)'],['dh','Delayed Harvest'],['hs','Hatchery Supported (NC) or Category A, B, C (VA)'],['sr','Special regulation or catch and release']];
+function ttOf(w){if(w.k!='trout')return[];const r=regOf(w),t=tagsOf(w),o=[];
+if(t.includes('wild'))o.push('wild');
+if(t.includes('stocked')||r.some(k=>['A','B','C','DH','FF','HS'].includes(k)))o.push('stocked');
+if(t.includes('dh')||r.includes('DH'))o.push('dh');
+if(r.some(k=>['HS','A','B','C'].includes(k)))o.push('hs');
+if(r.includes('CR')||r.includes('SR'))o.push('sr');return o}
+function vaChips(w){const v=(VACLASS[w.id]||[]).filter(k=>['A','B','C','FF'].includes(k));return v.length?`<div class="tags">${v.map(k=>{const n=REGT.find(x=>x[0]==k)[1].replace(' (VA)','')+' · VA';return k=='FF'?`<span class="chip va">${n}</span>`:chipBtn('hs',n,'')}).join('')}</div>`:''}
+// Tags per water. Wild: NC current digest (CLASSES) or Virginia DWR wild trout layer (data/derived.json).
+const PARKWAY_IDS=['boonefork'];
+// Shown on the Floatable filter, chip and card.
+const FLOATDEF='Floatable means a published paddling source gives a flow range for running this stretch by boat; the card compares it with the live gauge.';
+const TAGS=[['wild','Wild trout'],['stocked','Stocked'],['dh','Delayed Harvest'],['warm','Warmwater'],['forest','National Forest'],['parkway','Parkway'],['public','State or game land'],['road','Road closure nearby'],['toowarm','Too warm for trout'],['cool','Cool trout water'],['pubreach','Public access mapped'],['private','Private land possible'],['float','Floatable'],['ref','Reference only']];
+// Tier: full = live gauge plus a range (local estimate or monthly history); gauge = live gauge, no range;
+// ref = no gauge, so reference only (regulations, stocking, access, flies). Reference waters are never ranked.
+const tierOf=w=>!(w.usgs||w.fiman)?'ref':(RANGES[w.id]||(w.usgs&&BANDS&&BANDS.gauges&&BANDS.gauges[w.usgs]))?'full':'gauge';
+function tagsOf(w){const c=CLASSES[w.id]||[],t=[];
+if(c.includes('WT')||D.wild[w.id]||w.id=='boonefork')t.push('wild');
+if(w.k=='trout'&&(w.st||c.includes('HS')||c.includes('DH')))t.push('stocked');
+if(c.includes('DH')||/Delayed Harvest/i.test(w.reg))t.push('dh');
+if(w.k=='warm')t.push('warm');
+if(D.forest[w.id])t.push('forest');
+if(PARKWAY_IDS.includes(w.id)||(PW&&inPoly(PW,w.lon,w.lat)))t.push('parkway');
+const L=(D.land||{})[w.id];if(L)t.push('public');
+const AC=ACC&&ACC.w&&ACC.w[w.id];if(AC){if(AC.p>0)t.push('pubreach');else t.push('private')}else if(!L&&!t.includes('forest')&&!t.includes('parkway'))t.push('private');
+if(ROADS[w.id])t.push('road');
+const tc=w.k=='trout'&&wtemp(C[w.id]);if(tc){const F=tc.F;if(F>=68)t.push('toowarm');else{const m=new Date().getMonth();if(m>=5&&m<=8)t.push('cool')}}
+if(FLOATS[w.id])t.push('float');if(tierOf(w)=='ref')t.push('ref');return t}
+function inRing(r,x,y){let k=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)k=!k}return k}
+function inPoly(fc,x,y){for(const f of fc.features||[fc]){const g=f.geometry||f;const P=g.type=='Polygon'?[g.coordinates]:g.type=='MultiPolygon'?g.coordinates:[];for(const p of P)if(inRing(p[0],x,y)&&!p.slice(1).some(h=>inRing(h,x,y)))return true}return false}
+// Card chips are buttons: a tap shows only waters with that tag (wild, stocked and Delayed Harvest set the Trout
+// type filter; the rest set the tag filter), and a second tap clears it.
+const TT_CHIP=['wild','stocked','dh','hs'];
+const chipOn=k=>TT_CHIP.includes(k)?reg==k:tag==k;
+function chipBtn(k,label,title){const on=chipOn(k);return`<button type="button" class="chip" data-chip="${k}" aria-pressed="${on}" title="${on?'Showing only these. Tap to show all':(title?title+' ':'')+'Tap to show only waters with this tag'}">${label}</button>`}
+function tagChips(w){const t=tagsOf(w).filter(k=>k!='warm');return t.length?`<div class="tags">${t.map(k=>chipBtn(k,TAGS.find(x=>x[0]==k)[1],k=='float'?FLOATDEF:'')).join('')}</div>`:''}
+const LANDK={gl:'NC game land',sp:'NC state park',sf:'NC state forest',wrc:'NC Wildlife Resources Commission land',wma:'Virginia Wildlife Management Area'};
+// Land status along trout streams (data/access.json and access.geojson, built by scripts/build_access.py from
+// USGS PAD-US 4.1 and the state and federal land layers). Owner type only, never owner names.
+const LDIS='Land status comes from public datasets, can be wrong or out of date, is not a survey or legal advice; confirm access and get permission.';
+const ACOL={p:'#1a9850',r:'#d97706',u:'#8a8f98'},ALAB={p:'Public access',r:'Restricted or closed',u:'Unknown, assume private'};
+function accPopup(p){return`<b>${esc(p.n||'Trout stream')}</b><br>${ALAB[p.a]}${p.m&&p.m!='unknown'?' ('+esc(p.m)+' land)':''}<br><span class="note">USGS PAD-US 4.1 and state land layers. ${LDIS}</span>`}
+function accLine(w){const a=ACC&&ACC.w&&ACC.w[w.id];if(!a)return'';const t=a.p+a.r+a.u,f=x=>x.toFixed(1);
+return`<p class="note">Land along the mapped trout stream near the pin: ${a.p?f(a.p)+' mi public access':'no public access mapped'}${a.r?', '+f(a.r)+' mi restricted':''}${a.u?', '+f(a.u)+' mi unknown (assume private)':''} of ${f(t)} mi. Turn on "Land access on trout streams" on the map to see where. ${LDIS}</p>`}
+function landLine(w){if(ACC&&ACC.w&&ACC.w[w.id])return accLine(w);const L=(D.land||{})[w.id];if(L)return`<p class="note">Public land near the pin: ${esc(L.n)} (${LANDK[L.k]||'public land'}). Check posted rules and boundaries.</p>`;return tagsOf(w).includes('private')?`<p class="note">No public land is mapped at the pin, so private property is possible. Check access before you fish.${CLASSES[w.id]?' NC Public Mountain Trout Waters can cross private land that is open to fishing; respect posted signs.':''}</p>`:''}
+function roadLine(w){const R=ROADS[w.id];if(!R)return'';const dt=x=>x?new Date(x).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';return`<details class="alerts"><summary>Road closure${R.length>1?'s':''} within 5 miles (${R.length})</summary>${R.map(c=>`<p><b>${esc(c.road)}</b>${c.county?' · '+esc(c.county)+' Co.':''} · ${(c.km*0.621).toFixed(1)} mi from the pin${c.full?' · all lanes':''}<br>${esc(c.desc)}${c.end?'<br><span class="note">Planned end '+dt(c.end)+'</span>':''}</p>`).join('')}<p class="note">From <a href="https://www.drivenc.gov/">NCDOT DriveNC</a>. Check DriveNC before you drive.</p></details>`}
+function wildLine(w){const d=D.wild[w.id];if(!d)return'';const sp=(d.sp||[]).join(', ');return`<p class="note">Wild trout (Virginia DWR): ${esc(d.n)}, class ${esc(d.cls||'?')}${sp?', '+esc(sp):''}. Many wild streams cross private land.</p>`}
+// NC trout sign triangle in the official colors.
+function signs(w){const c=CLASSES[w.id];if(!c)return'';return`<div class="signs">${c.map(k=>{const s=NCSIGNS[k];return`<span class="sign" title="${s.name}"><svg viewBox="0 0 24 22" width="22" height="20" aria-hidden="true"><path d="M12 1.5 23 20.5H1Z" fill="${s.edge}" stroke="#555" stroke-width=".8"/><path d="M12 6.5 18.6 18H5.4Z" fill="${s.fill}"/></svg>${s.name}</span>`}).join('')}</div>`}
+// The newest stocking on record for a water: stocking-history.json, or the live report while that file loads.
+// { last: { date, cls, src, n? }, S: the sources, at: where the fish went (see secs), days: calendar days ago } or null.
+function lastStock(w){const va=!!VASTOCKMATCH[w.id],nc=!!STOCKMATCH[w.id];if(!nc&&!va)return null;
+let recs=((SH&&SH.w)||{})[w.id]||[],S=(SH&&SH.sources)||{};
+if(!recs.length&&STK){recs=((STK.hits||{})[w.id]||[]).map(h=>({date:h.date,cls:h.cls,src:va?'va':'nc',n:String(h.stream||'').replace(/\s*\[[^\]]*\]\s*/g,' ').trim()}));S={nc:{t:'NCWRC daily trout stockings',u:STK.source},va:{t:'Virginia DWR trout stocking report',u:(STK.va||{}).source}}}
+const today=new Date().toISOString().slice(0,10),last=recs.filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date))[0];
+return last?{last,S,at:secs(recs.filter(r=>r.date==last.date&&r.src==last.src),w),days:daysAgo(last.date)}:null}
+// Calendar days from a YYYY-MM-DD date to today, local time.
+function daysAgo(d){const t=new Date();t.setHours(12,0,0,0);return Math.round((t-new Date(d+'T12:00:00'))/864e5)}
+// Stocking line on the card: NCWRC daily stockings and Delayed Harvest schedule, Virginia DWR stocking report.
+function stocked(w){const L=lastStock(w);if(!L)return'';const{last,S,at,days}=L,fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+// Since: Virginia records start with the season read from DWR's report (sources.va.since), others with the site's start.
+const since=new Date(((S[last.src]||{}).since||(SH&&SH.since)||'2026-11-01')+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}),rec=` Records on this site start ${since}.`;
+const src=S[last.src]||{},link=src.u?`<a href="${src.u}">${esc(src.t)}</a>`:esc(src.t||''),what=`${fmt(last.date)} (${esc(last.cls)})${at?' at '+esc(at):''}`;
+return(days<=21?`<p class="stocked">Recently stocked: ${what}. Source: ${link}.${rec}</p>`:`<p class="note">Last stocked: ${what}. Source: ${link}.${rec}</p>`)}
+// Where the fish went, as the source names it ("Cripple Creek (Collins Cove)", "Fox Creek and Middle Fox Creek"):
+// shown when a name differs from the card's own name, which it would only repeat otherwise.
+const secs=(L,w)=>{const base=w.n.replace(/\s*\(.*?\)\s*/g,' ').trim().toLowerCase(),N=[...new Set(L.map(r=>r.n).filter(Boolean))];return N.some(n=>n.toLowerCase()!=base)?N.join(' and '):''};
+// Next planned stocking from the Virginia DWR monthly trout stocking schedule (conditions.json stocking.va.plan),
+// only while the date is ahead and the schedule was read in the last 2 days. A planned date is never shown as stocked:
+// "Last stocked" above comes only from the daily report.
+const ymdLocal=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function planned(w){const P=STK&&STK.va&&STK.va.plan;if(!VASTOCKMATCH[w.id]||!P||!P.fetched||Date.now()-Date.parse(P.fetched)>2*864e5)return null;
+const t=ymdLocal(),x=((P.next||{})[w.id]||[]).find(r=>r.date>=t);return x?{date:x.date,today:x.date==t,P}:null}
+function planLine(w){const x=planned(w);if(!x)return'';const d=new Date(x.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+return`<p class="note plan">Next planned stocking: ${x.today?'today, ':''}${d} (<a href="${x.P.source}">Virginia DWR monthly schedule</a>; dates can change).</p>`}
+// Recently stocked (Dec 28, 2026): one short row per water, newest stocking first, in three groups (the last 14 days,
+// 15 to 30 days, earlier this season), each with its flow verdict so a blown-out creek doesn't look like a good bet.
+// "Coming up" lists Virginia's planned dates on their own, never mixed with stockings. A row opens the water's full
+// card in place. Follows the search, the state and the other filters; the season starts October 1.
+let STKV='done';
+function season0(){const t=ymdLocal(),y=+t.slice(0,4);return(+t.slice(5,7)>=10?y:y-1)+'-10-01'}
+function inStk(w){if(STKV=='next')return!!planned(w);const L=lastStock(w);return!!L&&L.last.date>=season0()}
+const dAgo=n=>n<=0?'Today':n==1?'Yesterday':n+' days ago',mday=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+// The reading a row shows: flow, or gauge height where the gauge has no flow or Bill's range is in feet, with its age;
+// never a reading over 24 hours old, and a kept reading says so.
+function nowRead(w){const c0=C[w.id]||{},R=RANGES[w.id],f=fresh(c0.flow),h=fresh(c0.height),T=trend(w),arr=u=>T&&T.u==u?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':'';
+if(f&&!(R&&R.unit=='ft'&&h))return{v:Math.round(f.value)+' cfs'+arr('cfs'),r:f};
+if(h)return{v:h.value.toFixed(2)+' ft'+arr('ft'),r:h};
+return{v:w.usgs||w.fiman?'No reading':'No gauge'}}
+function srow(w,mid,right){const k=w.id+'|stk',open=OPEN.has(k),r=nowRead(w),fc=STKV=='done'&&flowChip(w);
+const rt=right||r.v+(r.r?`<small>${r.r.stale?'last good reading, ':''}${agoT(r.r.time)}</small>`:'');
+return`<li id="s-${w.id}"><details class="srow" data-k="${k}" data-id="${w.id}"${open?' open':''}><summary><span class="nm">${esc(w.n)}</span><span class="r">${rt}</span><span class="ar">${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</span>${mid}${fc?`<span class="vd ${fc[0]}">${esc(fc[1])}${fc[2]?' <small>(local estimate)</small>':''}</span>`:''}</summary><div class="sbody">${open?card(w):''}</div></details></li>`}
+function sgroup(n,h,sub,rows){return rows.length?`<h3 class="sh" id="sg-${n}">${h} <small>${sub}</small></h3><ul class="slist" aria-labelledby="sg-${n}">${rows.join('')}</ul>`:''}
+function stockView(){const A=W.filter(hit),fy=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'});
+const seg=`<div class="seg2" role="group" aria-label="Stockings">${[['done','Already stocked'],['next','Coming up']].map(([k,t])=>`<button data-stkv="${k}" aria-pressed="${STKV==k}">${t}</button>`).join('')}</div>`;
+if(STKV=='next'){const P=STK&&STK.va&&STK.va.plan,fresh2=P&&P.fetched&&Date.now()-Date.parse(P.fetched)<=2*864e5;
+const L=A.map(w=>({w,x:planned(w)})).sort((a,b)=>a.x.date.localeCompare(b.x.date)||a.w.n.localeCompare(b.w.n));
+const rows=L.map(({w,x})=>{const N=P.next[w.id]||[],at=secs(N.filter(r=>r.date==x.date).map(r=>({n:r.stream})),w),later=[...new Set(N.filter(r=>r.date>x.date).map(r=>mday(r.date)))];
+const mid=[at&&esc(at),later.length&&'then '+later.join(', ')].filter(Boolean).join(' · ');
+return srow(w,mid?`<span class="sd">${mid}</span>`:'',`${x.today?'Today':mday(x.date)}<small>planned</small>`)});
+return seg+(rows.length?sgroup(4,'Planned, not stocked yet','Virginia only. Dates can change.',rows)+`<p class="note">From the ${lk('Virginia DWR monthly trout stocking schedule',P.source)}, read ${ago(P.fetched)}. Only the daily stocking report means a water was stocked.</p>`
+:`<p class="note">${fresh2?'No planned Virginia stockings ahead for the waters shown.':'The Virginia DWR monthly schedule hasn’t been read in the last 2 days, so no planned dates are shown.'}</p>`)}
+const L=A.map(w=>({w,L:lastStock(w)})).sort((a,b)=>b.L.last.date.localeCompare(a.L.last.date)||a.w.n.localeCompare(b.w.n));
+const row=({w,L})=>{const x=L.last.src=='dh'?(L.at?L.at+', ':'')+'per NCWRC schedule':L.at;return srow(w,`<span class="sd"><b>${dAgo(L.days)}, ${mday(L.last.date)}</b>${x?' · '+esc(x):''}</span>`)};
+const g=(a,b)=>L.filter(o=>o.L.days>=a&&o.L.days<=b).map(row),S=(SH&&SH.sources)||{};
+const h=sgroup(1,'Last 14 days','Newest first',g(-9,14))+sgroup(2,'15 to 30 days ago','Newest first',g(15,30))+sgroup(3,'Earlier this season','Since October 1',g(31,1e4));
+return seg+(h?h+`<p class="note">Virginia: ${lk('Virginia DWR trout stocking report',(S.va||{}).u||(STK&&STK.va&&STK.va.source))}. North Carolina: ${lk('NCWRC daily trout stockings',(S.nc||{}).u||(STK&&STK.source))} and the ${lk('NCWRC Delayed Harvest schedule',(S.dh||{}).u)}, where the date is the scheduled day. Records on this site start ${fy((S.va||{}).since||(SH&&SH.since)||'2026-11-01')} for Virginia and ${fy((SH&&SH.since)||'2026-11-01')} for North Carolina.</p>`
+:`<p class="note">No stockings on record this season for the waters shown.${filtered()&&filter=='stocked'&&(mine||state||tag||reg||qs)?' Clear the search or filters to see more.':''}</p>`)}
+function stockNote(w){const N=NC_STOCK_NOTE;return STOCKMATCH[w.id]&&N?`<p class="note">${esc(N.t)} Sources: ${N.src.map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(', ')}.</p>`:''}
+const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
+// The same, marked with its time, so the shared picture of a card can show the clock time instead (cardShot)
+const agoT=t=>t?`<time datetime="${esc(t)}">${ago(t)}</time>`:'';
+const fT=c=>Math.round(c*9/5+32);
+let simple=(localStorage.getItem('ff-map')||'simple')=='simple'; // simple map is the default
+// Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
+const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem('ff-fav')||'[]')}catch(e){return[]}})());
+function toggleFav(id){FAV.has(id)?FAV.delete(id):FAV.add(id);try{localStorage.setItem('ff-fav',JSON.stringify([...FAV]))}catch(e){}render()}
+let qs='';const hit=w=>(filter=='all'||(filter=='stocked'?inStk(w):w.k==filter))&&(!mine||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||ttOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs)||!!qmatch(w));
+// Search also reads launch, access point and float section names, then the regulation text (where named sections are described).
+const SRCH=Object.fromEntries(W.map(w=>[w.id,[...(LAUNCHES[w.id]||[]).map(l=>['launch',l.n]),...((ACCESS[w.id]||{}).pts||[]).map(l=>['access point',l.n]),...(FLOATS[w.id]?[['float',FLOATS[w.id].from]]:[]),['regulations',w.reg||'']]]));
+function qmatch(w){if(!qs)return null;const m=(SRCH[w.id]||[]).filter(x=>x[1]&&x[1].toLowerCase().includes(qs));return m.length?m:null}
+function matchLine(w){if(!qs||(w.n+' '+w.a).toLowerCase().includes(qs))return'';const m=qmatch(w);if(!m)return'';const named=m.filter(x=>x[0]!='regulations');return`<p class="note match">Matches ${named.length?named.slice(0,3).map(x=>esc(x[0])+': <b>'+esc(x[1].length>70?x[1].slice(0,70)+'…':x[1])+'</b>').join(' · '):'the regulation text'}</p>`}
+// A reading counts as current only if it is under 24 hours old. Older ones are shown as history, never as current.
+const fresh=r=>r&&r.value!=null&&r.time&&Date.now()-new Date(r.time)<864e5?r:null;
+// Water temperature in °F: the gauge reading, or else the estimate from air temperature (est: true).
+const wtemp=c0=>{const r=fresh(c0&&c0.temp);if(r)return{F:fT(r.value),est:false};const e=fresh(c0&&c0.temp_est);return e?{F:fT(e.value),est:true,r:e}:null};
+const tlab=t=>t.est?'est. '+t.F+'°F':t.F+'°F';
+const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+function cfs(w){const c=C[w.id],f=c&&fresh(c.flow);return f?Math.round(f.value):null}
+// Real map: USGS topo basemap, trout stream lines, National Forest land, water pins.
+// One zoomable map for both styles (Topo and Simple). On touch screens one finger scrolls the page and two fingers
+// zoom and move the map, so the map never traps page scrolling. Pins have their own pane so land layers never cover them.
+const TOUCH=matchMedia('(pointer: coarse)').matches;
+const LM=L.map('map',{scrollWheelZoom:false,dragging:!TOUCH,maxZoom:16}).fitBounds([[34.65,-82.05],[37.55,-78.45]]);
+LM.createPane('base').style.zIndex=350;LM.getPane('base').style.pointerEvents='none';LM.createPane('pins').style.zIndex=450;
+// Fit the topo map to the waters once it is visible and sized (a hidden map measures 0 and zooms far out).
+const fitWaters=()=>{LM.invalidateSize();LM.fitBounds(L.latLngBounds(W.map(w=>[w.lat,w.lon])),{padding:[16,16]})};
+// The area this site covers, from region in waters.json.
+L.circle([REGION.lat,REGION.lon],{radius:REGION.radius_mi*1609.344,color:'#d9482b',weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(LM);
+const TILE=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'});
+const SC={HS:'#1f7a3a',DH:'#111111',WT:'#1d4f9c',CR:'#c4262e',SR:'#c4262e',FF:'#7b3fa0'};
+const SN={HS:'Stocked (Hatchery Supported)',DH:'Delayed Harvest',WT:'Wild trout',CR:'Catch and release',SR:'Special regulation',FF:'Fee fishing area'};
+const OV={};
+function streamPopup(p){const vaStock=p.s=='VA'&&p.c=='HS'?'Stocked trout water'+(p.cat?', Category '+p.cat:''):SN[p.c];return`<b>${esc(p.n)}</b><br>${esc(vaStock)}${p.cls?', class '+esc(p.cls):''}${p.sp?'<br>Species: '+esc(p.sp.join(', ')):''}<br><span class="note">${p.s=='NC'?'NCWRC trout waters layer (2015-16 classes, location only)':'Virginia DWR'}. Check current regulations.</span>`}
+async function layer(id,url,opts){try{const r=await fetch(url);if(!r.ok)return null;const j=await r.json();OV[id]=L.geoJSON(j,opts);if(document.getElementById('l-'+id).checked&&(id=='parkway'||!simple))OV[id].addTo(LM);OV[id].bringToBack&&(id=='forest'||id=='land')&&OV[id].bringToBack();return j}catch(e){return null}}
+const pins={};
+for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{pane:'pins',className:w.k=='warm'?'pin-w':'pin-t',radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',()=>pick(w.id,true)).bindTooltip(esc(w.n))}
+// Pins work from the keyboard too: Tab to a pin, Enter or Space opens its card.
+for(const w of W){const e=pins[w.id].getElement();if(e){e.setAttribute('tabindex','0');e.setAttribute('role','button');e.setAttribute('aria-label',w.n);e.dataset.id=w.id}}
+LM.getPane('pins').addEventListener('keydown',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(id,true)}});
+// Simple map layers: state lines (data/states.geojson, US Census TIGER 2015 via the Forest Service, built by
+// scripts/build_states.py), state names and city markers (approximate centers). Loaded the first time Simple is shown.
+const CITIES=[['Winston-Salem',36.10,-80.24],['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Danville',36.585,-79.395],['Roanoke',37.27,-79.94],['Blacksburg',37.23,-80.41],['Marion',36.83,-81.51],['Greensboro',36.07,-79.79],['Raleigh',35.78,-78.64],['Charlotte',35.23,-80.84],['Morganton',35.75,-81.68]];
+const CM=CITIES.map(([n,lat,lon])=>L.marker([lat,lon],{pane:'base',interactive:false,keyboard:false,icon:L.divIcon({className:'city',html:`<i></i><span>${n}</span>`,iconSize:[0,0]})}));
+const SIMPLE=L.layerGroup(CM),SLABS=[];
+// The map scales when zooming but the text does not, so names are placed again at each zoom: NORTH CAROLINA and
+// VIRGINIA first, then each city in CITIES order (Winston-Salem first, so it keeps its place), then the other state
+// names. A city goes below, right of, left of or above its square, or at a corner: the spot that covers no name or
+// square already shown and the least of the water pins, which stay on top (the earlier spot in that list on a tie).
+// With no free spot it may push out cities later in CITIES whose squares are in the way; otherwise it is hidden, as
+// is a city whose square is under a state name, and a state name that would cover anything. Hidden names come back
+// when zoomed in.
+function placeCities(){if(!LM.hasLayer(SIMPLE))return;const R=[],pt=m=>LM.latLngToContainerPoint(m.getLatLng()),
+box=(x,y,w,h,q=1)=>({x:x-q,y:y-q,w:w+2*q,h:h+2*q}),ov=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h,
+P=W.map(w=>LM.latLngToContainerPoint([w.lat,w.lon])),pa=b=>P.reduce((t,q)=>t+Math.max(0,Math.min(b.x+b.w,q.x+8)-Math.max(b.x,q.x-8))*Math.max(0,Math.min(b.y+b.h,q.y+8)-Math.max(b.y,q.y-8)),0);
+// Show everything, measure every name in one pass, place, then set the classes (one layout, not one per name)
+[...CM,...SLABS].forEach(m=>m.getElement()?.classList.remove('h'));
+const S=SLABS.filter(m=>m.getElement()).map(m=>{const e=m.getElement(),s=e.firstChild;return{e,p:pt(m),w:s.offsetWidth,h:s.offsetHeight,main:/^(NORTH CAROLINA|VIRGINIA)$/.test(e.textContent),on:1}}),
+C=CM.map((m,i)=>{const e=m.getElement();if(!e)return null;const s=e.querySelector('span'),p=pt(m);return{i,e,s,p,w:s.offsetWidth,h:s.offsetHeight,sq:box(p.x-3,p.y-3,6,6,0),on:1,k:''}}).filter(Boolean),
+states=main=>S.filter(t=>t.main==main).forEach(t=>{const b=box(t.p.x-t.w/2,t.p.y-t.h/2,t.w,t.h);if(R.some(r=>ov(r,b)))t.on=0;else R.push(b)});
+states(true);for(const c of C)if(R.some(r=>ov(r,c.sq)))c.on=0;
+for(const c of C){if(!c.on)continue;const{p,w,h}=c,O={'':[p.x-w/2,p.y+5],r:[p.x+6,p.y-h/2],l:[p.x-6-w,p.y-h/2],a:[p.x-w/2,p.y-5-h],br:[p.x+4,p.y+3],bl:[p.x-4-w,p.y+3],ar:[p.x+4,p.y-3-h],al:[p.x-4-w,p.y-3-h]};
+let spot=null;Object.keys(O).forEach((k,n)=>{const b=box(...O[k],w,h),x=[...R.filter(r=>ov(r,b)),...C.filter(d=>d!==c&&d.on&&ov(d.sq,b))];
+if(!x.length){const a=pa(b)+n/10;if(!spot||spot[2].length||a<spot[3])spot=[k,b,x,a]}else if(!spot&&x.every(d=>d.i>c.i))spot=[k,b,x]});
+if(!spot){c.on=0;continue}spot[2].forEach(d=>d.on=0);c.k=spot[0];R.push(c.sq,spot[1])}
+states(false);
+for(const t of [...S,...C]){t.e.classList.toggle('h',!t.on);if(t.s)t.s.className=t.k}}
+let STATES=null;
+function simpleBase(){STATES||=fetch('data/states.geojson').then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+L.geoJSON(j,{pane:'base',interactive:false,filter:f=>f.properties.k=='border',style:{className:'sb',weight:1.5,dashArray:'6 5'},attribution:'State lines: US Census TIGER'}).addTo(SIMPLE);
+j.features.filter(f=>f.properties.k=='label').forEach(f=>SLABS.push(L.marker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{pane:'base',interactive:false,keyboard:false,icon:L.divIcon({className:'slab',html:`<span>${esc(f.properties.n)}</span>`,iconSize:[0,0]})}).addTo(SIMPLE)));placeCities()}).catch(()=>{STATES=null})}
+// Topo: USGS basemap plus the layers ticked below the map. Simple: plain background, state lines, cities, Parkway.
+const OVL=['streams','forest','land','access'];
+function applyMode(){if(simple){TILE.remove();OVL.forEach(id=>OV[id]&&OV[id].remove());simpleBase();SIMPLE.addTo(LM);LM.setMaxZoom(13);placeCities()}
+else{SIMPLE.remove();LM.setMaxZoom(16);TILE.addTo(LM);OVL.forEach(id=>{if(!document.getElementById('l-'+id).checked)return;if(OV[id])OV[id].addTo(LM);else if(LAZY[id])lazyLoad(id)})}}
+function drawMap(){const lab=LM.getZoom()>=10;for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w),t=esc(w.n)+(q!=null?' · '+q+' cfs':''),k=on?2:lab&&vis?1:0;
+if(m._k!==k){m.unbindTooltip();m.bindTooltip(k==1?esc(w.n):t,k?{permanent:true,direction:'right',offset:[8,0],className:'plabel'+(k==2?' on':'')}:{});m._k=k}else m.setTooltipContent(k==1?esc(w.n):t)}}
+LM.on('zoomend',drawMap);LM.on('zoomend',placeCities);document.fonts?.ready.then(placeCities);
+['streams','forest','land','access','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{if(id!='parkway'){LON[id]=e.target.checked;try{localStorage.setItem(LKEY,JSON.stringify(LON))}catch(_){}}const o=OV[id];if(!o){if(e.target.checked&&LAZY[id])lazyLoad(id);return}e.target.checked?o.addTo(LM):o.remove()}));
+// 48-hour trend: last reading against the one about 3 hours earlier (from data/history.json).
+function trend(w){const H=HIST&&HIST.w[w.id];if(!H)return null;const v=H.v,idx=v.map((x,i)=>x==null?-1:i).filter(i=>i>=0);if(idx.length<2)return null;
+const last=idx[idx.length-1],prevI=idx.filter(i=>i<=last-3).pop();if(prevI==null)return null;const a=v[prevI],b=v[last],ft=H.u=='ft';
+const d=ft?b-a:(a?(b-a)/a:0),th=ft?.05:.05;const dir=d>th?'rising':d<-th?'falling':'steady';
+const vals=idx.map(i=>v[i]),lo=Math.min(...vals),hi=Math.max(...vals),X=i=>(i/(v.length-1)*118+1).toFixed(1),Y=x=>(hi==lo?14:26-(x-lo)/(hi-lo)*24).toFixed(1);
+const pts=idx.map(i=>X(i)+','+Y(v[i])).join(' ');
+return{dir,arrow:dir=='rising'?'↑':dir=='falling'?'↓':'→',svg:`<svg class="spark" viewBox="0 0 120 28" width="120" height="28" role="img" aria-label="Last 48 hours, ${dir}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`,lo,hi,u:H.u}}
+// One line, only when true: rain in the watershed above this river gauge in the last 24 hours (0.25 in or more on
+// average at the USGS rain gauges there, from data/rain.json), and/or the next gauge upstream on this river rising.
+function upLine(w){const p=[],r=fresh(C[w.id]&&C[w.id].rain24&&{...C[w.id].rain24,value:1}),G=RAIN&&w.usgs&&RAIN.gauges[w.usgs];
+if(r&&r.mean>=.25){const L=G&&G.lag_h;p.push(`<b>Rain in the watershed:</b> ${r.mean.toFixed(2)} in on average over the last 24 hours at ${r.n} USGS rain gauge${r.n>1?'s':''} above this gauge${r.n>1?' (most '+r.max.toFixed(2)+' in)':''}.${L?` Past rises peaked here about ${Math.round(L.lo)} to ${Math.round(L.hi)} hours after the rain (estimate from ${G.storms} past rises).`:''}`)}
+const U=RAIN&&RAIN.up&&RAIN.up[w.id]&&W.find(x=>x.id==RAIN.up[w.id]);const T=U&&trend(U);
+if(T&&T.dir=='rising'&&T.u=='cfs')p.push(`<b>Upstream gauge rising:</b> ${esc(U.n)} gauge, over the last 3 hours.`);
+return p.length?`<p class="note">${p.join(' ')}</p>`:''}
+// Wind: the NWS hourly forecast hour that covers now (conditions.json weather.wind); nothing if no hour covers now.
+function windNow(wx){const H=wx&&wx.wind&&wx.wind.hours,n=Date.now();return(H||[]).find(h=>{const t=Date.parse(h.t);return t<=n&&n<t+36e5})||null}
+const compass=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(((d%360)+360)%360/45)%8];
+const hourOf=t=>new Date(t).toLocaleTimeString([],{hour:'numeric'});
+// Expected bite from the pressure trend: angler advice (Virginia DWR, Kentucky Fish and Wildlife), not proven; sources
+// are in the footer note marked *. Display only; never used in Best water or Pick a stream.
+function presTip(d){if(d==null)return'';return`<span class="ptip">${d<0?'Bite: often picks up when pressure is falling':d>0?'Bite: may be slower when pressure is rising':'Bite: no change expected from pressure'}<a href="#pnote" title="What this is based on">*</a></span>`}
+// NWS storm or flood warning in effect at this water (conditions.json waters.<id>.alerts, checked at each data update):
+// one red line at the top of the card, only while one runs. A warning drops off at its end time, even before the next
+// update. No end time means until further notice (river flood warnings); those drop off when NWS's message expires.
+function nwsLine(w){const n=Date.now(),A=((C[w.id]||{}).alerts||[]).filter(a=>Date.parse(a.ends||a.expires)>n);if(!A.length)return'';
+const a=A[0],t=x=>{const d=new Date(x),o={hour:'numeric',minute:'2-digit'};return d.toDateString()==new Date().toDateString()?d.toLocaleTimeString('en-US',o):d.toLocaleString('en-US',{weekday:'short',...o})};
+return`<p class="nwsw"><span aria-hidden="true">⚠ </span>${esc(a.event)}${a.onset&&Date.parse(a.onset)>n?' from '+t(a.onset):''}${a.ends?' until '+t(a.ends):' until further notice'}${A.length>1?` (and ${A.length-1} more)`:''} · <a href="https://forecast.weather.gov/MapClick.php?lat=${w.lat}&lon=${w.lon}" title="Read it at the National Weather Service">NWS</a></p>`}
+// This month's hatches from the North Carolina Hatch Chart (waters.json hatches, read through DATA; NCWRC and NC Trout
+// Unlimited, month by month). NC trout streams only: the chart covers North Carolina, and lakes and tailwaters hatch on
+// their own schedule. One line with the first three insects and their hook sizes; the full list opens on tap.
+const HATCH=DATA.hatches||null,MONTHS=/^(January|February|March|April|May|June|July|August|September|October|November|December)$/;
+function hatchesNow(w){if(!HATCH||w.k!='trout'||stateOf(w)!='NC'||/tailwater|\b(lake|reservoir|pond)\b/i.test(w.n))return null;
+const m=now.getMonth()+1,g=HATCH.groups.find(g=>g.m.includes(m)),R=g?g.rows.filter(r=>!r.m||r.m.includes(m)):[];return R.length?R:null}
+// The chart prints emergence in title case ("Late March, Morning to Early Afternoon"); show it as a sentence, months kept.
+const sentence=t=>t.replace(/\b[A-Z][a-z]+/g,(x,i)=>i&&!MONTHS.test(x)?x.toLowerCase():x);
+function hatchLine(w){const R=hatchesNow(w);if(!R)return'';const k=w.id+'|hatch';
+return`<details class="hatch" data-k="${k}"${OPEN.has(k)?' open':''}><summary><span>${now.toLocaleDateString('en-US',{month:'long'})} hatches:</span> ${R.slice(0,3).map(r=>esc(r.n)+(r.size?` <span class="sz">#${esc(r.size)}</span>`:'')).join(', ')}${R.length>3?` and ${R.length-3} more`:''}</summary><ul>${R.map(r=>`<li><span>${esc(r.n)}</span>${r.size?`, <span class="sz">size ${esc(r.size)}</span>`:''}. ${esc(sentence(r.when))}. Patterns: ${esc(r.pat)}.</li>`).join('')}</ul></details>`}
+// Card sections the reader opened stay open when the cards are drawn again (after a star, a filter or late data).
+const OPEN=new Set();
+document.getElementById('list').addEventListener('toggle',e=>{const d=e.target,k=d.dataset&&d.dataset.k;if(k)d.open?OPEN.add(k):OPEN.delete(k);
+if(d.open&&d.classList.contains('srow')){const b=d.querySelector(':scope>.sbody'),w=W.find(x=>x.id==d.dataset.id);if(b&&w&&!b.firstChild)b.innerHTML=card(w)}},true);
+// The flow verdict as the card's chip says it: where the current reading sits in Bill's wadeable range (local estimate)
+// or in this month's typical range from USGS daily flows. [chip class, words, 1 if a local estimate] or null.
+function flowChip(w){const c0=C[w.id]||{},R=RANGES[w.id];
+if(R){const rd=R.unit=='ft'?fresh(c0.height):fresh(c0.flow);if(!rd)return null;const v=rd.value,cl=v<R.ideal[0]?'low':v<=R.ideal[1]?'ok':v<=R.high?'mid':'high';
+return[{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-bad'}[cl],cl=='ok'?(R.wade&&v<=R.wade?'Easy wading':'Wadeable'):{low:'Low',mid:'Wade with care',high:'Too high to wade'}[cl],1]}
+const B=w.usgs&&BANDS&&BANDS.gauges[w.usgs],f=fresh(c0.flow);if(!B||!f)return null;
+const[p25,p60,p85]=B.months[new Date().getMonth()+1],v=f.value,cl=v<p25?'low':v<=p60?'ok':v<=p85?'mid':'high';
+return[{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-amber'}[cl],{low:'Low',ok:'Typical',mid:'Above typical',high:'High'}[cl]+' for '+new Date().toLocaleDateString('en-US',{month:'long'})]}
+function live(w){
+const c0=C[w.id]||{},items=[],c={...c0,flow:fresh(c0.flow),height:fresh(c0.height),temp:fresh(c0.temp),flow2:fresh(c0.flow2),xg:(c0.xg||[]).map(x=>({...x,flow:fresh(x.flow)}))};
+const gone=['flow','height','temp'].map(k=>c0[k]).find(r=>r&&r.time&&!fresh(r));
+const T=trend(w),arr=u=>T&&T.u==u?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':'';
+if(c.flow)items.push(`<div><b>${Math.round(c.flow.value)} cfs${T&&T.u=='cfs'?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Flow${w.gproxy?', '+esc(w.gproxy):''} · ${agoT(c.flow.time)}${c.flow.stale?' (last good reading)':''}</span></div>`);
+if(c.height)items.push(`<div><b>${c.height.value.toFixed(2)} ft${T&&T.u=='ft'&&!c.flow?' <span class="tr tr-'+T.dir+'" title="'+T.dir+' over the last 3 hours">'+T.arrow+'</span>':''}</b><span>Gauge height${c.height.src=='fiman'?(w.gproxy?', '+esc(w.gproxy):'')+' · '+agoT(c.height.time)+(c.height.stale?' (last good reading)':''):''}</span></div>`);
+const spark=!!(T&&(c.flow||c.height));if(spark)items.push(`<div class="sparkbox">${T.svg}<span>Last 48 hours: ${T.dir}, ${T.u=='ft'?T.lo.toFixed(2)+' to '+T.hi.toFixed(2)+' ft':Math.round(T.lo).toLocaleString()+' to '+Math.round(T.hi).toLocaleString()+' cfs'}</span></div>`);
+if(c.temp)items.push(`<div><b>${fT(c.temp.value)}°F</b><span>Water temp</span></div>`);
+else if(fresh(c0.temp_est)){const e=c0.temp_est;items.push(`<div><b>est. ${fT(e.value)}°F</b><span>Water temp estimated from air temperature at ${esc(e.station)}, not measured · typically within ${Math.round(e.mae_f||3)}°F</span></div>`)}
+{const h=windNow(c0.weather);if(h)items.push(`<div><b>${h.mph} mph${h.dir!=null?' '+compass(h.dir):''}${h.gust!=null&&h.gust>h.mph?', gusts '+h.gust:''}</b><span>Wind forecast for ${hourOf(h.t)} · NWS</span></div>`)}
+{const P=c0.pressure;if(P&&P.time&&Date.now()-Date.parse(P.time)<=3*36e5){const d=P.d3,dir=d==null?'':d>0?'rising':d<0?'falling':'steady';items.push(`<div><b>${P.value.toFixed(2)} inHg${dir?' <span class="tr tr-steady" title="'+dir+' over about 3 hours">'+(d>0?'↑':d<0?'↓':'→')+'</span>':''}</b><span>Air pressure${dir?', '+dir+(d?' '+Math.abs(d).toFixed(2)+' in':'')+' over 3 hours':''} · NWS station ${esc(P.station)}${P.name?' ('+esc(P.name)+')':''} · ${agoT(P.time)}</span>${presTip(d)}</div>`)}}
+(c.xg||[]).forEach(x=>{if(x.flow)items.push(`<div><b>${Math.round(x.flow.value)} cfs</b><span>${esc(x.label)}</span></div>`)});
+if(c.flow2)items.push(`<div><b>${Math.round(c.flow2.value)} cfs</b><span>${esc(w.gname2||'Second gauge')}</span></div>`);
+// River camera photo (USGS), copied by the updater with the time it was taken. Hidden when over 3 hours old, like air
+// pressure, so night (the cameras post in daylight only) shows none. A photo that fails to load is removed (see below).
+{const K=c0.cam,M=CAMS[w.id];if(M&&K&&K.file&&K.time&&Date.now()-Date.parse(K.time)<=3*36e5)items.push(`<figure class="cam"><img src="${esc(K.file)}?t=${Date.parse(K.time)}" width="${+K.w||720}" height="${+K.h||405}" alt="${esc('Photo from the USGS river camera: '+(K.name||K.cam))}"><figcaption>${esc(M.where)} · ${agoT(K.time)} · USGS</figcaption></figure>`)}
+let warn='';
+// Thresholds from Virginia DWR, "Safe practices for summer trout fishing": trout are most comfortable at or below 68°F;
+// 77°F can be lethal if sustained.
+const WT=w.k=='trout'?wtemp(c0):null,TT=WT?WT.F:null,TW=WT&&WT.est?'Estimated water temperature '+TT+'°F (from air temperature, not a gauge)':'Water at '+TT+'°F';
+if(TT!=null&&TT>=77)warn=`${TW}: dangerous for trout. Virginia DWR says temperatures this high can be lethal if sustained. Please don't fish for trout here today.`;
+else if(TT!=null&&TT>=68)warn=`${TW}: above the 68°F trout comfort limit Virginia DWR gives. Fish early, land fish fast and keep them wet, or pick a colder water.`;
+const R=RANGES[w.id],chips=[];let rng='';
+const B=!R&&w.usgs&&BANDS&&BANDS.gauges[w.usgs];
+if(B&&c.flow){const mo=new Date().getMonth()+1,[p25,p60,p85]=B.months[mo],mn=new Date().toLocaleDateString('en-US',{month:'long'}),v=c.flow.value,max=p85*1.6,pc=x=>Math.max(0,Math.min(100,x/max*100)),seg=(a,b,cl)=>`<i class="${cl}" style="width:${pc(b)-pc(a)}%"></i>`,f=x=>Math.round(x).toLocaleString();
+let st,cl;if(v<p25){st='Low for '+mn+'.';cl='low'}else if(v<=p60){st='Typical for '+mn+'.';cl='ok'}else if(v<=p85){st='Above typical for '+mn+'.';cl='mid'}else{st='High for '+mn+', in the top 15% of days.';cl='high'}
+rng=`<div class="rng ${cl}"><h4>Typical for this month</h4><div class="bar hist">${seg(0,p25,'l')}${seg(p25,p60,'g')}${seg(p60,p85,'a')}${seg(p85,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Typical ${mn} flow ${f(p25)} to ${f(p60)} cfs. High above ${f(p85)} cfs.</p><p class="note">From USGS daily flows ${BANDS.period.slice(0,4)} to ${BANDS.period.slice(-10,-6)} (25th, 60th and 85th percentiles). Not a wading or fishability call.</p></div>`}
+if(R){const ft=R.unit=='ft',rd=ft?c.height:c.flow,u=ft?' ft':' cfs',f=x=>ft?x.toFixed(1):x.toLocaleString();
+const max=R.high*1.35,pc=x=>Math.max(0,Math.min(100,x/max*100)),seg=(a,b,cl)=>`<i class="${cl}" style="width:${pc(b)-pc(a)}%"></i>`;
+let st='',cl='';
+if(rd){const v=rd.value;
+if(v<R.ideal[0]){st='Low. Below the wadeable range.';cl='low'}
+else if(v<=R.ideal[1]){st=R.wade?(v<=R.wade?'In the wadeable range. Easy wading.':'In the wadeable range. Wading gets harder above '+f(R.wade)+u+'.'):'In the wadeable range.';cl='ok'}
+else if(v<=R.high){st='Above the ideal range. Wade with care.';cl='mid'}
+else{st='High. Too high to wade safely.';cl='high'}
+rng=`<div class="rng ${cl}"><h4>Wadeable (local estimate)</h4><div class="bar">${seg(0,R.ideal[0],'l')}${seg(R.ideal[0],R.ideal[1],'g')}${seg(R.ideal[1],R.high,'a')}${seg(R.high,max,'r')}<b style="left:${pc(v)}%"></b></div><p><b>${esc(st)}</b> Wadeable ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}.</p><p class="note">${esc(R.note)} Bill's local estimate, not official.</p></div>`}
+else if(!w.usgs&&!w.fiman)rng=`<p class="note">No live gauge on this water, so flow can't be checked here. ${esc(R.note)}</p>`;
+else rng=`<p class="note">Wadeable (local estimate) ${f(R.ideal[0])} to ${f(R.ideal[1])}${u}. High above ${f(R.high)}${u}. ${esc(R.note)}</p>`}
+{const fc=flowChip(w);if(fc)chips.push(fc)}
+const fl=FLOATS[w.id];let raft='';
+if(fl&&c.flow){const v=c.flow.value,e=fl.est?' (est.)':'';
+const r=!fl.big?(v<fl.min?['low','Below the published minimum of '+fl.min.toLocaleString()+' cfs. Expect to drag.']:fl.max&&v>fl.max?['high','Above '+fl.max.toLocaleString()+' cfs. Experienced boaters only.']:['ok','At or above the published minimum of '+fl.min.toLocaleString()+' cfs.']):v<fl.min?['low','Too low for rafts. Expect scraping below '+fl.min.toLocaleString()+' cfs.']:fl.max&&v>fl.max?['high','Above '+fl.max.toLocaleString()+' cfs. Experienced boaters only.']:v<fl.big?['mid','Small rafts and inflatables float. Larger rafts may scrape until about '+fl.big.toLocaleString()+' cfs'+e+'.']:['ok','Small and large rafts float.'];
+raft=`<p class="raft ${r[0]}"><b>${fl.big?'Rafts':'Floating'}</b> ${esc(r[1])}<br><span class="note">Basis: ${esc(fl.from.replace(/\.$/,''))}. <a href="${fl.src}">Source</a>.${fl.est?' Large raft level is an estimate.':''} ${FLOATDEF}</span></p>`;chips.push([{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-bad'}[r[0]],(fl.big?{low:'Too low for rafts',mid:'Small rafts float',ok:'Rafts float',high:'Experienced boaters only'}:{low:'Too low to float',ok:'Floatable now',high:'Experienced boaters only'})[r[0]]])}
+// Forecast: the next 2 periods; the rest are one tap away.
+const PP=(c.weather&&c.weather.periods)||[],nx=PP.length-2,tile=p=>`<div><b>${esc(p.name)}</b>${esc(p.temp)}°${esc(p.unit)} · ${esc(p.short)}${p.rain?' · '+esc(p.rain)+'% rain':''}<br><span class="note">${esc(p.wind)}</span></div>`;
+const wx=PP.length?`<div class="wx">${PP.slice(0,2).map(tile).join('')}</div>`+(nx>0?`<details class="wxmore" data-k="${w.id}|wx"${OPEN.has(w.id+'|wx')?' open':''}><summary>${nx} more forecast period${nx>1?'s':''}</summary><div class="wx">${PP.slice(2).map(tile).join('')}</div></details>`:''):'';
+// Glance row: the current reading (flow, or gauge height where the gauge has no flow or Bill's range is in feet), the
+// water temperature and the wind forecast for this hour, with the same staleness labels as the full readings below.
+const g=[],t=wtemp(c0),h=windNow(c0.weather),gauge=w.usgs||w.fiman,ftFirst=R&&R.unit=='ft'&&c.height;
+if(c.flow&&!ftFirst)g.push(`<div class="gq"><b>${Math.round(c.flow.value)} cfs${arr('cfs')}</b><span>Flow${w.gproxy?', nearby gauge':''} · ${agoT(c.flow.time)}${c.flow.stale?' (last good reading)':''}</span></div>`);
+else if(c.height)g.push(`<div class="gq"><b>${c.height.value.toFixed(2)} ft${arr('ft')}</b><span>Gauge height${w.gproxy?', nearby gauge':''} · ${agoT(c.height.time)}${c.height.stale?' (last good reading)':''}</span></div>`);
+else if(gauge)g.push(`<div class="gq"><b>No reading</b><span>${gone?'Gauge last reported '+esc(day(gone.time)):'Gauge not reporting'}</span></div>`);
+if(t)g.push(`<div><b>${tlab(t)}</b><span>Water (${t.est?'estimate':'measured'})${!t.est&&c.temp.stale?' (last good reading)':''}</span></div>`);
+if(h)g.push(`<div><b>${h.mph} mph${h.dir!=null?' '+compass(h.dir):''}</b><span>Wind forecast${h.gust!=null&&h.gust>h.mph?', gusts&nbsp;'+h.gust:''}</span></div>`);
+if(g.length&&!gauge)g.unshift(`<div><b>No gauge</b><span>Flow can't be checked here</span></div>`);
+const vr=chips.length?`<div class="verdict">${chips.map(([k,x,e])=>`<span class="${k}">${esc(x)}${e?' <small>(local estimate)</small>':''}</span>`).join('')}</div>`:'';
+// One closed section: every reading in full, the camera, the 48-hour trend, pressure, and the bars and basis behind the
+// chips. A reference-only card with nothing to show at a glance keeps its note in view instead.
+const refTop=!g.length&&!gauge,cool=TT!=null&&TT<68&&new Date().getMonth()>=5&&new Date().getMonth()<=8?`<p class="note"><b>Cool enough for trout:</b> ${TT}°F, under the 68°F comfort limit (Virginia DWR).</p>`:'';
+const sec=(items.length?`<div class="live">${items.join('')}</div>`:'')+cool+(refTop?'':rng)+raft;
+const cam=items.some(x=>x.startsWith('<figure')),pres=!!(c0.pressure&&c0.pressure.time&&Date.now()-Date.parse(c0.pressure.time)<=3*36e5);
+const parts=[cam&&'camera',spark&&'48-hour trend',pres&&'pressure',chips.length?'why we say this':rng&&!refTop?'wadeable range':'reading details'].filter(Boolean),sum=parts.slice(0,-1).join(', ')+(parts.length>1?' and ':'')+parts[parts.length-1];
+const det=sec?`<details class="cond" data-k="${w.id}|cond"${OPEN.has(w.id+'|cond')?' open':''}><summary>${sum[0].toUpperCase()+sum.slice(1)}</summary>${sec}</details>`:'';
+const top=g.length?`<div class="glrow">${g.join('')}</div>`:refTop?(R?rng:'<p class="note">No live gauge on this water. Reference only: regulations, stocking, access and flies.</p>'):'';
+return vr+top+det+(warn?`<p class="warn">${esc(warn)} <a href="https://dwr.virginia.gov/blog/safe-practices-for-summer-trout-fishing/">Source</a></p>`:'')+upLine(w)+wx;
+}
+function launches(w){const L=LAUNCHES[w.id];if(!L)return null;
+const rows=L.map((l,i)=>{const e=LAUNCH_EASE[l.t]||LAUNCH_EASE['?'],g='https://www.google.com/maps/dir/?api=1&destination='+(l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q)),ap=`<a href="https://maps.apple.com/?daddr=${l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q)}">Apple Maps</a>`;
+return `<div class="ln"><div><b>${w.amap?(i+1)+'. ':''}${esc(l.n)}</b> <span class="ease e-${l.t=='?'?'q':l.t=='ramp?'?'rq':l.t}" title="${esc(e[1])}">${esc(e[0])}</span>${l.note?`<br><span class="note">${esc(l.note)}</span>`:''}</div><div class="lk">Directions: <a href="${g}">Google Maps</a>${ap}</div></div>`}).join('');
+const ex=(LAUNCH_EXTRA[w.id]||[]).map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(' · ');
+const am=w.amap?`<a href="${w.amap.u}"><img src="${w.amap.u}" alt="${esc(w.amap.t)}" loading="lazy" style="display:block;width:100%;max-width:520px;height:auto;margin:10px 0 4px;border:1px solid var(--line);border-radius:6px"></a><p class="note">${esc(w.amap.t)}. Numbers match the list above. Base map by West Piedmont PDC, April 2019. Tap to enlarge.</p>`:'';
+return {n:L.length,h:'Boat launches',html:`${rows}${am}${ex?`<p class="note">${ex}</p>`:''}<p class="note">Ease is inferred from the access type in the <a href="${LAUNCH_SRC.u}">${LAUNCH_SRC.t}</a>. The Smith River Blueway does not publish launch types. It is not a site visit.</p>`}}
+function access(w){const A=ACCESS[w.id];if(!A)return null;
+const rows=A.pts.map(l=>{const g='https://www.google.com/maps/search/?api=1&query='+(l.lat!=null?l.lat+','+l.lon:encodeURIComponent(l.q));return `<div class="ln"><div><b>${esc(l.n)}</b>${l.note?`<br><span class="note">${esc(l.note)}</span>`:''}</div><div class="lk"><a href="${g}">Google Maps</a></div></div>`}).join('');
+return {n:A.pts.length,h:'Public access',html:`${rows}<p class="note">Source: <a href="${A.src.u}">${esc(A.src.t)}</a>. Parking is limited, so check the page before you go.</p>`}}
+// Road crossings: public road bridges and culverts on this water's mapped trout stream (data/crossings.json, built by
+// scripts/build_crossings.py from NCDOT and VDOT inventories; freeways and roads closed to walkers left out).
+const xsrc=w=>CROSS.src[stateOf(w)=='VA'?'va':'nc'];
+function crossings(w){const X=CROSS&&CROSS.w&&CROSS.w[w.id];if(!X)return null;const s=xsrc(w);
+const rows=X.map(x=>{const ll=x.lat+','+x.lon,mi=x.km/1.609;return`<div class="ln"><div><b>${esc(x.r)}</b> ${esc(x.t)} <span class="note">· ${mi<0.1?'at the map pin':mi.toFixed(1)+' mi from the pin'}</span></div><div class="lk"><a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}">Street View</a><a href="https://www.google.com/maps/dir/?api=1&destination=${ll}">Google Maps</a><a href="https://maps.apple.com/?daddr=${ll}">Apple Maps</a></div></div>`}).join('');
+return {n:X.length,h:'Road crossings',html:`<p class="note"><b>Roadside: check parking signs and posted land.</b> Public road bridges and culverts on the mapped trout stream, nearest the pin first (straight-line distance), from ${lk(s.t,s.u)}. Freeways and roads closed to walkers are left out.</p>${rows}`}}
+// One closed Access section for launches, public access points and road crossings; the summary says what is inside.
+function accessAll(w){const P=[launches(w),access(w),crossings(w)].filter(Boolean);if(!P.length)return'';
+const pl=(n,a,b)=>n+' '+(n>1?b:a),what=P.map(p=>p.h=='Boat launches'?pl(p.n,'boat launch','boat launches'):p.h=='Public access'?pl(p.n,'access point','access points'):pl(p.n,'road crossing','road crossings')).join(', ');
+const k=w.id+'|acc';return `<details class="access" data-k="${k}"${OPEN.has(k)?' open':''}><summary>Access: ${what}</summary>${P.map(p=>(P.length>1?`<p class="ah">${p.h}</p>`:'')+p.html).join('')}</details>`}
+
+function card(w){
+const wx='https://forecast.weather.gov/MapClick.php?lat='+w.lat+'&lon='+w.lon;
+const links=[`<a href="https://www.google.com/maps/search/?api=1&query=${w.lat},${w.lon}">Google Maps</a>`,`<a href="https://maps.apple.com/?ll=${w.lat},${w.lon}&q=${encodeURIComponent(w.n)}">Apple Maps</a>`,w.usgs&&`<a href="${usgs(w.usgs)}" title="${esc(gname(w.usgs)+(w.gname?' '+w.gname:''))}">${esc(gname(w.usgs).replace(/ \S+$/,''))}</a>`,w.fiman&&!w.usgs&&`<a href="https://fiman.nc.gov/" title="${esc('NC FIMAN gauge '+w.fiman+(w.fname?' '+w.fname:''))}">NC FIMAN gauge</a>`,w.link&&`<a href="${w.link.u}">${esc(w.link.t)}</a>`,`<a href="${wx}">NWS forecast</a>`,`<a href="trip.html?id=${w.id}" title="Print it or keep it for offline use">Trip card</a>`,w.st&&`<a href="${w.st}">Stocking schedule</a>`].filter(Boolean).join('<span aria-hidden="true"> · </span>');
+const hl=hatchLine(w),hk=w.f.includes('free')?'free':w.f[w.f.length-1];
+const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}</b>${esc(FLIES[k].s[si])}${k==hk?hl:''}</div>`).join('');
+const year=w.f.map(k=>{const F=FLIES[k],cit=(F.cited||[]).filter(c=>c.s[si]).map(c=>`<p>${esc(c.s[si])} <span class="note">(<a href="${c.u}">${esc(c.t)}</a>)</span></p>`).join(''),tip=F.tip?`<p class="note">${esc(F.tip)}${F.tipsrc?` (fly list: <a href="${F.tipsrc.u}">${esc(F.tipsrc.t)}</a>)`:''}</p>`:'';return`<details><summary>${cit?'Hatches and all seasons':'All seasons'}: ${F.name}</summary>${cit}${tip}<div class="yr">${SEASONS.map((x,i)=>`<div>${x}</div><div>${esc(F.s[i])}</div>`).join('')}</div></details>`}).join('');
+return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
+<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav share" data-share="${w.id}" aria-label="Share a picture of the ${esc(w.n)} card" title="Share a picture of this card"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button>${sel==w.id?'<button class="unsel" data-unsel aria-label="Deselect this water and go back to the top" title="Deselect and go back to the top">✕</button>':''}</div>
+<div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</div>
+${nwsLine(w)}${matchLine(w)}${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${planLine(w)}${roadLine(w)}
+${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
+${live(w)}
+
+<div>${esc(w.reg)} ${w.v?'<span class="verify">Verify</span>':''}</div>
+${rules(w)}
+${w.phone?`<p class="note"><b>${esc(w.phone)}</b></p>`:''}
+<p class="tlinks">${links}</p>
+${accessAll(w)}
+${flies}${year}${more(w)}
+<div class="cardfoot">${sources(w)}<a href="#top">Back to top ↑</a></div>
+</article>`;
+}
+// Blue Ridge Parkway fishing rules and the Virginia National Forest Permit (waters.json park_rules, read through DATA):
+// one closed section after the regulation text, only on the waters named there.
+const PRULES=DATA.park_rules;
+function rules(w){if(!PRULES)return'';const pk=PRULES.parkway.w[w.id],nf=PRULES.vanf.w.includes(w.id);if(!pk&&!nf)return'';
+const src=ks=>(ks.length>1?'Sources: ':'Source: ')+ks.map(k=>lk(PRULES.src[k].t,PRULES.src[k].u)).join('; '),k=w.id+'|rules';
+return`<details class="rules" data-k="${k}"${OPEN.has(k)?' open':''}><summary>${pk&&nf?'Parkway rules and National Forest permit':pk?'Parkway rules':'National Forest permit'}</summary>${pk?`<p>${esc(pk)}</p><p>${esc(PRULES.parkway.t)}</p><p class="note">${src(PRULES.parkway.src)}.</p>`:''}${nf?`<p>${esc(PRULES.vanf.t)}</p><p class="note">${src(PRULES.vanf.src)}.</p>`:''}</details>`}
+// Secondary notes, closed by default to keep cards short (Bill: cards as clutter-free as possible).
+function more(w){const x=[wildLine(w),landLine(w),w.gnote?`<p class="note">${esc(w.gnote)}</p>`:'',w.approx?'<p class="note">Map pin is approximate.</p>':'',stockNote(w)].join('');return x?`<details><summary>More about this water</summary>${x}</details>`:''}
+// "Sources and report a problem": one collapsed row per card. Lists where each block on the card comes from,
+// with the check date where one is recorded, and links that open a pre-filled GitHub issue (nothing is sent from the page).
+const RFIELDS=['Flow or gauge','Regulations','Flies','Stocking','Launches or access','Map pin','Other'];
+const lk=(t,u)=>u?`<a href="${u}">${esc(t)}</a>`:esc(t),VER='<span class="verify">Verify</span>';
+function sources(w){const st=stateOf(w),out=[];
+const g=w.usgs?lk(`${gname(w.usgs)}${w.gname?' '+w.gname:''}`,usgs(w.usgs)):w.fiman?`NC Emergency Management FIMAN gauge ${esc(w.fiman)}${w.fname?' '+esc(w.fname):''}`:null;
+out.push(['Flow',g?g+(w.gproxy?' (nearby gauge, not on this water)':'')+', live':'No live gauge']);
+const R=RANGES[w.id];if(R)out.push(['Wadeable range','Bill\'s local estimate']);else if(w.usgs&&BANDS&&BANDS.gauges&&BANDS.gauges[w.usgs])out.push(['Typical for this month','USGS daily flow history']);
+const cty=(w.a.match(/^([A-Za-z]+)/)||[])[1]||'';
+const reg=st=='NC'?(w.k=='warm'?lk('NC regulations digest, warm water','https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations'):lk('NC regulations digest, mountain trout','https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-'+(cty.toUpperCase()<'N'?'a-m':'n-z'))):(w.k=='warm'?lk('Virginia DWR fishing regulations','https://dwr.virginia.gov/fishing/regulations/'):lk('Virginia DWR trout regulations','https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/'));
+const PV=w.prov||{},ck=p=>p&&p.ver?', checked '+new Date(p.ver+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'',pl=p=>(p.u?lk(p.t||'source',p.u):esc(p.t||''))+ck(p)+(p.conf=='estimate'?' (estimate)':p.conf=='verify'?' '+VER:'');
+out.push(['Regulations',PV.reg?pl(PV.reg):reg+(w.v?' '+VER:'')]);
+if(PRULES){const rs=ks=>ks.map(k=>lk(PRULES.src[k].t,PRULES.src[k].u)+ck(PRULES.src[k])).join('; ');if(PRULES.parkway.w[w.id])out.push(['Parkway rules',rs(PRULES.parkway.src)]);if(PRULES.vanf.w.includes(w.id))out.push(['National Forest permit',rs(PRULES.vanf.src)])}
+if(PV.pin)out.push(['Map pin',pl(PV.pin)]);if(PV.gauge)out.push(['Gauge',pl(PV.gauge)]);if(PV.access)out.push(['Access',pl(PV.access)]);
+const fl=[];for(const k of w.f){const F=FLIES[k];for(const c of F.cited||[])fl.push(lk(c.t,c.u)+' (read Dec 14, 2026)');if(F.tipsrc)fl.push(lk(F.tipsrc.t,F.tipsrc.u))}
+out.push(['Flies',[...new Set(fl)].join('; ')+(fl.length?'. ':'')+'Season lines are general picks '+VER]);
+if(hatchesNow(w))out.push(['Hatches this month',lk(HATCH.src.t,HATCH.src.u)+ck(HATCH.src)+'. Usual timing in North Carolina, month by month, not a report from this water']);
+if(STOCKMATCH[w.id]||VASTOCKMATCH[w.id])out.push(['Stocking',VASTOCKMATCH[w.id]?lk('Virginia DWR trout stocking report','https://dwr.virginia.gov/fishing/trout-stocking-schedule/'):lk('NCWRC daily trout stockings','https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx')+'; '+lk('NCWRC Delayed Harvest schedule','https://www.ncwildlife.gov/delayed-harvest-schedule')]);
+{const x=planned(w);if(x)out.push(['Planned stocking',lk('Virginia DWR monthly trout stocking schedule',x.P.source)+', read '+new Date(x.P.fetched).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'. Planned dates can change; a stocking shows as done only once the daily stocking report lists it'])}
+if(ACC&&ACC.w&&ACC.w[w.id])out.push(['Land status',lk('USGS GAP PAD-US 4.1 (2025)','https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview')+', NC game lands, state parks and forests, Virginia WMAs and Forest Service land; built '+esc(ACC.built)+'. '+esc(LDIS)]);
+if(LAUNCHES[w.id])out.push(['Launches',w.amap?'Smith River Blueway access points':lk(LAUNCH_SRC.t,LAUNCH_SRC.u)+', checked Dec 2026']);
+const A=ACCESS[w.id];if(A&&A.src)out.push(['Walk-in access',lk(A.src.t,A.src.u)]);
+if(CROSS&&CROSS.w&&CROSS.w[w.id]){const s=xsrc(w);out.push(['Road crossings',lk(s.t,s.u)+', matched to the mapped trout stream on '+new Date(CROSS.built+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})])}
+const FL=FLOATS[w.id];if(FL&&FL.src)out.push(['Float range',lk(typeof FL.src=='string'?new URL(FL.src).hostname.replace(/^www\./,''):FL.src.t,typeof FL.src=='string'?FL.src:FL.src.u)+(FL.est?'; large-water figure is an estimate':'')]);
+if(w.approx)out.push(['Map pin','Approximate '+VER]);
+const u=f=>'https://github.com/blckbeardOG/guides-friend/issues/new?'+new URLSearchParams({title:`Data problem: ${w.n} (${w.id}): ${f}`,labels:'data-report',body:`Water: ${w.n}\nWater id: ${w.id}\nField: ${f}\nPage: ${location.origin}${location.pathname}#w-${w.id}\n\nWhat is wrong:\n\nWhat it should be, and your source (link, sign, agency page):\n`});
+return`<details class="srcs"><summary>ⓘ Sources and report a problem</summary><dl>${out.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p><b>Report a problem:</b> ${RFIELDS.map(f=>`<a href="${u(f)}" target="_blank" rel="noopener">${f}</a>`).join(' · ')}</p><p class="note">Opens a pre-filled GitHub issue (free account needed).</p></details>`}
+// "Best water to fish today": ranks waters that have a live reading and a range (Bill's local estimate or the
+// typical-for-this-month band) using flow position, 3-hour trend, trout water temperature (Virginia DWR 68/77°F)
+// and today's NWS rain chance. Every point is listed as a reason, so the ranking can be checked.
+// One water's live assessment, shared by Best water today and Pick a stream for me. null when there is no current
+// reading with a range, or the water is reference only.
+function assess(w){const mo=new Date().getMonth(),mn=new Date().toLocaleDateString('en-US',{month:'long'});
+    const c0=C[w.id]||{},flow=fresh(c0.flow),ht=fresh(c0.height),R=RANGES[w.id],B=!R&&w.usgs&&BANDS&&BANDS.gauges[w.usgs];
+    let st=null;
+    if(R){const rd=R.unit=='ft'?ht:flow;if(rd){const v=rd.value;st=v<R.ideal[0]?'low':v<=R.ideal[1]?'ok':v<=R.high?'mid':'high'}}
+    else if(B&&flow){const[p25,p60,p85]=B.months[mo+1],v=flow.value;st=v<p25?'low':v<=p60?'ok':v<=p85?'mid':'high'}
+    if(!st||tierOf(w)=='ref')return null;
+    let sc={ok:3,low:1,mid:1,high:-3}[st];const why=[R?{ok:'In the wadeable range',low:'Below the wadeable range',mid:'Above ideal, wade with care',high:'High, too high to wade'}[st]+' (local estimate)':{ok:'Typical flow for '+mn,low:'Low for '+mn,mid:'Above typical for '+mn,high:'High for '+mn}[st]];
+    const T=typeof trend=='function'?trend(w):null;
+    if(T){if(T.dir=='falling'&&(st=='mid'||st=='high')){sc+=1;why.push('Dropping')}else if(T.dir=='rising'){sc-=1;why.push('Rising')}else if(T.dir=='steady'){why.push('Steady')}}
+    const tc=w.k=='trout'&&wtemp(c0);if(tc){const F=tc.F;if(F>=77){sc-=3;why.push(tlab(tc)+(tc.est?' from air temperature, likely':',')+' too warm for trout')}else if(F>=68){sc-=2;why.push(tlab(tc)+(tc.est?' from air temperature':'')+', too warm for trout')}else if(mo>=5&&mo<=8){sc+=1;why.push(tlab(tc)+(tc.est?' from air temperature':'')+', cool')}else why.push('Water '+tlab(tc)+(tc.est?' (from air temperature)':''))}
+    const p=c0.weather&&c0.weather.periods&&c0.weather.periods[0];if(p&&p.rain>=60){sc-=1;why.push(p.rain+'% rain '+p.name.toLowerCase())}
+    return{w,st,sc,why,T,tc,p,flow}}
+function bestToday(){const out=[];
+  for(const w of W){if(!hit(w))continue;const a=assess(w);if(!a)continue;
+    if(a.tc&&a.tc.F>=77&&!a.tc.est)continue;
+    out.push({w,sc:a.sc,why:a.why.filter(x=>!/^Water /.test(x))})}
+  return out.sort((a,b)=>b.sc-a.sc||a.w.n.localeCompare(b.w.n)).slice(0,8)}
+// Region at a glance: counts from the same data the cards use, all 104 waters (filters do not apply). No new data.
+function renderBrief(){const el=document.getElementById('brief');if(!el)return;const A=W.map(assess).filter(Boolean);if(!A.length){el.innerHTML='';return}
+const n=k=>A.filter(a=>a.st==k).length,G=W.filter(w=>w.usgs||w.fiman),live=G.filter(w=>{const c=C[w.id]||{};return fresh(c.flow)||fresh(c.height)}).length;
+const lk=w=>`<a href="#w-${w.id}">${esc(w.n)}</a>`,few=(L,m=3)=>L.slice(0,m).map(lk).join(', ')+(L.length>m?` and ${L.length-m} more`:'');
+const rows=[];
+rows.push(`<b>Flows:</b> ${live} of ${G.length} gauges reporting. ${n('ok')} in range, ${n('low')} low, ${n('mid')} above ideal or typical, ${n('high')} high.`);
+const ris=A.filter(a=>a.T&&a.T.dir=='rising').map(a=>a.w),fal=A.filter(a=>a.T&&a.T.dir=='falling'&&(a.st=='mid'||a.st=='high')).map(a=>a.w);
+if(ris.length||fal.length)rows.push(`${ris.length?`<b>Rising:</b> ${few(ris)}. `:''}${fal.length?`<b>Dropping back:</b> ${few(fal)}.`:''}`);
+const rn=W.filter(w=>{const r=C[w.id]&&C[w.id].rain24;return r&&fresh({...r,value:1})&&r.mean>=.25});if(rn.length)rows.push(`<b>Rain in the watershed</b> (last 24 hours): ${few(rn)}.`);
+const tt=W.filter(w=>w.k=='trout').map(w=>fresh((C[w.id]||{}).temp)).filter(Boolean).map(t=>t.value*9/5+32);
+if(tt.length)rows.push(`<b>Trout water:</b> ${Math.round(Math.min(...tt))} to ${Math.round(Math.max(...tt))}°F at ${tt.length} gauge${tt.length>1?'s':''} with a thermometer.`);
+const wk=Date.now()-7*864e5,sk=SH&&SH.w?W.filter(w=>(SH.w[w.id]||[]).some(r=>Date.parse(r.date)>=wk)):[];if(sk.length)rows.push(`<b>Stocked in the last 7 days:</b> ${few(sk,4)}.`);
+const rd=W.filter(w=>ROADS[w.id]).length,al=[],nw=W.filter(w=>((C[w.id]||{}).alerts||[]).some(a=>Date.parse(a.ends||a.expires)>Date.now())).length;if(nw)al.push(`NWS storm or flood warnings at ${nw} water${nw>1?'s':''}`);if(rd)al.push(`road closures near ${rd} water${rd>1?'s':''}`);if(PKA)al.push(`${PKA} Blue Ridge Parkway alert${PKA>1?'s':''}`);if(al.length)rows.push(`<b>Heads up:</b> ${al.join(', ')}.`);
+el.innerHTML=`<details class="best" open><summary>Region at a glance</summary><ul class="glance">${rows.map(r=>`<li>${r}</li>`).join('')}</ul><p class="note">Counted from the live data below. Ranges are local estimates or monthly history.</p></details>`}
+function renderBest(){renderBrief();const el=document.getElementById('best');const L=bestToday();
+  el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today${qs?' matching “'+esc(qs)+'”':''}</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the wadeable range (local estimate) or the typical range for this month, the 3-hour trend, trout water temperature (measured, or estimated from air temperature and marked est.) and today's rain chance. Only waters with a range and a current reading are ranked. Follows the search and filters above, so you can search a launch, section or float to rank just that stretch.</p></details>`:''}
+// Reset: clears every filter and the search; shown only while something is filtered.
+const filtered=()=>filter!='all'||mine||state||tag||reg||qs;
+function resetFilters(){filter='all';mine=false;state='';tag=null;reg='';qs='';rs.value='';document.getElementById('q').value='';
+['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k=='all'));document.getElementById('f-stk').setAttribute('aria-pressed','false');document.getElementById('f-mine').setAttribute('aria-pressed','false');
+document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==''));tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));render()}
+function render(){document.getElementById('reset').hidden=!filtered();drawMap();renderBest();renderPicker();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';document.getElementById('list').innerHTML=filter=='stocked'?stockView():(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(card).join('')||(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>')}
+// Deselect: clears the highlight and the #w- link, then returns to the top of the page (map and filters).
+function unpick(){sel=null;history.replaceState(null,'',location.pathname+location.search);render();scrollTo({top:0,behavior:'smooth'})}
+function pick(id,fromMap){if(fromMap&&sel==id)return unpick();sel=id;const w=W.find(x=>x.id==id);if(w&&reg&&!ttOf(w).includes(reg)){reg='';rs.value=''}if(w&&tag&&!tagsOf(w).includes(tag)){tag=null;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}if(w&&filter=='stocked'){if(inStk(w)){OPEN.add(id+'|stk');render()}else setFilter('all')}else if(w&&filter!='all'&&w.k!=filter)setFilter('all');else render();if(location.hash!='#w-'+id)history.replaceState(null,'','#w-'+id);const el=document.getElementById((filter=='stocked'?'s-':'w-')+id);if(el)el.scrollIntoView({block:'start'})}
+// Pick a stream for me (rules in picker.js). Follows the filters above; picks are kept in memory only.
+let PSTY=[],PSEEN=new Set(),PLAST=null;
+function pickItems(){return W.filter(hit).map(w=>{const a=assess(w);if(!a)return{id:w.id,w,k:w.k,st:null,sc:0,why:[],fresh:false,tags:tagsOf(w)};
+  return{id:w.id,w,k:w.k,st:a.st,sc:a.sc,why:a.why,fresh:true,rising:!!(a.T&&a.T.dir=='rising'),tempF:a.tc?a.tc.F:null,roadClosed:!!ROADS[w.id],rain:a.p&&a.p.rain!=null?a.p.rain:null,tags:tagsOf(w),float:FLOATS[w.id]||null,flow:a.flow?a.flow.value:null,miles:ME?dist(w):null}})}
+function renderPicker(){const el=document.getElementById('picker');if(el.hidden)return;
+  const st=STYLES.filter(([k])=>k!='near'||ME).map(([k,n])=>`<button data-sty="${k}" aria-pressed="${PSTY.includes(k)}"${k=='near'?` title="Within ${NEAR_MI} miles in a straight line"`:''}>${n}${k=='near'?' ('+NEAR_MI+' mi)':''}</button>`).join('');
+  let res='';
+  if(PLAST&&PLAST.pick){const x=PLAST.pick,w=x.w,F=FLIES[w.f[0]];
+    res=`<h3>${esc(w.n)}</h3><div class="note">${stateOf(w)} · ${w.k=='warm'?'Warmwater':'Trout'} · ${esc(w.a)}${x.miles!=null?' · about '+Math.round(x.miles)+' mi away (straight line)':''}</div><ul>${x.why.slice(0,4).map(r=>`<li>${esc(r)}</li>`).join('')}</ul>${F?`<p class="note"><b>${SEASONS[si]} flies (${esc(F.name)}):</b> ${esc(F.s[si])}</p>`:''}${x.tags.includes('stocked')||x.tags.includes('dh')?stocked(w):''}
+    <div class="acts"><button data-popen="${w.id}">Open card</button><button data-pspin>Spin again</button><a href="https://www.google.com/maps/dir/?api=1&destination=${w.lat},${w.lon}">Directions</a></div><p class="note">Picked at random from ${PLAST.size} water${PLAST.size>1?'s':''} that are safe and score at or above the middle right now.</p>`}
+  else if(PLAST)res=`<p>${esc(PLAST.reason)}</p><div class="acts"><button data-pspin>Try again</button></div>`;
+  el.innerHTML=`<div class="styles" role="group" aria-label="Fishing style">${st}</div><div class="res" aria-live="polite">${res}</div><p class="note">Picks use live gauge readings and local-estimate or typical-for-the-month ranges, never high, rising, too-warm, unread or road-closed water. Follows the filters above. Always check conditions and regulations before you go.</p>`}
+function doSpin(){PLAST=spin(pickItems(),PSTY.filter(k=>k!='near'||ME),PSEEN);renderPicker()}
+function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));document.getElementById('f-stk').setAttribute('aria-pressed',f=='stocked');render()}
+['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
+document.getElementById('f-stk').addEventListener('click',()=>setFilter('stocked'));
+// "Near me": asks for the location only when tapped, keeps it in memory for this page view, sends and stores nothing.
+document.getElementById('pickbtn').addEventListener('click',e=>{const el=document.getElementById('picker'),b=e.currentTarget;el.hidden=!el.hidden;b.setAttribute('aria-expanded',!el.hidden);if(!el.hidden)doSpin()});
+document.getElementById('picker').addEventListener('click',e=>{const s=e.target.closest('button[data-sty]');if(s){const k=s.dataset.sty;PSTY=PSTY.includes(k)?PSTY.filter(x=>x!=k):[...PSTY,k];PSEEN=new Set();doSpin();return}
+  if(e.target.closest('button[data-pspin]')){doSpin();return}const o=e.target.closest('button[data-popen]');if(o)pick(o.dataset.popen)});
+let ME=null;const dist=w=>{const R=3958.8,r=Math.PI/180,dl=(w.lat-ME[0])*r,dn=(w.lon-ME[1])*r,a=Math.sin(dl/2)**2+Math.cos(ME[0]*r)*Math.cos(w.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
+document.getElementById('near').addEventListener('click',e=>{const b=e.currentTarget;if(ME){ME=null;b.setAttribute('aria-pressed','false');b.textContent='📍 Near me';render();return}
+const msg=t=>{let n=document.getElementById('near-msg');if(!n){n=document.createElement('p');n.id='near-msg';n.className='note';n.setAttribute('role','status');b.closest('.filters').after(n)}n.textContent=t;b.textContent='📍 Near me'};
+if(!window.isSecureContext)return msg('Near me needs the secure address. Open https://'+location.host+location.pathname+' and tap again.');
+if(!navigator.geolocation)return msg('This browser does not offer location.');b.textContent='📍 Finding you…';
+navigator.geolocation.getCurrentPosition(p=>{ME=[p.coords.latitude,p.coords.longitude];b.setAttribute('aria-pressed','true');b.textContent='📍 Nearest first';const n=document.getElementById('near-msg');if(n)n.remove();render()},err=>msg(err.code==1?'Location is turned off for this site. Allow location in your browser\'s site settings (and, on a phone, for the browser in the phone\'s privacy settings), then tap Near me again.':err.code==3?'Finding your location took too long. Tap Near me to try again.':'Your device could not find a location. On a computer, turn on location services in the system settings, then tap again.'),{maximumAge:600000,timeout:20000})});
+document.querySelector('.states').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;state=b.dataset.s;document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x==b));render()});
+document.getElementById('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();render()});
+function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch(e){}document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);applyMode();render()}
+document.getElementById('m-topo').addEventListener('click',()=>setMap('topo'));
+document.getElementById('m-simple').addEventListener('click',()=>setMap('simple'));
+document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&sel)unpick()});
+const rs=document.getElementById('reg');
+rs.innerHTML='<option value="">All types</option>'+TTYPE.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+rs.addEventListener('change',()=>{reg=rs.value;render()});
+// Theme: Auto follows the device setting; Light or Dark is saved in this browser.
+function setTheme(t){const r=document.documentElement;if(t=='auto')delete r.dataset.theme;else r.dataset.theme=t;try{localStorage.setItem('ff-theme',t)}catch(e){}document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t))}
+document.querySelector('.theme').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTheme(b.dataset.t)});
+setTheme(document.documentElement.dataset.theme||'auto');
+const tb=document.getElementById('tagbar');
+tb.innerHTML=TAGS.filter(([k])=>!['wild','stocked','dh'].includes(k)).map(([k,n])=>`<button data-tag="${k}" aria-pressed="false"${k=='float'?` title="${FLOATDEF}"`:''}>${n}</button>`).join('');
+tb.addEventListener('click',e=>{const b=e.target.closest('button[data-tag]');if(!b)return;tag=tag==b.dataset.tag?null:b.dataset.tag;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag));render()});
+let TOAST=0;
+function toast(m,long){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(TOAST);TOAST=setTimeout(()=>t.hidden=true,long?10000:3000)}
+// Share sends a picture of the card itself, not a link (Bill, Dec 19). The card is copied into an off-screen box at
+// phone width in light colors, without its buttons and links. Folded sections are left out, except road closures (shown
+// open, since a picture can't be tapped) and the readings and forecast sections when they are open on the card (what you
+// see is what you send). Reading times become clock times, and
+// a footer saying when it was shared and where the readings come from. That copy is drawn onto a canvas from the
+// browser's own layout: each box (background, border, rounded corners), each word of text where the page placed it,
+// and the small SVG icons and sparkline. Plain canvas drawing, no library, and nothing is uploaded.
+// It all runs inside the tap, because phones open the share sheet only straight from a tap. On a phone the share
+// sheet gets the picture; on a computer it is copied. Where neither works, a window shows the picture to save.
+// The share holds the file only: on iPhones a title or text can make some apps send text instead of the picture.
+// The canvas stays under 16 million pixels (the iPhone limit) and is emptied after use (Safari caps canvas memory).
+const isA=c=>{const m=/rgba?\(([^)]*)\)/.exec(c||'');if(!m)return!!c&&c!='none'&&c!='transparent';const p=m[1].split(/[\s,\/]+/).filter(Boolean);return p.length<4||parseFloat(p[3])>0};
+const clock=t=>{const d=new Date(t),o={hour:'numeric',minute:'2-digit'};return d.toDateString()==new Date().toDateString()?d.toLocaleTimeString('en-US',o):d.toLocaleString('en-US',{month:'short',day:'numeric',...o})};
+const radii=cs=>['TopLeft','TopRight','BottomRight','BottomLeft'].map(k=>Math.max(0,parseFloat(cs['border'+k+'Radius'])||0));
+const rr=(g,r,a)=>g.roundRect?g.roundRect(r.left,r.top,r.width,r.height,a):g.rect(r.left,r.top,r.width,r.height);
+function paintBox(g,r,cs){if(!r.width||!r.height)return;const a=radii(cs),sh=/^(rgba?\([^)]*\)) 0px 0px 0px ([\d.]+)px$/.exec(cs.boxShadow);
+if(sh){const k=+sh[2];g.fillStyle=sh[1];g.beginPath();rr(g,{left:r.left-k,top:r.top-k,width:r.width+2*k,height:r.height+2*k},a.map(x=>x+k));g.fill()}
+if(isA(cs.backgroundColor)){g.fillStyle=cs.backgroundColor;g.beginPath();rr(g,r,a);g.fill()}
+const S=['Top','Right','Bottom','Left'],bw=S.map(k=>parseFloat(cs['border'+k+'Width'])||0),bc=S.map(k=>cs['border'+k+'Color']);if(!bw.some(Boolean))return;
+if(bw.every(x=>x==bw[0])&&bc.every(x=>x==bc[0])){if(!isA(bc[0]))return;const k=bw[0];g.strokeStyle=bc[0];g.lineWidth=k;g.beginPath();rr(g,{left:r.left+k/2,top:r.top+k/2,width:r.width-k,height:r.height-k},a.map(x=>Math.max(0,x-k/2)));g.stroke();return}
+g.save();g.beginPath();rr(g,r,a);g.clip();[[r.left,r.top,r.width,bw[0]],[r.right-bw[1],r.top,bw[1],r.height],[r.left,r.bottom-bw[2],r.width,bw[2]],[r.left,r.top,bw[3],r.height]].forEach((q,i)=>{if(bw[i]&&isA(bc[i])){g.fillStyle=bc[i];g.fillRect(...q)}});g.restore()}
+function paintText(g,n,cs){if(!n.data.trim())return;g.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;g.fillStyle=cs.color;g.textBaseline='alphabetic';
+if('letterSpacing' in g)g.letterSpacing=cs.letterSpacing=='normal'?'0px':cs.letterSpacing;
+const up=cs.textTransform=='uppercase',ul=(cs.textDecorationLine||'').includes('underline'),m=g.measureText('Hg'),fs=parseFloat(cs.fontSize),A=m.fontBoundingBoxAscent||fs*.8,D=m.fontBoundingBoxDescent||fs*.2,rg=document.createRange(),
+put=(t,r)=>{if(!r||!r.width)return;const y=r.top+(r.height-A-D)/2+A;g.fillText(up?t.toUpperCase():t,r.left,y);if(ul)g.fillRect(r.left,y+2,r.width,1)};
+for(const x of n.data.matchAll(/\S+/g)){rg.setStart(n,x.index);rg.setEnd(n,x.index+x[0].length);const q=rg.getClientRects();
+if(q.length<2){put(x[0],q[0]);continue}for(let i=0;i<x[0].length;i++){rg.setStart(n,x.index+i);rg.setEnd(n,x.index+i+1);put(x[0][i],rg.getClientRects()[0])}}}
+function paintSvg(g,svg,r){const v=svg.viewBox&&svg.viewBox.baseVal;if(!v||!v.width||!r||!r.width)return;const k=Math.min(r.width/v.width,r.height/v.height);
+g.translate(r.left+(r.width-v.width*k)/2,r.top+(r.height-v.height*k)/2);g.scale(k,k);g.translate(-v.x,-v.y);
+for(const e of svg.querySelectorAll('path,polyline,polygon')){let p;if(e.localName=='path')p=new Path2D(e.getAttribute('d'));
+else{const q=e.getAttribute('points').trim().split(/[\s,]+/).map(Number);p=new Path2D();for(let i=0;i+1<q.length;i+=2)p[i?'lineTo':'moveTo'](q[i],q[i+1]);if(e.localName=='polygon')p.closePath()}
+const c=getComputedStyle(e);if(isA(c.fill)){g.fillStyle=c.fill;g.fill(p)}if(isA(c.stroke)){g.strokeStyle=c.stroke;g.lineWidth=parseFloat(c.strokeWidth)||1;g.lineJoin=g.lineCap='round';g.stroke(p)}}}
+// A loaded, same-origin copy of a photo (the river camera photos are copied to this site), or null. Drawing any other
+// image would lock the canvas, so the picture could not be made.
+function shotImg(el){const ok=i=>i.complete&&i.naturalWidth&&new URL(i.currentSrc||i.src,location.href).origin==location.origin;return ok(el)?el:[...document.images].find(i=>i!==el&&i.src==el.src&&ok(i))||null}
+function paintEl(g,el){const cs=getComputedStyle(el);if(cs.display=='none'||cs.visibility=='hidden')return;g.save();const o=parseFloat(cs.opacity);if(o<1)g.globalAlpha*=o;
+const rs=cs.display=='inline'?[...el.getClientRects()]:[el.getBoundingClientRect()];rs.forEach(r=>paintBox(g,r,cs));
+if(el.localName=='svg')paintSvg(g,el,rs[0]);
+else if(el.localName=='img'){const im=shotImg(el),r=rs[0];if(im&&r&&r.width){g.beginPath();rr(g,r,radii(cs));g.clip();g.drawImage(im,r.left,r.top,r.width,r.height)}}
+else{if(cs.overflow!='visible'&&rs[0]){g.beginPath();rr(g,rs[0],radii(cs));g.clip()}
+for(const n of el.childNodes){if(el.localName=='details'&&!el.open&&n.localName!='summary')continue;if(n.nodeType==1)paintEl(g,n);else if(n.nodeType==3)paintText(g,n,cs)}}g.restore()}
+function shotFoot(w,c){const gg=w.usgs?gname(w.usgs)+(w.gname?' '+w.gname:''):w.fiman?'NC Emergency Management FIMAN gauge '+w.fiman+(w.fname?' '+w.fname:''):'';
+return["Fisherman's Friend · shared "+new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}),
+(gg&&c.querySelector('.gq,.live b')?'Gauge: '+gg+(w.gproxy?' (nearby, not on this water)':'')+'. ':'')+(c.querySelector('.wx,.live,.glrow')?'Weather, wind and air pressure: National Weather Service.':'')+(c.querySelector('.cam')?' River camera photo: U.S. Geological Survey.':'')+(c.querySelector('.hatch')?' Hatches: North Carolina Hatch Chart (NCWRC and NC Trout Unlimited).':'')+(c.querySelector('.nwsw')?' Warning: National Weather Service.':''),
+c.querySelector('.ptip')?'* Bite from air pressure is angler experience (Virginia DWR, Kentucky Fish and Wildlife), not a proven effect.':''].filter(Boolean)}
+function cardShot(w){const src=document.getElementById('w-'+w.id);if(!src)return null;const box=document.createElement('div'),c=src.cloneNode(true);
+box.className='shot';box.setAttribute('aria-hidden','true');c.removeAttribute('id');c.classList.remove('on');
+c.querySelectorAll('.cardhead button,.match,.tlinks,details:not(.alerts):not([data-k]),details.access,details[data-k]:not([open]):not(.hatch),.cardfoot').forEach(e=>e.remove());
+c.querySelectorAll('details:not(.hatch)').forEach(d=>d.open=true);c.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));
+c.querySelectorAll('time[datetime]').forEach(e=>e.textContent=clock(e.dateTime));
+c.querySelectorAll('.cam').forEach(f=>{const i=f.querySelector('img');if(!i||!shotImg(i))f.remove()});
+for(const t of shotFoot(w,c))c.append(Object.assign(document.createElement('p'),{className:'note shotfoot',textContent:t}));
+box.append(c);document.body.append(box);
+try{const R=box.getBoundingClientRect(),k=Math.min(2,8000/R.height,Math.sqrt(16e6/(R.width*R.height))),cv=document.createElement('canvas');cv.width=Math.ceil(R.width*k);cv.height=Math.ceil(R.height*k);
+const g=cv.getContext('2d');g.scale(k,k);g.translate(-R.left,-R.top);paintEl(g,box);return cv}finally{box.remove()}}
+function shotDialog(w,file,how){const d=document.getElementById('shotdlg'),u=URL.createObjectURL(file),img=d.querySelector('img'),a=d.querySelector('a');
+img.src=u;img.alt='Picture of the '+w.n+' card';a.href=u;a.download=file.name;d.querySelector('#shot-how').textContent=how;
+d.addEventListener('close',()=>{img.removeAttribute('src');URL.revokeObjectURL(u)},{once:true});d.showModal()}
+function shareWater(id){const w=W.find(x=>x.id==id);if(!w)return;let file;
+try{const cv=cardShot(w),u=cv.toDataURL('image/png'),b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);cv.width=cv.height=0;for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);
+file=new File([a],w.n.replace(/[^\w\s-]/g,'').trim()+' - Fishermans Friend.png',{type:'image/png'})}catch(e){toast("Couldn't make a picture of this card. Please try again.");return}
+const show=()=>shotDialog(w,file,TOUCH?'Press and hold the picture to share or save it.':'Save the picture, or right-click it to copy it.');
+if(TOUCH&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(e=>{if(e.name!='AbortError')show()});return}
+if(!TOUCH&&navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({'image/png':file})]).then(()=>toast('Copied a picture of the '+w.n+' card. Paste it into a text or email.'),show);return}
+show()}
+function chipFilter(k){if(TT_CHIP.includes(k)){reg=reg==k?'':k;rs.value=reg}else{tag=tag==k?null:k;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tag==tag))}
+if(sel){sel=null;history.replaceState(null,'',location.pathname+location.search)}render();document.getElementById('count').scrollIntoView({block:'center',behavior:'smooth'})}
+// A river camera photo that fails to load is removed, so the card never shows a broken picture with a time beside it.
+document.getElementById('list').addEventListener('error',e=>{const f=e.target.closest&&e.target.closest('.cam');if(f)f.remove()},true);
+document.getElementById('list').addEventListener('click',e=>{const sv=e.target.closest('button[data-stkv]');if(sv){STKV=sv.dataset.stkv;render();return}const ch=e.target.closest('button[data-chip]');if(ch){chipFilter(ch.dataset.chip);return}const sh=e.target.closest('button[data-share]');if(sh){shareWater(sh.dataset.share);return}if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}const h=e.target.closest('h2[data-id]');if(h)pick(h.dataset.id)});
+document.getElementById('best').addEventListener('click',e=>{const a=e.target.closest('a[data-best]');if(a){e.preventDefault();pick(a.dataset.best)}});
+document.getElementById('reset').addEventListener('click',resetFilters);
+document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.currentTarget.setAttribute('aria-pressed',mine);render()});
+function fromHash(){const h=location.hash.slice(1);if(h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))){if(filter=='stocked')return pick(h.slice(2));sel=h.slice(2);render();document.getElementById(h)?.scrollIntoView({block:'start'})}}
+addEventListener('hashchange',fromHash);
+// The other layout's link keeps the open water (#w-<id>), so a shared link works in either.
+{const a=document.getElementById('lay'),f=()=>a.href=a.getAttribute('href').split('#')[0]+location.hash;if(a){f();addEventListener('hashchange',f)}}
+render();fromHash();
+fetch('data/stocking-history.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){SH=j;render()}}).catch(()=>{});
+fetch('data/history.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{if(j){HIST=j;render()}}).catch(()=>{});
+fetch('data/rain.json').then(r=>r.ok?r.json():null).then(j=>{if(j){RAIN=j;render()}}).catch(()=>{});
+fetch('data/bands.json').then(r=>r.ok?r.json():null).then(j=>{if(j){BANDS=j;render()}}).catch(()=>{});
+fetch('data/access.json').then(r=>r.ok?r.json():null).then(j=>{if(j){ACC=j;render()}}).catch(()=>{});
+fetch('data/crossings.json').then(r=>r.ok?r.json():null).then(j=>{if(j){CROSS=j;render()}}).catch(()=>{});
+fetch('data/derived.json').then(r=>r.ok?r.json():null).then(j=>{if(j){D=j;render()}}).catch(()=>{});
+// Overlay layers load only when switched on (the choice is remembered), so first visits skip ~1 MB of map data.
+const LAZY={
+forest:['data/forest.geojson',{style:{color:'#2e7d32',weight:1,fillColor:'#4caf50',fillOpacity:.15},onEachFeature:(f,l)=>l.bindPopup('<b>'+esc(f.properties.n)+'</b><br>Forest Service land')}],
+streams:['data/streams.geojson',{style:f=>({color:SC[f.properties.c]||'#555',weight:f.properties.c=='WT'?2:3,opacity:.85,dashArray:f.properties.c=='SR'?'5 4':null}),onEachFeature:(f,l)=>l.bindPopup(streamPopup(f.properties))}],
+access:['data/access.geojson',{style:f=>({color:ACOL[f.properties.a],weight:f.properties.a=='u'?2:4,opacity:.9,dashArray:f.properties.a=='u'?'3 4':null}),onEachFeature:(f,l)=>l.bindPopup(accPopup(f.properties))}],
+land:['data/land.geojson',{style:f=>({color:f.properties.k=='sp'?'#8d6e63':'#6d8f3a',weight:1,fillColor:f.properties.k=='sp'?'#a1887f':'#9ccc65',fillOpacity:.15}),onEachFeature:(f,l)=>l.bindPopup('<b>'+esc(f.properties.n)+'</b><br>'+(LANDK[f.properties.k]||'Public land'))}]};
+const LKEY='ff-layers',LON=(()=>{try{return JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){return{}}})();
+const lazyLoad=id=>OV[id]||OV['_'+id]||(OV['_'+id]=layer(id,...LAZY[id]).finally(()=>delete OV['_'+id]));
+for(const id in LAZY){const box=document.getElementById('l-'+id);if(id in LON)box.checked=LON[id]}
+applyMode();requestAnimationFrame(fitWaters);
+layer('parkway','data/parkway.geojson',{style:{color:'#d9482b',weight:1.5,fillColor:'#d9482b',fillOpacity:.12},onEachFeature:(f,l)=>l.bindPopup('<b>Blue Ridge Parkway</b><br>National Park Service land. NPS fishing rules apply.')}).then(j=>{if(j){PW=j;document.getElementById('l-parkway-box').hidden=false;document.getElementById('pwleg').hidden=false;render()}});
+// Blue Ridge Parkway alerts from the NPS API (only when the NPS_API_KEY secret is set).
+function alerts(p){const a=(p&&p.alerts)||[];document.getElementById('alerts').innerHTML=a.length?`<details class="alerts"><summary>Blue Ridge Parkway: ${a.length} current NPS alert${a.length>1?'s':''}</summary><ul>${a.map(x=>`<li><b>${esc(x.category||'Alert')}:</b> ${x.url?`<a href="${esc(x.url)}">${esc(x.title)}</a>`:esc(x.title)}${x.description?'<br><span class="note">'+esc(x.description)+'</span>':''}</li>`).join('')}</ul><p class="note">Source: <a href="https://www.nps.gov/blri/planyourvisit/conditions.htm">National Park Service</a>.</p></details>`:''}
+async function load(){
+const u=document.getElementById('upd');
+try{const r=await fetch('data/conditions.json?t='+Date.now());if(!r.ok)throw 0;const d=await r.json();C=d.waters||{};ROADS=(d.roads&&d.roads.near)||{};STK=d.stocking||null;PKA=((d.parkway&&d.parkway.alerts)||[]).length;alerts(d.parkway);u.textContent='Live conditions updated '+ago(d.updated)+(fresh({value:0,time:d.updated})?'':'. These are not current; readings over 24 hours old are hidden.');render()}
+catch(e){u.textContent='Live conditions are not available right now. Gauge and forecast links still work.'}
+}
+load();setInterval(load,10*6e4);
+</script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+addEventListener('scroll',()=>document.getElementById('totop-btn').classList.toggle('show',scrollY>600),{passive:true});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="#top"]');if(!a)return;e.preventDefault();scrollTo({top:0,behavior:'smooth'})});
+</script>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="shotdlg" aria-labelledby="shot-title" closedby="any"><h1 id="shot-title">Picture of this card</h1><p class="note" id="shot-how"></p><form method="dialog"><a download>Save picture</a><button autofocus>Close</button></form><img alt=""></dialog>
+</body>
+</html>
