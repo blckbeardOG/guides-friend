@@ -23,7 +23,7 @@
 @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
 @font-face{font-family:"Source Sans 3";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Source Sans 3";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format("woff2")}
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#101716);--card:light-dark(#fff,#18211f);--ink:light-dark(#1b2523,#e6ece9);--mute:light-dark(#56635f,#9aa8a3);--line:light-dark(#d6ddd9,#2a3532);--water:light-dark(#1f6f8b,#5fb3cf);--land:light-dark(#dfe6dc,#1a2422);--acc:#d9482b;--band:light-dark(#1b2523,#0a0f0e);--warm:light-dark(#b86e12,#e3a04a)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#101716);--card:light-dark(#fff,#18211f);--ink:light-dark(#1b2523,#e6ece9);--mute:light-dark(#56635f,#9aa8a3);--line:light-dark(#d6ddd9,#2a3532);--water:light-dark(#1f6f8b,#5fb3cf);--land:light-dark(#dfe6dc,#1a2422);--acc:#d9482b;--focus:light-dark(#1d5fb4,#8ab4f8);--pwy:light-dark(#7a4f2a,#d9a873);--band:light-dark(#1b2523,#0a0f0e);--warm:light-dark(#b86e12,#e3a04a)}
 :root[data-theme=light]{color-scheme:light}
 .theme{display:flex;flex-wrap:wrap;gap:8px}
 :root[data-theme=dark]{color-scheme:dark}
@@ -46,7 +46,8 @@ main[data-tab=map] .lview,main:not([data-tab=map]) .mapbox{display:none}main[dat
 @media(min-width:861px){#totop-btn{bottom:16px}#toast{bottom:72px}}
 #map{height:540px;border-radius:6px;z-index:0}
 .mapswitch{display:flex;gap:6px;margin-bottom:8px}
-.mapswitch button{min-height:36px;font-size:14px;padding:0 14px;border-radius:18px}
+.mapswitch button{min-height:44px;font-size:15px;padding:0 14px;border-radius:22px}
+#mo-btn[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mapbox.simple #layers,.mapbox.simple .legend b,.mapbox.simple .lineleg{display:none}
 /* Simple map: the same zoomable map with no basemap, only state lines, state names, cities, the Parkway and pins. */
 .mapbox.simple #map{background:var(--land)}
@@ -64,17 +65,16 @@ main[data-tab=map] .lview,main:not([data-tab=map]) .mapbox{display:none}main[dat
 .touchhint{display:none}@media(pointer:coarse){.touchhint{display:inline}}
 /* Pin colors follow the theme, matching the legend */
 .leaflet-pins-pane .pin-t{fill:var(--water)}.leaflet-pins-pane .pin-w{fill:var(--warm)}
-.leaflet-pins-pane path:focus{outline:none;stroke:var(--acc);stroke-width:4}
-.legend .pwleg em{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:4px;background:#d9482b}
+.legend .pwleg em{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:4px;background:var(--pwy)}
 .mapbox:not(.simple) .pwleg{display:none}
 @media(max-width:860px){#map{height:420px}main[data-tab=map] #map{height:max(320px,calc(100dvh - var(--mtop,320px) - 72px - env(safe-area-inset-bottom)))}}
-.mapwrap{position:relative}#near{margin-left:auto}.mapswitch #near{min-height:36px;font-size:14px;padding:0 14px;border-radius:18px}
+.mapwrap{position:relative}#mo-btn{margin-left:auto}.mapswitch #near{min-height:44px;font-size:15px;padding:0 14px;border-radius:22px}
 .sheet{position:absolute;z-index:1001;left:8px;right:8px;bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgb(0 0 0 / .25);padding-right:44px}
 .sheet .slist{margin:0}.sheet .slist li{border:0}.sheet .shx{position:absolute;top:4px;right:4px;min-height:44px;min-width:44px;padding:0;border:0;background:transparent;font-size:20px;color:var(--mute)}
 .tabs{position:fixed;inset:auto 0 0;z-index:1500;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs div{display:flex;max-width:560px;margin:0 auto}
 .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;border-top:3px solid transparent}
-.tabs a[aria-current=page]{color:var(--ink);border-top-color:var(--ink)}.tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.tabs a[aria-current=page]{color:var(--ink);border-top-color:var(--ink)}.tabs a:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 @media(min-width:861px){.tabs{position:static;border-top:0;border-bottom:1px solid var(--line);padding:0 16px}.tabs div{max-width:1240px;gap:4px}.tabs a{flex:none;flex-direction:row;gap:8px;min-height:48px;padding:0 14px;border-top:0;border-bottom:3px solid transparent}.tabs a[aria-current=page]{border-bottom-color:var(--ink)}}
 .pickrow{margin:0 0 12px}.drag1 .touchhint{display:none!important}
 .layers{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;padding:8px 4px 0}
@@ -99,7 +99,21 @@ button.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);c
 .fpanel .note{display:inline-flex;align-items:center;min-height:44px}
 .states,.tagbar{display:flex;flex-wrap:wrap;gap:6px}
 .fpanel select{width:auto;max-width:100%;min-height:44px;margin-right:8px}
-.fact{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}#fdone{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fact{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}#fdone,#mo-done{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* Map options: one button on the map opens the pin and map choices and the layers. */
+.seg{display:flex;flex-wrap:wrap;gap:6px}.mopanel .layers{padding:0;gap:0 16px}.mopanel .layers label{min-height:44px}
+.mapbox:not(.simple) #lyr-note{display:none}.mopanel #lyr-note{min-height:0;margin:0}.mokey{margin:8px 0 0;padding:0;gap:4px 14px}
+/* Conditions pins and list dots: green in range or typical, amber a little high or low, red high, hollow gray nothing
+   current to compare. They follow the row's verdict; squares are warmwater. */
+.pc-ok{--pc:light-dark(#1f7a4a,#4cc38a)}.pc-mid{--pc:light-dark(#ad7200,#f0b45a)}.pc-hi{--pc:light-dark(#c0392b,#ff7a6b)}
+.dot.pc-ok,.dot.pc-mid,.dot.pc-hi,.legend i.pc-ok,.legend i.pc-mid,.legend i.pc-hi{background:var(--pc)}
+.dot.pc-no,.legend i.pc-no{background:var(--card);border:2px solid var(--mute)}.dot.sq,.legend i.sq{border-radius:2px}
+.mapbox.pins-cond .leaflet-pins-pane path.pc-ok,.mapbox.pins-cond .leaflet-pins-pane path.pc-mid,.mapbox.pins-cond .leaflet-pins-pane path.pc-hi{fill:var(--pc)}
+.mapbox.pins-cond .leaflet-pins-pane path.pc-no{fill:var(--card);stroke:var(--mute)}
+.mapbox .leaflet-pins-pane path.sel,.mapbox.pins-cond .leaflet-pins-pane path.sel{stroke:var(--ink)}
+.leaflet-pins-pane path:focus{outline:none}.mapbox .leaflet-pins-pane path:focus-visible,.mapbox.pins-cond .leaflet-pins-pane path:focus-visible{stroke:var(--focus);stroke-width:4}
+.mapbox.pins-cond .kf,.mapbox:not(.pins-cond) .kc{display:none}
+.r120{stroke:var(--mute)}.pwy{stroke:var(--pwy);fill:var(--pwy)}
 .countline{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 12px}
 #reset{min-height:40px;font-size:14px;padding:0 12px}
 .alerts{background:light-dark(#fff4e5,#2e2414);border:1px solid var(--warm);border-radius:8px;padding:10px 14px;margin-bottom:12px}
@@ -110,15 +124,17 @@ button.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);c
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 button{font:600 16px "Source Sans 3",sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* Focus rings are blue, light on the dark header and water bar; red is kept for warnings. */
+header,.wdbar{--focus:#8ab4f8}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px}
 .card h2{font-size:28px;cursor:pointer}
-.card.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.card.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .meta{color:var(--mute);font-size:15px;margin:2px 0 10px}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:4px;margin-right:6px;color:#fff}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .links a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:6px;text-decoration:none;font-weight:600;font-size:15px}
-.flies{border-left:4px solid var(--acc);padding:4px 0 4px 12px;margin:10px 0}
+.flies{border-left:4px solid var(--mute);padding:4px 0 4px 12px;margin:10px 0}
 .flies b{display:block;font-size:14px;color:var(--mute)}
 /* This month's hatches (North Carolina Hatch Chart) in the fly section of NC trout streams: one line; the full list opens on tap */
 .flies .hatch{margin:4px 0 0}.flies .hatch>summary{font-weight:400;font-size:15px;padding-top:4px}.flies .hatch>summary>span{font-weight:600}
@@ -183,7 +199,7 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 .ln{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .lk{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.lk a{font-weight:600}.access .ah{font-weight:600;margin:12px 0 2px}
 .ease{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:4px;color:#fff;background:var(--mute)}
-.e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:var(--acc)}
+.e-ramp{background:#2e8b57}.e-rq{background:#5b9a6e}.e-gravel{background:var(--warm)}.e-shore{background:#4a5a66}
 .fav.share{display:inline-flex;align-items:center;justify-content:center}
 /* Share: the off-screen copy of a card that is drawn into the picture (cardShot), and the window that shows the picture */
 .shot{position:fixed;left:-10000px;top:0;width:444px;padding:12px;background:var(--bg);color:var(--ink);color-scheme:light}.shot .card{margin:0}.shot .wx{grid-template-columns:repeat(2,1fr)}.shot a{color:inherit;text-decoration:none}.shot summary{list-style:none}.shot summary::-webkit-details-marker{display:none}.shotfoot{margin:10px 0 0;font-size:13px}
@@ -240,16 +256,21 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 <p class="countline" hidden><span id="count" class="note" aria-live="polite"></span><button id="reset" type="button" hidden>✕ Reset filters</button></p>
 </section>
 <section class="mapbox" aria-label="Map of waters">
-<div class="mapswitch" role="group" aria-label="Map style"><button id="m-topo" aria-pressed="true">Topo map</button><button id="m-simple" aria-pressed="false">Simple map</button><button id="near" aria-pressed="false" title="Show the waters nearest you. Your location stays on this device.">📍 Near me</button></div>
-<div class="mapwrap"><div id="map" role="region" aria-label="Map of waters within 120 miles of Winston-Salem"></div><div id="sheet" class="sheet" hidden></div></div>
-<div class="layers" id="layers">
+<div class="mapswitch"><button id="near" aria-pressed="false" title="Show the waters nearest you. Your location stays on this device.">📍 Near me</button><button type="button" id="mo-btn" aria-expanded="false" aria-controls="mopanel">Map options</button></div>
+<div id="mopanel" class="fpanel mopanel" hidden>
+<fieldset><legend>Pins show</legend><div class="seg"><button type="button" id="p-fish" aria-pressed="true">Fish type</button><button type="button" id="p-cond" aria-pressed="false">Conditions</button></div><p class="legend kc mokey"><span><i class="pc-ok"></i>In range or typical</span><span><i class="pc-mid"></i>A little high or low</span><span><i class="pc-hi"></i>High</span><span><i class="pc-no"></i>Nothing current to compare</span><span><i class="sq" style="background:var(--mute)"></i>Squares are warmwater</span></p></fieldset>
+<fieldset><legend>Map</legend><div class="seg"><button type="button" id="m-simple" aria-pressed="false">Simple</button><button type="button" id="m-topo" aria-pressed="true">Topo</button></div></fieldset>
+<fieldset><legend>Layers</legend><div class="layers" id="layers">
 <label><input type="checkbox" id="l-streams" checked>Trout streams</label>
 <label><input type="checkbox" id="l-forest">National Forest land</label>
 <label><input type="checkbox" id="l-land">State and game lands</label>
 <label title="Land status comes from public datasets, can be wrong or out of date, is not a survey or legal advice; confirm access and get permission."><input type="checkbox" id="l-access">Land access on trout streams</label>
 <label id="l-parkway-box" hidden><input type="checkbox" id="l-parkway" checked>Blue Ridge Parkway</label>
+</div><p class="note" id="lyr-note">Stream and land layers show on the Topo map.</p></fieldset>
+<div class="fact"><button type="button" id="mo-done">Done</button></div>
 </div>
-<div class="legend"><span><i style="background:var(--water)"></i>Trout</span><span><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span class="lineleg"><b style="background:#1d4f9c"></b>Wild</span><span class="lineleg"><b style="background:#1f7a3a"></b>Stocked</span><span class="lineleg"><b style="background:#111"></b>Delayed Harvest</span><span class="lineleg"><b style="background:#c4262e"></b>Catch and release or special</span><span class="pwleg" id="pwleg" hidden><em></em>Blue Ridge Parkway</span><span>Stream lines and pins are approximate</span><span class="touchhint">Pinch to zoom. Use two fingers to move the map.</span></div>
+<div class="mapwrap"><div id="map" role="region" aria-label="Map of waters within 120 miles of Winston-Salem"></div><div id="sheet" class="sheet" hidden></div></div>
+<div class="legend"><span class="kf"><i style="background:var(--water)"></i>Trout</span><span class="kf"><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span class="kc"><i class="pc-ok"></i>In range or typical</span><span class="kc"><i class="pc-mid"></i>A little high or low</span><span class="kc"><i class="pc-hi"></i>High</span><span class="kc"><i class="pc-no"></i>Nothing current to compare</span><span class="kc"><i style="background:var(--mute)"></i>Trout</span><span class="kc"><i class="sq" style="background:var(--mute)"></i>Warmwater</span><span class="lineleg"><b style="background:#1d4f9c"></b>Wild</span><span class="lineleg"><b style="background:#1f7a3a"></b>Stocked</span><span class="lineleg"><b style="background:#111"></b>Delayed Harvest</span><span class="lineleg"><b style="background:#c4262e"></b>Catch and release or special</span><span class="pwleg" id="pwleg" hidden><em></em>Blue Ridge Parkway</span><span>Stream lines and pins are approximate</span><span class="touchhint">Pinch to zoom. Use two fingers to move the map.</span></div>
 </section>
 <section class="lview" id="lview" aria-label="Waters">
 <div id="today-top" hidden>
@@ -405,7 +426,7 @@ return{v:w.usgs||w.fiman?'No reading':'No gauge'}}
 // water's full card. A reading over 3 hours old says its age, and a kept one says so; none over 24 hours shows.
 function wrow(w,mid,right,noVerdict){const c0=C[w.id]||{},r=nowRead(w),t=wtemp(c0),fc=!noVerdict&&flowChip(w),n=Date.now(),old=r.r&&(r.r.stale||n-Date.parse(r.r.time)>3*36e5),A=(c0.alerts||[]).filter(a=>Date.parse(a.ends||a.expires)>n);
 const rt=right||r.v+(t?`<small>${tlab(t)} water</small>`:'')+(old?`<small>${r.r.stale?'last good reading, ':''}${ago(r.r.time)}</small>`:'');
-return`<li><a class="wrow" href="#w-${w.id}"><span class="nm"><i class="dot ${w.k}" aria-hidden="true"></i>${esc(w.n)}</span><span class="r">${rt}</span><span class="ar">${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</span>${A.length?`<span class="ww">⚠ ${esc(A[0].event)}${A.length>1?' and more':''}</span>`:''}${mid||''}${fc?`<span class="vd ${fc[0]}">${esc(fc[1])}${fc[2]?' <small>(local estimate)</small>':''}</span>`:''}</a></li>`}
+return`<li><a class="wrow" href="#w-${w.id}"><span class="nm"><i class="dot ${PCOND?condOf(w)+(w.k=='warm'?' sq':''):w.k}" aria-hidden="true"></i>${esc(w.n)}</span><span class="r">${rt}</span><span class="ar">${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</span>${A.length?`<span class="ww">⚠ ${esc(A[0].event)}${A.length>1?' and more':''}</span>`:''}${mid||''}${fc?`<span class="vd ${fc[0]}">${esc(fc[1])}${fc[2]?' <small>(local estimate)</small>':''}</span>`:''}</a></li>`}
 // The main list's middle line: a stocking in the last 30 days.
 function stkMid(w){const L=lastStock(w);if(!L||L.days>30)return'';return`<span class="sd"><b>Stocked ${L.days<=0?'today':L.days==1?'yesterday':L.days+' days ago'}</b>${L.last.src=='dh'?' · per NCWRC schedule':''}</span>`}
 function sgroup(n,h,sub,rows){return rows.length?`<h3 class="sh" id="sg-${n}">${h} <small>${sub}</small></h3><ul class="slist" aria-labelledby="sg-${n}">${rows.join('')}</ul>`:''}
@@ -430,6 +451,8 @@ const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);re
 const agoT=t=>t?`<time datetime="${esc(t)}">${ago(t)}</time>`:'';
 const fT=c=>Math.round(c*9/5+32);
 let simple=(localStorage.getItem('ff-map')||'simple')=='simple'; // simple map is the default
+// Pins show fish type (the default, not saved) or conditions ('ff-pins' = 'cond').
+let PCOND=false;try{PCOND=localStorage.getItem('ff-pins')=='cond'}catch(e){}
 // Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
 const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem('ff-fav')||'[]')}catch(e){return[]}})());
 function toggleFav(id){FAV.has(id)?FAV.delete(id):FAV.add(id);try{localStorage.setItem('ff-fav',JSON.stringify([...FAV]))}catch(e){}render()}
@@ -454,15 +477,18 @@ LM.createPane('base').style.zIndex=350;LM.getPane('base').style.pointerEvents='n
 // Fit the topo map to the waters once it is visible and sized (a hidden map measures 0 and zooms far out).
 const fitWaters=()=>{LM.invalidateSize();const z=LM.getSize();if(!z.x||!z.y)return;LM.fitBounds(L.latLngBounds(W.map(w=>[w.lat,w.lon])),{padding:[16,16]});FIT=true};
 // The area this site covers, from region in waters.json.
-L.circle([REGION.lat,REGION.lon],{radius:REGION.radius_mi*1609.344,color:'#d9482b',weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(LM);
+L.circle([REGION.lat,REGION.lon],{radius:REGION.radius_mi*1609.344,className:'r120',weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(LM);
 const TILE=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'});
 const SC={HS:'#1f7a3a',DH:'#111111',WT:'#1d4f9c',CR:'#c4262e',SR:'#c4262e',FF:'#7b3fa0'};
 const SN={HS:'Stocked (Hatchery Supported)',DH:'Delayed Harvest',WT:'Wild trout',CR:'Catch and release',SR:'Special regulation',FF:'Fee fishing area'};
 const OV={};
 function streamPopup(p){const vaStock=p.s=='VA'&&p.c=='HS'?'Stocked trout water'+(p.cat?', Category '+p.cat:''):SN[p.c];return`<b>${esc(p.n)}</b><br>${esc(vaStock)}${p.cls?', class '+esc(p.cls):''}${p.sp?'<br>Species: '+esc(p.sp.join(', ')):''}<br><span class="note">${p.s=='NC'?'NCWRC trout waters layer (2015-16 classes, location only)':'Virginia DWR'}. Check current regulations.</span>`}
 async function layer(id,url,opts){try{const r=await fetch(url);if(!r.ok)return null;const j=await r.json();OV[id]=L.geoJSON(j,opts);if(document.getElementById('l-'+id).checked&&(id=='parkway'||!simple))OV[id].addTo(LM);OV[id].bringToBack&&(id=='forest'||id=='land')&&OV[id].bringToBack();return j}catch(e){return null}}
+// With conditions pins, warmwater pins are squares (the same area as a circle of this radius).
+const Pin=L.CircleMarker.extend({_updatePath(){if(!this._sq)return L.CircleMarker.prototype._updatePath.call(this);const p=this._point,r=this._radius*.886;
+this._renderer._setPath(this,this._empty()?'M0 0':'M'+(p.x-r)+','+(p.y-r)+'h'+2*r+'v'+2*r+'h'+-2*r+'z')}});
 const pins={};
-for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{pane:'pins',className:w.k=='warm'?'pin-w':'pin-t',radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',e=>{L.DomEvent.stopPropagation(e);showPin(w.id)}).bindTooltip(esc(w.n))}
+for(const w of W){pins[w.id]=new Pin([w.lat,w.lon],{pane:'pins',className:w.k=='warm'?'pin-w':'pin-t',radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',e=>{L.DomEvent.stopPropagation(e);showPin(w.id)}).bindTooltip(esc(w.n))}
 // Pins work from the keyboard too: Tab to a pin, Enter or Space shows its row, and focus moves to the row.
 for(const w of W){const e=pins[w.id].getElement();if(e){e.setAttribute('tabindex','0');e.setAttribute('role','button');e.setAttribute('aria-label',w.n);e.dataset.id=w.id}}
 LM.getPane('pins').addEventListener('keydown',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id&&(e.key=='Enter'||e.key==' ')){e.preventDefault();showPin(id,true)}});
@@ -507,7 +533,8 @@ j.features.filter(f=>f.properties.k=='label').forEach(f=>SLABS.push(L.marker([f.
 const OVL=['streams','forest','land','access'];
 function applyMode(){if(simple){TILE.remove();OVL.forEach(id=>OV[id]&&OV[id].remove());simpleBase();SIMPLE.addTo(LM);LM.setMaxZoom(13);placeCities()}
 else{SIMPLE.remove();LM.setMaxZoom(16);TILE.addTo(LM);OVL.forEach(id=>{if(!document.getElementById('l-'+id).checked)return;if(OV[id])OV[id].addTo(LM);else if(LAZY[id])lazyLoad(id)})}}
-function drawMap(){const lab=LM.getZoom()>=10,S=sel||pinSel;for(const w of W){const m=pins[w.id],on=S==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w),t=esc(w.n)+(q!=null?' · '+q+' cfs':''),k=on?2:lab&&vis?1:0;
+function drawMap(){const lab=LM.getZoom()>=10,S=sel||pinSel;for(const w of W){const m=pins[w.id],on=S==w.id,vis=hit(w);const el=m.getElement(),pc=PCOND?condOf(w):'';if(el){el.classList.toggle('sel',on);if(el._pc!==pc){el._pc&&el.classList.remove(el._pc);pc&&el.classList.add(pc);el._pc=pc}}
+m._sq=PCOND&&w.k=='warm';m.setStyle({radius:on?10:7,color:'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w),t=esc(w.n)+(q!=null?' · '+q+' cfs':''),k=on?2:lab&&vis?1:0;
 if(m._k!==k){m.unbindTooltip();m.bindTooltip(k==1?esc(w.n):t,k?{permanent:true,direction:'right',offset:[8,0],className:'plabel'+(k==2?' on':'')}:{});m._k=k}else m.setTooltipContent(k==1?esc(w.n):t)}}
 LM.on('zoomend',drawMap);LM.on('zoomend',placeCities);document.fonts?.ready.then(placeCities);
 ['streams','forest','land','access','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{if(id!='parkway'){LON[id]=e.target.checked;try{localStorage.setItem(LKEY,JSON.stringify(LON))}catch(_){}}const o=OV[id];if(!o){if(e.target.checked&&LAZY[id])lazyLoad(id);return}e.target.checked?o.addTo(LM):o.remove()}));
@@ -556,10 +583,12 @@ document.getElementById('list').addEventListener('toggle',keepOpen,true);documen
 // or in this month's typical range from USGS daily flows. [chip class, words, 1 if a local estimate] or null.
 function flowChip(w){const c0=C[w.id]||{},R=RANGES[w.id];
 if(R){const rd=R.unit=='ft'?fresh(c0.height):fresh(c0.flow);if(!rd)return null;const v=rd.value,cl=v<R.ideal[0]?'low':v<=R.ideal[1]?'ok':v<=R.high?'mid':'high';
-return[{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-bad'}[cl],cl=='ok'?(R.wade&&v<=R.wade?'Easy wading':'Wadeable'):{low:'Low',mid:'Wade with care',high:'Too high to wade'}[cl],1]}
+return[{low:'v-amber',ok:'v-good',mid:'v-amber',high:'v-bad'}[cl],cl=='ok'?(R.wade&&v<=R.wade?'Easy wading':'Wadeable'):{low:'Low',mid:'Wade with care',high:'Too high to wade'}[cl],1,cl]}
 const B=w.usgs&&BANDS&&BANDS.gauges[w.usgs],f=fresh(c0.flow);if(!B||!f)return null;
 const[p25,p60,p85]=B.months[new Date().getMonth()+1],v=f.value,cl=v<p25?'low':v<=p60?'ok':v<=p85?'mid':'high';
-return[{low:'v-low',ok:'v-good',mid:'v-amber',high:'v-amber'}[cl],{low:'Low',ok:'Typical',mid:'Above typical',high:'High'}[cl]+' for '+new Date().toLocaleDateString('en-US',{month:'long'})]}
+return[{low:'v-amber',ok:'v-good',mid:'v-amber',high:'v-bad'}[cl],{low:'Low',ok:'Typical',mid:'Above typical',high:'High'}[cl]+' for '+new Date().toLocaleDateString('en-US',{month:'long'}),0,cl]}
+// Conditions pins and list dots come from the same verdict as the row's words.
+const condOf=w=>{const f=flowChip(w);return f?{ok:'pc-ok',low:'pc-mid',mid:'pc-mid',high:'pc-hi'}[f[3]]:'pc-no'};
 function live(w){
 const c0=C[w.id]||{},items=[],c={...c0,flow:fresh(c0.flow),height:fresh(c0.height),temp:fresh(c0.temp),flow2:fresh(c0.flow2),xg:(c0.xg||[]).map(x=>({...x,flow:fresh(x.flow)}))};
 const gone=['flow','height','temp'].map(k=>c0[k]).find(r=>r&&r.time&&!fresh(r));
@@ -794,6 +823,14 @@ function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch
 document.getElementById('m-topo').addEventListener('click',()=>setMap('topo'));
 document.getElementById('m-simple').addEventListener('click',()=>setMap('simple'));
 document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);
+// Map options: Fish type or Conditions pins, Simple or Topo, and the layers, in one panel under its button.
+function showPins(){document.querySelector('.mapbox').classList.toggle('pins-cond',PCOND);document.getElementById('p-fish').setAttribute('aria-pressed',!PCOND);document.getElementById('p-cond').setAttribute('aria-pressed',PCOND)}
+function setPins(m){PCOND=m=='cond';try{PCOND?localStorage.setItem('ff-pins','cond'):localStorage.removeItem('ff-pins')}catch(e){}showPins();render()}
+document.getElementById('p-fish').addEventListener('click',()=>setPins('fish'));document.getElementById('p-cond').addEventListener('click',()=>setPins('cond'));showPins();
+const MO=document.getElementById('mopanel'),MOB=document.getElementById('mo-btn');
+function setMO(o){MO.hidden=!o;MOB.setAttribute('aria-expanded',o);sizeMap()}
+MOB.addEventListener('click',()=>setMO(MO.hidden));document.getElementById('mo-done').addEventListener('click',()=>{setMO(false);MOB.focus()});
+[MOB,MO].forEach(x=>x.addEventListener('keydown',e=>{if(e.key=='Escape'&&!MO.hidden){setMO(false);MOB.focus()}}));
 
 const rs=document.getElementById('reg');
 rs.innerHTML='<option value="">All types</option>'+TTYPE.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
@@ -942,7 +979,7 @@ const LKEY='ff-layers',LON=(()=>{try{return JSON.parse(localStorage.getItem(LKEY
 const lazyLoad=id=>OV[id]||OV['_'+id]||(OV['_'+id]=layer(id,...LAZY[id]).finally(()=>delete OV['_'+id]));
 for(const id in LAZY){const box=document.getElementById('l-'+id);if(id in LON)box.checked=LON[id]}
 applyMode();requestAnimationFrame(fitWaters);
-layer('parkway','data/parkway.geojson',{style:{color:'#d9482b',weight:1.5,fillColor:'#d9482b',fillOpacity:.12},onEachFeature:(f,l)=>l.bindPopup('<b>Blue Ridge Parkway</b><br>National Park Service land. NPS fishing rules apply.')}).then(j=>{if(j){PW=j;document.getElementById('l-parkway-box').hidden=false;document.getElementById('pwleg').hidden=false;render()}});
+layer('parkway','data/parkway.geojson',{className:'pwy',style:{weight:1.5,fillOpacity:.12},onEachFeature:(f,l)=>l.bindPopup('<b>Blue Ridge Parkway</b><br>National Park Service land. NPS fishing rules apply.')}).then(j=>{if(j){PW=j;document.getElementById('l-parkway-box').hidden=false;document.getElementById('pwleg').hidden=false;render()}});
 // Blue Ridge Parkway alerts from the NPS API (only when the NPS_API_KEY secret is set).
 function alerts(p){const a=(p&&p.alerts)||[];document.getElementById('alerts').innerHTML=a.length?`<details class="alerts"><summary>Blue Ridge Parkway: ${a.length} current NPS alert${a.length>1?'s':''}</summary><ul>${a.map(x=>`<li><b>${esc(x.category||'Alert')}:</b> ${x.url?`<a href="${esc(x.url)}">${esc(x.title)}</a>`:esc(x.title)}${x.description?'<br><span class="note">'+esc(x.description)+'</span>':''}</li>`).join('')}</ul><p class="note">Source: <a href="https://www.nps.gov/blri/planyourvisit/conditions.htm">National Park Service</a>.</p></details>`:''}
 async function load(){
