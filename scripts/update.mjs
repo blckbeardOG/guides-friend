@@ -404,15 +404,28 @@ if (!oldStock.fetched || Date.now() - Date.parse(oldStock.fetched) > 6 * 3600e3)
   } catch (e) { track('NC stocking', false, 30000, e.message); console.warn('NC stocking page', e.message); }
 }
 
-// Virginia trout stockings from the Virginia DWR stocking report (public page; recent stockings only),
-// fetched at most every 6 hours. Matched by county and waterbody; history carried forward like NC.
+// Virginia trout stockings from the Virginia DWR stocking report, fetched at most every 6 hours. Matched by county and
+// waterbody; history carried forward like NC. The page shows recent weeks by default and takes a date range. The first
+// read of a season covers it from the October 1 that starts it (Virginia stocks from October; the season start is
+// worked out, not fixed) to today, Virginia time; once stocking history holds that, reads cover the last 30 days, which
+// also catches a stocking DWR posts late. stocking.va.season records the season read.
 const VASTOCK_URL = 'https://dwr.virginia.gov/fishing/trout-stocking-schedule/';
+const vaToday = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const VA_SEASON = `${+vaToday.slice(5, 7) >= 10 ? vaToday.slice(0, 4) : +vaToday.slice(0, 4) - 1}-10-01`;
+const vaBackfill = (oldStock.va || {}).season !== VA_SEASON;
+const vaFrom = vaBackfill ? VA_SEASON : [VA_SEASON, new Date(Date.parse(vaToday) - 30 * 864e5).toISOString().slice(0, 10)].sort()[1];
+let vaBackfilled = false;
+const longDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const VASTOCK_RANGE = VASTOCK_URL + '?' + new URLSearchParams({ start_date: longDay(vaFrom), end_date: longDay(vaToday) });
+// The report's waterbody, without DWR's bracketed tags ("[National Forest Water]", "[ Delayed Harvest Water ]"), so a
+// section such as "Cripple Creek (Collins Cove)" can be shown with the date.
+const sectionName = s => String(s || '').replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
 const vaNorm = c => c.replace(/\s+County$/i, '').replace(/^City of\s+/i, '').replace(/\s+City$/i, '').trim().toLowerCase();
-out.stocking.va = { fetched: (oldStock.va || {}).fetched || null, since: (oldStock.va || {}).since || new Date().toISOString().slice(0, 10), source: VASTOCK_URL };
+out.stocking.va = { fetched: (oldStock.va || {}).fetched || null, since: (oldStock.va || {}).since || new Date().toISOString().slice(0, 10), source: VASTOCK_URL, ...((oldStock.va || {}).season ? { season: oldStock.va.season } : {}) };
 if (!out.stocking.va.fetched || Date.now() - Date.parse(out.stocking.va.fetched) > 6 * 3600e3) {
   try {
     const t0 = Date.now();
-    const r = await fetch(VASTOCK_URL, { headers: { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' }, signal: AbortSignal.timeout(30000) });
+    const r = await fetch(VASTOCK_RANGE, { headers: { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' }, signal: AbortSignal.timeout(30000) });
     track('VA stocking', r.ok, Date.now() - t0, 'HTTP ' + r.status);
     if (r.ok) {
       const html = await r.text();
@@ -420,12 +433,14 @@ if (!out.stocking.va.fetched || Date.now() - Date.parse(out.stocking.va.fetched)
       for (const tr of html.match(/<tr[\s\S]*?<\/tr>/gi) || []) {
         const cells = (tr.match(/<td[^>]*>[\s\S]*?<\/td>/gi) || []).map(clean);
         const m = cells[0] && cells[0].match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/);
-        if (!m || cells.length < 4 || !MONTHS.includes(m[1].toLowerCase())) continue;
+        if (!m || cells.length < 4 || !MONTHS.includes(m[1].toLowerCase()) || /^no stockings/i.test(cells[2])) continue;
         const date = `${m[3]}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
         recs.push({ date, county: cells[1], stream: cells[2], cls: 'Category ' + cells[3], st: 'VA' });
       }
       out.stocking.va.fetched = new Date().toISOString();
-      console.log(`VA stocking report: ${recs.length} rows.`);
+      out.stocking.va.season = VA_SEASON;
+      vaBackfilled = vaBackfill;
+      console.log(`VA stocking report since ${vaFrom}: ${recs.length} rows.`);
       for (const [id, m] of Object.entries(VASTOCKMATCH)) {
         const hits = recs.filter(x => [].concat(m.county).some(c => c.toLowerCase() === vaNorm(x.county)) && m.stream.test(x.stream));
         const seen = new Set();
@@ -477,15 +492,23 @@ const stockHist = { updated: new Date().toISOString(), since: '2026-11-01', sour
   Object.assign(stockHist.sources, old.sources || {});
   stockHist.unmatched = old.unmatched || [];
   const today = new Date().toISOString().slice(0, 10);
+  // One record per date, source and section (n, the stream as the source names it). A record kept from before
+  // sections were stored (no n) is the same stocking, and takes the name.
   const add = (id, r) => {
     if (!r.date || r.date > today) return; // never record a future date as stocked
     const L = stockHist.w[id] ||= [];
-    if (!L.some(x => x.date === r.date && x.src === r.src)) L.push(r);
+    const same = L.find(x => x.date === r.date && x.src === r.src && (!x.n || !r.n || x.n === r.n));
+    if (!same) L.push(r); else if (r.n && !same.n) same.n = r.n;
   };
   for (const [id, L] of Object.entries(old.w || {})) for (const r of L) add(id, r);
   stockHist.sources.nc = { t: 'NCWRC daily trout stockings', u: NCSTOCK_URL };
-  stockHist.sources.va = { t: 'Virginia DWR trout stocking report', u: VASTOCK_URL };
-  for (const [id, L] of Object.entries(out.stocking.hits || {})) for (const h of L) add(id, { date: h.date, cls: h.cls, src: VASTOCKMATCH[id] ? 'va' : 'nc' });
+  // Virginia records reach back to the start of the season read from DWR's report (since), earlier than the site's own
+  // start for North Carolina. If the history carried forward does not reach back that far (it was lost), the next
+  // run reads the whole season again.
+  const vaSince = [(old.sources && old.sources.va && old.sources.va.since) || null, vaBackfilled ? VA_SEASON : null].filter(Boolean).sort()[0];
+  stockHist.sources.va = { t: 'Virginia DWR trout stocking report', u: VASTOCK_URL, ...(vaSince ? { since: vaSince } : {}) };
+  if (!vaSince || vaSince > VA_SEASON) delete out.stocking.va.season;
+  for (const [id, L] of Object.entries(out.stocking.hits || {})) for (const h of L) add(id, { date: h.date, cls: h.cls, src: VASTOCKMATCH[id] ? 'va' : 'nc', ...(h.stream ? { n: sectionName(h.stream) } : {}) });
   const dh = stockHist.sources.dh;
   if (!dh || !dh.fetched || Date.now() - Date.parse(dh.fetched) > 24 * 3600e3) {
     const hdr = { 'User-Agent': 'FishermansFriend (personal fishing conditions site; reference use)' };
@@ -515,7 +538,7 @@ const stockHist = { updated: new Date().toISOString(), since: '2026-11-01', sour
         const date = `${title[2]}-${mm}-${String(day).padStart(2, '0')}`;
         const ids = Object.entries(STOCKMATCH).filter(([, m]) => [].concat(m.county).some(x => x.toLowerCase() === county.toLowerCase()) && m.stream.test(stream)).map(([id]) => id);
         if (!ids.length) { unmatched.push(`${county}: ${stream}`); continue; }
-        for (const id of ids) { add(id, { date, cls: 'Delayed Harvest', src: 'dh' }); n++; }
+        for (const id of ids) { add(id, { date, cls: 'Delayed Harvest', src: 'dh', n: sectionName(stream) }); n++; }
       }
       stockHist.sources.dh = { t: `NCWRC ${title[1]} ${title[2]} Delayed Harvest schedule`, u: DH_PAGE, fetched: new Date().toISOString() };
       stockHist.unmatched = unmatched;

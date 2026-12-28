@@ -298,12 +298,17 @@ function signs(w){const c=CLASSES[w.id];if(!c)return'';return`<div class="signs"
 // Recently stocked badge from the NCWRC Daily Trout Stockings table.
 function stocked(w){const va=!!VASTOCKMATCH[w.id],nc=!!STOCKMATCH[w.id];if(!nc&&!va)return'';const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 let recs=((SH&&SH.w)||{})[w.id]||[],S=(SH&&SH.sources)||{};
-if(!recs.length&&STK){recs=((STK.hits||{})[w.id]||[]).map(h=>({date:h.date,cls:h.cls,src:va?'va':'nc'}));S={nc:{t:'NCWRC daily trout stockings',u:STK.source},va:{t:'Virginia DWR trout stocking report',u:(STK.va||{}).source}}}
+if(!recs.length&&STK){recs=((STK.hits||{})[w.id]||[]).map(h=>({date:h.date,cls:h.cls,src:va?'va':'nc',n:String(h.stream||'').replace(/\s*\[[^\]]*\]\s*/g,' ').trim()}));S={nc:{t:'NCWRC daily trout stockings',u:STK.source},va:{t:'Virginia DWR trout stocking report',u:(STK.va||{}).source}}}
 const today=new Date().toISOString().slice(0,10),last=recs.filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date))[0];
 if(!last)return'';
-const since=new Date(((SH&&SH.since)||'2026-11-01')+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}),rec=` Records on this site start ${since}.`;
+// Since: Virginia records start with the season read from DWR's report (sources.va.since), others with the site's start.
+const since=new Date(((S[last.src]||{}).since||(SH&&SH.since)||'2026-11-01')+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}),rec=` Records on this site start ${since}.`;
 const src=S[last.src]||{},link=src.u?`<a href="${src.u}">${esc(src.t)}</a>`:esc(src.t||''),days=Math.floor((Date.now()-Date.parse(last.date+'T12:00:00'))/864e5);
-return(days<=21?`<p class="stocked">Recently stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}.${rec}</p>`:`<p class="note">Last stocked: ${fmt(last.date)} (${esc(last.cls)}). Source: ${link}.${rec}</p>`)}
+const at=secs(recs.filter(r=>r.date==last.date&&r.src==last.src),w),what=`${fmt(last.date)} (${esc(last.cls)})${at?' at '+esc(at):''}`;
+return(days<=21?`<p class="stocked">Recently stocked: ${what}. Source: ${link}.${rec}</p>`:`<p class="note">Last stocked: ${what}. Source: ${link}.${rec}</p>`)}
+// Where the fish went, as the source names it ("Cripple Creek (Collins Cove)", "Fox Creek and Middle Fox Creek"):
+// shown when a name differs from the card's own name, which it would only repeat otherwise.
+const secs=(L,w)=>{const base=w.n.replace(/\s*\(.*?\)\s*/g,' ').trim().toLowerCase(),N=[...new Set(L.map(r=>r.n).filter(Boolean))];return N.some(n=>n.toLowerCase()!=base)?N.join(' and '):''};
 // Next planned stocking from the Virginia DWR monthly trout stocking schedule (conditions.json stocking.va.plan),
 // only while the date is ahead and the schedule was read in the last 2 days. A planned date is never shown as stocked:
 // "Last stocked" above comes only from the daily report.
