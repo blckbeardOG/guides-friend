@@ -27,7 +27,7 @@
 :root[data-theme=light]{color-scheme:light}
 .theme{display:flex;flex-wrap:wrap;gap:8px}
 :root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0}
 a{color:var(--water)}
@@ -37,10 +37,13 @@ header .in{display:grid;grid-template-columns:1fr auto;align-items:center;column
 header h1{grid-column:1 / -1;font-size:24px;line-height:1.15}header h1 .ed{font-size:18px;font-weight:600;opacity:.8;white-space:nowrap}
 #about-btn{padding:0 14px;background:transparent;color:#eef3f1;border-color:#4a5753}
 @media(min-width:700px){header .in{grid-template-columns:auto 1fr auto}header h1{grid-column:auto;font-size:28px}header h1 .ed{font-size:20px}.upd{text-align:right}}
-main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:'map tools' 'map list';gap:0 20px}
+.tools{grid-area:tools}.mapbox{grid-area:map}.lview{grid-area:list}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:'tools' 'map' 'list';padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+main[data-tab=map] .lview,main:not([data-tab=map]) .mapbox{display:none}main[data-tab=map] .mapbox{margin-bottom:12px}}
 .mapbox{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:12px;align-self:start}
 @media(max-width:860px){.mapbox{position:static}}
+@media(min-width:861px){#totop-btn{bottom:16px}#toast{bottom:72px}}
 #map{height:540px;border-radius:6px;z-index:0}
 .mapswitch{display:flex;gap:6px;margin-bottom:8px}
 .mapswitch button{min-height:36px;font-size:14px;padding:0 14px;border-radius:18px}
@@ -64,7 +67,16 @@ main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) 
 .leaflet-pins-pane path:focus{outline:none;stroke:var(--acc);stroke-width:4}
 .legend .pwleg em{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:4px;background:#d9482b}
 .mapbox:not(.simple) .pwleg{display:none}
-@media(max-width:860px){#map{height:420px}}
+@media(max-width:860px){#map{height:420px}main[data-tab=map] #map{height:max(320px,calc(100dvh - var(--mtop,320px) - 72px - env(safe-area-inset-bottom)))}}
+.mapwrap{position:relative}#near{margin-left:auto}.mapswitch #near{min-height:36px;font-size:14px;padding:0 14px;border-radius:18px}
+.sheet{position:absolute;z-index:1001;left:8px;right:8px;bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgb(0 0 0 / .25);padding-right:44px}
+.sheet .slist{margin:0}.sheet .slist li{border:0}.sheet .shx{position:absolute;top:4px;right:4px;min-height:44px;min-width:44px;padding:0;border:0;background:transparent;font-size:20px;color:var(--mute)}
+.tabs{position:fixed;inset:auto 0 0;z-index:1500;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs div{display:flex;max-width:560px;margin:0 auto}
+.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;border-top:3px solid transparent}
+.tabs a[aria-current=page]{color:var(--ink);border-top-color:var(--ink)}.tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+@media(min-width:861px){.tabs{position:static;border-top:0;border-bottom:1px solid var(--line);padding:0 16px}.tabs div{max-width:1240px;gap:4px}.tabs a{flex:none;flex-direction:row;gap:8px;min-height:48px;padding:0 14px;border-top:0;border-bottom:3px solid transparent}.tabs a[aria-current=page]{border-bottom-color:var(--ink)}}
+.pickrow{margin:0 0 12px}.drag1 .touchhint{display:none!important}
 .layers{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;padding:8px 4px 0}
 .cardfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:4px 16px;margin-top:8px;font-size:14px}.cardfoot details{flex:1 1 auto}.cardfoot summary{cursor:pointer;color:var(--mute);list-style:none;display:inline}.cardfoot summary::-webkit-details-marker{display:none}.cardfoot details[open]{flex-basis:100%}.srcs dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:8px 0}.srcs dt{font-weight:600}.srcs dd{margin:0}
 .layers label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
@@ -180,12 +192,12 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 .alinks{list-style:none;margin:0;padding:0}.alinks a{display:flex;align-items:center;min-height:44px;font-weight:600}
 #shotdlg{width:min(92vw,480px);padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#shotdlg:modal{overscroll-behavior:contain}#shotdlg::backdrop{background:#0009;overflow:hidden;overscroll-behavior:contain}
 #shotdlg h1{font:700 22px "Barlow Condensed",sans-serif;margin:0 0 4px}#shotdlg img{display:block;width:100%;height:auto;margin:12px 0 0;border:1px solid var(--line);border-radius:6px}#shotdlg form{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px}#shotdlg a{font-weight:600}
-#toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:2000;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:2000;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow-wrap:anywhere}
 .cardhead{display:flex;align-items:flex-start;gap:8px}.cardhead h2{flex:1}.unsel{min-height:40px;min-width:44px;padding:0 10px;font-size:20px;line-height:1;border-radius:20px;color:var(--mute);margin-left:6px}
 .fav{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;line-height:1;border-radius:20px;color:var(--mute)}.fav[aria-pressed=true]{color:#c98a12;border-color:#c98a12}
 .tr{font:700 22px system-ui,sans-serif;vertical-align:2px}.tr-rising{color:#c4262e}.tr-falling{color:#2e8b57}.tr-steady{color:var(--mute)}.spark{display:block;color:var(--water)}.sparkbox span{font-size:13px;color:var(--mute)}
 .glance{margin:6px 0;padding-left:18px}.glance li{margin:3px 0}
-.best{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:0 0 12px}.best summary{font:700 20px "Barlow Condensed",sans-serif}.best ol{margin:8px 0;padding-left:22px}.best li{margin:6px 0}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px 6px;margin:0 0 12px}.notes .sh{margin:0}
 .rng{margin:8px 0}.rng p{margin:4px 0;font-size:15px}
 .bar{position:relative;display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
 .bar i{display:block;height:100%}.bar .l{background:#8aa0ad}.bar .g{background:#2e8b57}.bar .a{background:var(--warm)}.bar .r{background:var(--acc)}
@@ -196,7 +208,7 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 .warn{color:var(--acc);font-weight:600;font-size:15px}
 .upd{font-size:14px;color:#b9c6c1}
 .totop{margin:12px 0 0;text-align:right;font-weight:600}
-#totop-btn{position:fixed;right:16px;bottom:16px;z-index:5;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;padding:10px 16px;border-radius:24px;box-shadow:0 2px 8px #0004;opacity:0;pointer-events:none;transition:opacity .2s}
+#totop-btn{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;padding:10px 16px;border-radius:24px;box-shadow:0 2px 8px #0004;opacity:0;pointer-events:none;transition:opacity .2s}
 #totop-btn.show{opacity:1;pointer-events:auto}
 .signs{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 10px;font-size:14px;font-weight:600}
 .sign{display:inline-flex;align-items:center;gap:5px}
@@ -210,10 +222,26 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 <span class="upd" id="upd">Loading live conditions…</span>
 <button type="button" id="about-btn" aria-haspopup="dialog" aria-controls="about">About</button>
 </div></header>
-<main>
+<nav class="tabs" aria-label="Sections"><div><a href="#map" data-tab="map" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 21s7-6.5 7-12A7 7 0 0 0 5 9c0 5.5 7 12 7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>Map</a><a href="#stocked" data-tab="stocked"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 12c4-6 10-6 14 0-4 6-10 6-14 0zm14 0 4-4v8z"/></svg>Stocked</a><a href="#today" data-tab="today"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 18c3-3 5 0 8-3s5 0 8-3M4 11c3-3 5 0 8-3s5 0 8-3"/></svg>Today</a><a href="#saved" data-tab="saved"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 4l2.5 5.2 5.5.8-4 4 1 5.7-5-2.8-5 2.8 1-5.7-4-4 5.5-.8z"/></svg>Saved</a></div></nav>
+<main data-tab="map">
+<section class="tools" aria-label="Search and filters">
+<div class="trow"><input id="q" type="search" placeholder="Search waters, launches, sections" aria-label="Search waters, launches and sections" autocomplete="off"><button type="button" id="fbtn" aria-expanded="false" aria-controls="fpanel">Filter</button></div>
+<div id="fpanel" class="fpanel" hidden>
+<fieldset class="states"><legend>State</legend><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></fieldset>
+<fieldset><legend>Show only</legend><div class="tagbar" id="tagbar"></div></fieldset>
+<label class="fl" for="reg">Trout type</label><select id="reg"></select><a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a>
+<div class="fact"><button type="button" id="fclear" hidden>Clear all</button><button type="button" id="fdone">Show waters</button></div>
+</div>
+<div class="filters" role="group" aria-label="Fish">
+<button id="f-all" aria-pressed="true">All waters</button>
+<button id="f-trout" aria-pressed="false">Trout</button>
+<button id="f-warm" aria-pressed="false">Warmwater</button>
+</div>
+<p class="countline" hidden><span id="count" class="note" aria-live="polite"></span><button id="reset" type="button" hidden>✕ Reset filters</button></p>
+</section>
 <section class="mapbox" aria-label="Map of waters">
-<div class="mapswitch" role="group" aria-label="Map style"><button id="m-topo" aria-pressed="true">Topo map</button><button id="m-simple" aria-pressed="false">Simple map</button></div>
-<div id="map" role="region" aria-label="Map of waters within 120 miles of Winston-Salem"></div>
+<div class="mapswitch" role="group" aria-label="Map style"><button id="m-topo" aria-pressed="true">Topo map</button><button id="m-simple" aria-pressed="false">Simple map</button><button id="near" aria-pressed="false" title="Show the waters nearest you. Your location stays on this device.">📍 Near me</button></div>
+<div class="mapwrap"><div id="map" role="region" aria-label="Map of waters within 120 miles of Winston-Salem"></div><div id="sheet" class="sheet" hidden></div></div>
 <div class="layers" id="layers">
 <label><input type="checkbox" id="l-streams" checked>Trout streams</label>
 <label><input type="checkbox" id="l-forest">National Forest land</label>
@@ -223,28 +251,13 @@ details.cond>summary,details.wxmore>summary{color:var(--mute);font-size:14px}
 </div>
 <div class="legend"><span><i style="background:var(--water)"></i>Trout</span><span><i style="background:var(--warm)"></i>Smallmouth and warmwater</span><span class="lineleg"><b style="background:#1d4f9c"></b>Wild</span><span class="lineleg"><b style="background:#1f7a3a"></b>Stocked</span><span class="lineleg"><b style="background:#111"></b>Delayed Harvest</span><span class="lineleg"><b style="background:#c4262e"></b>Catch and release or special</span><span class="pwleg" id="pwleg" hidden><em></em>Blue Ridge Parkway</span><span>Stream lines and pins are approximate</span><span class="touchhint">Pinch to zoom. Use two fingers to move the map.</span></div>
 </section>
-<section>
-<div class="trow"><input id="q" type="search" placeholder="Search waters, launches, sections" aria-label="Search waters, launches and sections" autocomplete="off"><button type="button" id="fbtn" aria-expanded="false" aria-controls="fpanel">Filter</button></div>
-<div id="fpanel" class="fpanel" hidden>
-<fieldset class="states"><legend>State</legend><button data-s="" aria-pressed="true">NC and VA</button><button data-s="NC" aria-pressed="false">NC</button><button data-s="VA" aria-pressed="false">VA</button></fieldset>
-<fieldset><legend>Show only</legend><div class="tagbar" id="tagbar"></div></fieldset>
-<label class="fl" for="reg">Trout type</label><select id="reg"></select><a class="note" href="https://dwr.virginia.gov/fishing/trout-stocking-schedule">VA categories</a>
-<div class="fact"><button type="button" id="fclear" hidden>Clear all</button><button type="button" id="fdone">Show waters</button></div>
-</div>
-<div class="filters" role="group" aria-label="Show waters">
-<button id="f-all" aria-pressed="true">All waters</button>
-<button id="f-trout" aria-pressed="false">Trout</button>
-<button id="f-warm" aria-pressed="false">Warmwater</button>
-<button id="f-stk" aria-pressed="false">Recently stocked</button>
-<button id="f-mine" aria-pressed="false">★ My waters</button>
-<button id="near" aria-pressed="false" title="Sort by distance from you. Your location stays on this device.">📍 Near me</button>
-<button id="pickbtn" aria-expanded="false" aria-controls="picker">🎲 Pick a stream for me</button>
-</div>
+<section class="lview" id="lview" aria-label="Waters">
+<div id="today-top" hidden>
+<div class="pickrow"><button id="pickbtn" aria-expanded="false" aria-controls="picker">🎲 Pick a stream for me</button></div>
 <div id="picker" class="picker" hidden></div>
-<p class="countline"><span id="count" class="note" aria-live="polite"></span><button id="reset" type="button" hidden>✕ Reset filters</button></p>
-<div id="brief"></div>
 <div id="alerts"></div>
-<div id="best"></div>
+<div id="brief"></div>
+</div>
 <div id="list"></div>
 </section>
 </main>
@@ -280,11 +293,15 @@ const mlid=id=>/-/.test(id)?id:'USGS-'+id,usgs=id=>'https://waterdata.usgs.gov/m
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=new Date(),si=seasonOf(now.getMonth());
 document.getElementById('season').textContent=SEASONS[si]+' flies showing · '+now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
-let PKA=0,filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',mine=false,ROADS={},BANDS=null,RAIN=null,ACC=null,HIST=null,SH=null,CROSS=null;
+let PKA=0,filter='all',sel=null,C={},STK=null,D={wild:{},forest:{},land:{}},tag=null,PW=null,reg='',state='',ROADS={},BANDS=null,RAIN=null,ACC=null,HIST=null,SH=null,CROSS=null;
 // The water view (see showWater): the open water's id, and whether the list is behind it in the history.
 const WD=document.getElementById('wd'),WDC=document.getElementById('wd-c'),T0=document.title;let WOPEN=null,WPOP=false,BASE=false;
 // Filter (Dec 28, 2026): state, tags and trout type sit in one panel; the button says how many are on.
 const FB=document.getElementById('fbtn'),FP=document.getElementById('fpanel');
+// Sections (Dec 28, 2026): Map (the site opens on it), Stocked, Today, Saved. Each has its own address (#stocked and so on),
+// so Back returns to the last one; a water (#w-<id>) opens over the section it was opened from. pinSel: the pin whose row
+// shows at the bottom of the map. WIDE: the map sits beside the list.
+const TABS=['map','stocked','today','saved'],TNAME={stocked:'Stocked',today:'Today',saved:'Saved'},WIDE=matchMedia('(min-width: 861px)');let tab='map',pinSel=null,YOU=null,FIT=false;
 // State from the county part of the area line (before the first " · "): Virginia waters say VA; the rest are in NC
 // (Price Lake's area line names only the Parkway). Only the county part counts, because "Surry Co., NC · Virginia line
 // to NC 89 bridge" is an NC water (scripts/update.mjs reads it the same way).
@@ -406,7 +423,7 @@ const row=({w,L})=>{const x=L.last.src=='dh'?(L.at?L.at+', ':'')+'per NCWRC sche
 const g=(a,b)=>L.filter(o=>o.L.days>=a&&o.L.days<=b).map(row),S=(SH&&SH.sources)||{};
 const h=sgroup(1,'Last 14 days','Newest first',g(-9,14))+sgroup(2,'15 to 30 days ago','Newest first',g(15,30))+sgroup(3,'Earlier this season','Since October 1',g(31,1e4));
 return seg+(h?h+`<p class="note">Virginia: ${lk('Virginia DWR trout stocking report',(S.va||{}).u||(STK&&STK.va&&STK.va.source))}. North Carolina: ${lk('NCWRC daily trout stockings',(S.nc||{}).u||(STK&&STK.source))} and the ${lk('NCWRC Delayed Harvest schedule',(S.dh||{}).u)}, where the date is the scheduled day. Records on this site start ${fy((S.va||{}).since||(SH&&SH.since)||'2026-11-01')} for Virginia and ${fy((SH&&SH.since)||'2026-11-01')} for North Carolina.</p>`
-:`<p class="note">No stockings on record this season for the waters shown.${filtered()&&filter=='stocked'&&(mine||state||tag||reg||qs)?' Clear the search or filters to see more.':''}</p>`)}
+:`<p class="note">No stockings on record this season for the waters shown.${filtered()?' Clear the search or filters to see more.':''}</p>`)}
 function stockNote(w){const N=NC_STOCK_NOTE;return STOCKMATCH[w.id]&&N?`<p class="note">${esc(N.t)} Sources: ${N.src.map(x=>`<a href="${x.u}">${esc(x.t)}</a>`).join(', ')}.</p>`:''}
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
 // The same, marked with its time, so the shared picture of a card can show the clock time instead (cardShot)
@@ -416,7 +433,7 @@ let simple=(localStorage.getItem('ff-map')||'simple')=='simple'; // simple map i
 // Favorites are kept in this browser only (localStorage 'ff-fav'); no account needed.
 const FAV=new Set((()=>{try{return JSON.parse(localStorage.getItem('ff-fav')||'[]')}catch(e){return[]}})());
 function toggleFav(id){FAV.has(id)?FAV.delete(id):FAV.add(id);try{localStorage.setItem('ff-fav',JSON.stringify([...FAV]))}catch(e){}render()}
-let qs='';const hit=w=>(filter=='all'||(filter=='stocked'?inStk(w):w.k==filter))&&(!mine||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||ttOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs)||!!qmatch(w));
+let qs='';const hit=w=>(filter=='all'||w.k==filter)&&(tab!='stocked'||inStk(w))&&(tab!='saved'||FAV.has(w.id))&&(!state||stateOf(w)==state)&&(!tag||tagsOf(w).includes(tag))&&(!reg||ttOf(w).includes(reg))&&(!qs||(w.n+' '+w.a).toLowerCase().includes(qs)||!!qmatch(w));
 // Search also reads launch, access point and float section names, then the regulation text (where named sections are described).
 const SRCH=Object.fromEntries(W.map(w=>[w.id,[...(LAUNCHES[w.id]||[]).map(l=>['launch',l.n]),...((ACCESS[w.id]||{}).pts||[]).map(l=>['access point',l.n]),...(FLOATS[w.id]?[['float',FLOATS[w.id].from]]:[]),['regulations',w.reg||'']]]));
 function qmatch(w){if(!qs)return null;const m=(SRCH[w.id]||[]).filter(x=>x[1]&&x[1].toLowerCase().includes(qs));return m.length?m:null}
@@ -435,7 +452,7 @@ const TOUCH=matchMedia('(pointer: coarse)').matches;
 const LM=L.map('map',{scrollWheelZoom:false,dragging:!TOUCH,maxZoom:16}).fitBounds([[34.65,-82.05],[37.55,-78.45]]);
 LM.createPane('base').style.zIndex=350;LM.getPane('base').style.pointerEvents='none';LM.createPane('pins').style.zIndex=450;
 // Fit the topo map to the waters once it is visible and sized (a hidden map measures 0 and zooms far out).
-const fitWaters=()=>{LM.invalidateSize();LM.fitBounds(L.latLngBounds(W.map(w=>[w.lat,w.lon])),{padding:[16,16]})};
+const fitWaters=()=>{LM.invalidateSize();const z=LM.getSize();if(!z.x||!z.y)return;LM.fitBounds(L.latLngBounds(W.map(w=>[w.lat,w.lon])),{padding:[16,16]});FIT=true};
 // The area this site covers, from region in waters.json.
 L.circle([REGION.lat,REGION.lon],{radius:REGION.radius_mi*1609.344,color:'#d9482b',weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(LM);
 const TILE=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'});
@@ -445,10 +462,16 @@ const OV={};
 function streamPopup(p){const vaStock=p.s=='VA'&&p.c=='HS'?'Stocked trout water'+(p.cat?', Category '+p.cat:''):SN[p.c];return`<b>${esc(p.n)}</b><br>${esc(vaStock)}${p.cls?', class '+esc(p.cls):''}${p.sp?'<br>Species: '+esc(p.sp.join(', ')):''}<br><span class="note">${p.s=='NC'?'NCWRC trout waters layer (2015-16 classes, location only)':'Virginia DWR'}. Check current regulations.</span>`}
 async function layer(id,url,opts){try{const r=await fetch(url);if(!r.ok)return null;const j=await r.json();OV[id]=L.geoJSON(j,opts);if(document.getElementById('l-'+id).checked&&(id=='parkway'||!simple))OV[id].addTo(LM);OV[id].bringToBack&&(id=='forest'||id=='land')&&OV[id].bringToBack();return j}catch(e){return null}}
 const pins={};
-for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{pane:'pins',className:w.k=='warm'?'pin-w':'pin-t',radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',()=>pick(w.id,true)).bindTooltip(esc(w.n))}
-// Pins work from the keyboard too: Tab to a pin, Enter or Space opens its card.
+for(const w of W){pins[w.id]=L.circleMarker([w.lat,w.lon],{pane:'pins',className:w.k=='warm'?'pin-w':'pin-t',radius:7,weight:2,color:'#fff',fillColor:w.k=='warm'?'#b86e12':'#1f6f8b',fillOpacity:1}).addTo(LM).on('click',e=>{L.DomEvent.stopPropagation(e);showPin(w.id)}).bindTooltip(esc(w.n))}
+// Pins work from the keyboard too: Tab to a pin, Enter or Space shows its row, and focus moves to the row.
 for(const w of W){const e=pins[w.id].getElement();if(e){e.setAttribute('tabindex','0');e.setAttribute('role','button');e.setAttribute('aria-label',w.n);e.dataset.id=w.id}}
-LM.getPane('pins').addEventListener('keydown',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(id,true)}});
+LM.getPane('pins').addEventListener('keydown',e=>{const id=e.target.dataset&&e.target.dataset.id;if(id&&(e.key=='Enter'||e.key==' ')){e.preventDefault();showPin(id,true)}});
+const SHEET=document.getElementById('sheet');
+function showPin(id,focus){pinSel=id;renderSheet();drawMap();if(focus)SHEET.querySelector('a')?.focus()}
+function renderSheet(){const w=pinSel&&W.find(x=>x.id==pinSel);if(!w||!hit(w)){pinSel=null;SHEET.hidden=true;SHEET.innerHTML='';return}
+SHEET.hidden=false;SHEET.innerHTML=`<ul class="slist" aria-label="Water on the map">${wrow(w,stkMid(w))}</ul><button type="button" class="shx" aria-label="Close">✕</button>`}
+SHEET.addEventListener('click',e=>{if(!e.target.closest('.shx'))return;const id=pinSel;pinSel=null;renderSheet();drawMap();pins[id]?.getElement()?.focus()});
+LM.on('click',()=>{if(pinSel){pinSel=null;renderSheet();drawMap()}});
 // Simple map layers: state lines (data/states.geojson, US Census TIGER 2015 via the Forest Service, built by
 // scripts/build_states.py), state names and city markers (approximate centers). Loaded the first time Simple is shown.
 const CITIES=[['Winston-Salem',36.10,-80.24],['Boone',36.216,-81.675],['Martinsville',36.69,-79.87],['Galax',36.66,-80.92],['Wilkesboro',36.15,-81.15],['Mount Airy',36.50,-80.61],['Danville',36.585,-79.395],['Roanoke',37.27,-79.94],['Blacksburg',37.23,-80.41],['Marion',36.83,-81.51],['Greensboro',36.07,-79.79],['Raleigh',35.78,-78.64],['Charlotte',35.23,-80.84],['Morganton',35.75,-81.68]];
@@ -484,7 +507,7 @@ j.features.filter(f=>f.properties.k=='label').forEach(f=>SLABS.push(L.marker([f.
 const OVL=['streams','forest','land','access'];
 function applyMode(){if(simple){TILE.remove();OVL.forEach(id=>OV[id]&&OV[id].remove());simpleBase();SIMPLE.addTo(LM);LM.setMaxZoom(13);placeCities()}
 else{SIMPLE.remove();LM.setMaxZoom(16);TILE.addTo(LM);OVL.forEach(id=>{if(!document.getElementById('l-'+id).checked)return;if(OV[id])OV[id].addTo(LM);else if(LAZY[id])lazyLoad(id)})}}
-function drawMap(){const lab=LM.getZoom()>=10;for(const w of W){const m=pins[w.id],on=sel==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w),t=esc(w.n)+(q!=null?' · '+q+' cfs':''),k=on?2:lab&&vis?1:0;
+function drawMap(){const lab=LM.getZoom()>=10,S=sel||pinSel;for(const w of W){const m=pins[w.id],on=S==w.id,vis=hit(w);m.setStyle({radius:on?10:7,color:on?'#d9482b':'#fff',weight:on?4:2,opacity:vis?1:.25,fillOpacity:vis?1:.2});if(on)m.bringToFront();const q=cfs(w),t=esc(w.n)+(q!=null?' · '+q+' cfs':''),k=on?2:lab&&vis?1:0;
 if(m._k!==k){m.unbindTooltip();m.bindTooltip(k==1?esc(w.n):t,k?{permanent:true,direction:'right',offset:[8,0],className:'plabel'+(k==2?' on':'')}:{});m._k=k}else m.setTooltipContent(k==1?esc(w.n):t)}}
 LM.on('zoomend',drawMap);LM.on('zoomend',placeCities);document.fonts?.ready.then(placeCities);
 ['streams','forest','land','access','parkway'].forEach(id=>document.getElementById('l-'+id).addEventListener('change',e=>{if(id!='parkway'){LON[id]=e.target.checked;try{localStorage.setItem(LKEY,JSON.stringify(LON))}catch(_){}}const o=OV[id];if(!o){if(e.target.checked&&LAZY[id])lazyLoad(id);return}e.target.checked?o.addTo(LM):o.remove()}));
@@ -630,7 +653,7 @@ const hl=hatchLine(w),hk=w.f.includes('free')?'free':w.f[w.f.length-1];
 const flies=w.f.map(k=>`<div class="flies"><b>${SEASONS[si]} · ${FLIES[k].name}</b>${esc(FLIES[k].s[si])}${k==hk?hl:''}</div>`).join('');
 const year=w.f.map(k=>{const F=FLIES[k],cit=(F.cited||[]).filter(c=>c.s[si]).map(c=>`<p>${esc(c.s[si])} <span class="note">(<a href="${c.u}">${esc(c.t)}</a>)</span></p>`).join(''),tip=F.tip?`<p class="note">${esc(F.tip)}${F.tipsrc?` (fly list: <a href="${F.tipsrc.u}">${esc(F.tipsrc.t)}</a>)`:''}</p>`:'';return`<details><summary>${cit?'Hatches and all seasons':'All seasons'}: ${F.name}</summary>${cit}${tip}<div class="yr">${SEASONS.map((x,i)=>`<div>${x}</div><div>${esc(F.s[i])}</div>`).join('')}</div></details>`}).join('');
 return `<article class="card${sel==w.id?' on':''}" id="w-${w.id}">
-<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav share" data-share="${w.id}" aria-label="Share a picture of the ${esc(w.n)} card" title="Share a picture of this card"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from':'Save to'} My waters" title="${FAV.has(w.id)?'Saved to My waters':'Save to My waters'}">${FAV.has(w.id)?'★':'☆'}</button>${sel==w.id?'<button class="unsel" data-unsel aria-label="Deselect this water and go back to the top" title="Deselect and go back to the top">✕</button>':''}</div>
+<div class="cardhead"><h2 data-id="${w.id}">${esc(w.n)}</h2><button class="fav share" data-share="${w.id}" aria-label="Share a picture of the ${esc(w.n)} card" title="Share a picture of this card"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button class="fav" data-fav="${w.id}" aria-pressed="${FAV.has(w.id)}" aria-label="${FAV.has(w.id)?'Remove from Saved':'Save this water'}" title="${FAV.has(w.id)?'Saved':'Save this water'}">${FAV.has(w.id)?'★':'☆'}</button>${sel==w.id?'<button class="unsel" data-unsel aria-label="Deselect this water and go back to the top" title="Deselect and go back to the top">✕</button>':''}</div>
 <div class="meta"><span class="tag" style="background:${w.k=='warm'?'var(--warm)':'var(--water)'}">${w.k=='warm'?'Warmwater':'Trout'}</span>${esc(w.a)}${ME?` · about ${Math.round(dist(w))} mi away`:''}</div>
 ${nwsLine(w)}${matchLine(w)}${tagChips(w)}${signs(w)}${vaChips(w)}${stocked(w)}${planLine(w)}${roadLine(w)}
 ${w.sp?`<p class="sp">${esc(w.sp)}</p>`:''}
@@ -697,35 +720,43 @@ function assess(w){const mo=new Date().getMonth(),mn=new Date().toLocaleDateStri
     const tc=w.k=='trout'&&wtemp(c0);if(tc){const F=tc.F;if(F>=77){sc-=3;why.push(tlab(tc)+(tc.est?' from air temperature, likely':',')+' too warm for trout')}else if(F>=68){sc-=2;why.push(tlab(tc)+(tc.est?' from air temperature':'')+', too warm for trout')}else if(mo>=5&&mo<=8){sc+=1;why.push(tlab(tc)+(tc.est?' from air temperature':'')+', cool')}else why.push('Water '+tlab(tc)+(tc.est?' (from air temperature)':''))}
     const p=c0.weather&&c0.weather.periods&&c0.weather.periods[0];if(p&&p.rain>=60){sc-=1;why.push(p.rain+'% rain '+p.name.toLowerCase())}
     return{w,st,sc,why,T,tc,p,flow}}
-function bestToday(){const out=[];
-  for(const w of W){if(!hit(w))continue;const a=assess(w);if(!a)continue;
-    if(a.tc&&a.tc.F>=77&&!a.tc.est)continue;
-    out.push({w,sc:a.sc,why:a.why.filter(x=>!/^Water /.test(x))})}
-  return out.sort((a,b)=>b.sc-a.sc||a.w.n.localeCompare(b.w.n)).slice(0,8)}
-// Region at a glance: counts from the same data the cards use, all 104 waters (filters do not apply). No new data.
-function renderBrief(){const el=document.getElementById('brief');if(!el)return;const A=W.map(assess).filter(Boolean);if(!A.length){el.innerHTML='';return}
-const n=k=>A.filter(a=>a.st==k).length,G=W.filter(w=>w.usgs||w.fiman),live=G.filter(w=>{const c=C[w.id]||{};return fresh(c.flow)||fresh(c.height)}).length;
+// Today's notes: rising and dropping water, rain in the watershed and warnings, from the same data the cards use,
+// across all waters (filters do not apply). Shown only when there is something to say.
+function renderBrief(){const el=document.getElementById('brief');if(!el)return;const A=W.map(assess).filter(Boolean);
 const lk=w=>`<a href="#w-${w.id}">${esc(w.n)}</a>`,few=(L,m=3)=>L.slice(0,m).map(lk).join(', ')+(L.length>m?` and ${L.length-m} more`:'');
 const rows=[];
-rows.push(`<b>Flows:</b> ${live} of ${G.length} gauges reporting. ${n('ok')} in range, ${n('low')} low, ${n('mid')} above ideal or typical, ${n('high')} high.`);
 const ris=A.filter(a=>a.T&&a.T.dir=='rising').map(a=>a.w),fal=A.filter(a=>a.T&&a.T.dir=='falling'&&(a.st=='mid'||a.st=='high')).map(a=>a.w);
 if(ris.length||fal.length)rows.push(`${ris.length?`<b>Rising:</b> ${few(ris)}. `:''}${fal.length?`<b>Dropping back:</b> ${few(fal)}.`:''}`);
 const rn=W.filter(w=>{const r=C[w.id]&&C[w.id].rain24;return r&&fresh({...r,value:1})&&r.mean>=.25});if(rn.length)rows.push(`<b>Rain in the watershed</b> (last 24 hours): ${few(rn)}.`);
-const tt=W.filter(w=>w.k=='trout').map(w=>fresh((C[w.id]||{}).temp)).filter(Boolean).map(t=>t.value*9/5+32);
-if(tt.length)rows.push(`<b>Trout water:</b> ${Math.round(Math.min(...tt))} to ${Math.round(Math.max(...tt))}°F at ${tt.length} gauge${tt.length>1?'s':''} with a thermometer.`);
-const wk=Date.now()-7*864e5,sk=SH&&SH.w?W.filter(w=>(SH.w[w.id]||[]).some(r=>Date.parse(r.date)>=wk)):[];if(sk.length)rows.push(`<b>Stocked in the last 7 days:</b> ${few(sk,4)}.`);
 const rd=W.filter(w=>ROADS[w.id]).length,al=[],nw=W.filter(w=>((C[w.id]||{}).alerts||[]).some(a=>Date.parse(a.ends||a.expires)>Date.now())).length;if(nw)al.push(`NWS storm or flood warnings at ${nw} water${nw>1?'s':''}`);if(rd)al.push(`road closures near ${rd} water${rd>1?'s':''}`);if(PKA)al.push(`${PKA} Blue Ridge Parkway alert${PKA>1?'s':''}`);if(al.length)rows.push(`<b>Heads up:</b> ${al.join(', ')}.`);
-el.innerHTML=`<details class="best" open><summary>Region at a glance</summary><ul class="glance">${rows.map(r=>`<li>${r}</li>`).join('')}</ul><p class="note">Counted from the live data below. Ranges are local estimates or monthly history.</p></details>`}
-function renderBest(){renderBrief();const el=document.getElementById('best');const L=bestToday();
-  el.innerHTML=L.length?`<details class="best" open><summary>Best water to fish today${qs?' matching “'+esc(qs)+'”':''}</summary><ol>${L.map(x=>`<li><a href="#w-${x.w.id}" data-best="${x.w.id}">${esc(x.w.n)}</a> <span class="note">${x.why.map(esc).join(' · ')}</span></li>`).join('')}</ol><p class="note">Ranked from live flow against the wadeable range (local estimate) or the typical range for this month, the 3-hour trend, trout water temperature (measured, or estimated from air temperature and marked est.) and today's rain chance. Only waters with a range and a current reading are ranked. Follows the search and filters above, so you can search a launch, section or float to rank just that stretch.</p></details>`:''}
+el.innerHTML=rows.length?`<div class="notes"><h3 class="sh" id="sg-n">Across the region</h3><ul class="glance" aria-labelledby="sg-n">${rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`:''}
 // Reset: clears every filter and the search; shown only while something is filtered.
-const filtered=()=>filter!='all'||mine||state||tag||reg||qs;
-function resetFilters(){filter='all';mine=false;state='';tag=null;reg='';qs='';rs.value='';document.getElementById('q').value='';
-['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k=='all'));document.getElementById('f-stk').setAttribute('aria-pressed','false');document.getElementById('f-mine').setAttribute('aria-pressed','false');
+const filtered=()=>filter!='all'||state||tag||reg||qs;
+function resetFilters(){filter='all';state='';tag=null;reg='';qs='';rs.value='';document.getElementById('q').value='';
+['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k=='all'));
 document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==''));tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));render()}
-function render(){document.getElementById('reset').hidden=!filtered();drawMap();renderBest();renderPicker();const n=W.filter(hit).length;document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';
-const nf=(state?1:0)+(tag?1:0)+(reg?1:0);FB.textContent=nf?'Filter ('+nf+')':'Filter';document.getElementById('fclear').hidden=!nf;document.getElementById('fdone').textContent=n?'Show '+n+' water'+(n>1?'s':''):'No waters match';const rows=filter=='stocked'?'':(ME?W.filter(hit).sort((a,b)=>dist(a)-dist(b)):W.filter(hit)).map(w=>wrow(w,stkMid(w))).join('');
-document.getElementById('list').innerHTML=filter=='stocked'?stockView():rows?`<ul class="slist" aria-label="Waters">${rows}</ul>`:(mine&&!FAV.size?'<p class="note">No saved waters yet. Tap ☆ next to a water\'s name to add it to My waters. Saved waters stay in this browser.</p>':'<p class="note">No waters match.</p>');if(WOPEN)showWater(WOPEN)}
+function render(){const n=W.filter(hit).length,f=filtered();document.getElementById('reset').hidden=!f;document.querySelector('.countline').hidden=!f;drawMap();renderSheet();document.getElementById('count').textContent=n==W.length?W.length+' waters':'Showing '+n+' of '+W.length+' waters';
+const nf=(state?1:0)+(tag?1:0)+(reg?1:0);FB.textContent=nf?'Filter ('+nf+')':'Filter';document.getElementById('fclear').hidden=!nf;document.getElementById('fdone').textContent=n?'Show '+n+' water'+(n>1?'s':''):'No waters match';
+document.getElementById('today-top').hidden=tab!='today';if(tab=='today'){renderBrief();renderPicker()}
+document.getElementById('list').innerHTML=tab=='stocked'?stockView():tab=='today'?todayView():tab=='saved'?savedView():WIDE.matches?mapList():'';if(WOPEN)showWater(WOPEN)}
+// Lists follow Near me: nearest first.
+const near=A=>ME?[...A].sort((a,b)=>dist(a)-dist(b)):A;
+// Map (beside the map on wider screens): every water shown, in the usual order.
+function mapList(){const A=near(W.filter(hit));return A.length?`<ul class="slist" aria-label="Waters">${A.map(w=>wrow(w,stkMid(w))).join('')}</ul>`:'<p class="note">No waters match. Clear the search or filters to see more.</p>'}
+// Today: worth a look (in range, or a little high or low; best first, by the ranking the Best water list used),
+// then the ones to check before going (high, under an NWS warning, too warm for trout, or no range or current reading),
+// then no gauge.
+function todayView(){const g1=[],g2=[],g3=[];for(const w of W.filter(hit)){if(tierOf(w)=='ref'){g3.push(w);continue}const a=assess(w);
+if(!a||a.st=='high'||(w.k=='trout'&&a.tc&&a.tc.F>=68)||((C[w.id]||{}).alerts||[]).some(x=>Date.parse(x.ends||x.expires)>Date.now()))g2.push(w);else g1.push(a)}
+g1.sort((x,y)=>ME?dist(x.w)-dist(y.w):y.sc-x.sc||x.w.n.localeCompare(y.w.n));
+const rain=a=>a.p&&a.p.rain>=60?`<span class="sd">${a.p.rain}% chance of rain ${/^(Today|Tonight|This )/.test(a.p.name)?esc(a.p.name.toLowerCase()):'on '+esc(a.p.name)}</span>`:'';
+const warm=w=>{const t=w.k=='trout'&&wtemp(C[w.id]||{});return t&&t.F>=68?'<span class="sd">Too warm for trout</span>':''};
+const h=sgroup('t1','Worth a look today',ME?'In range, or a little high or low. Nearest first':'In range, or a little high or low. Best first',g1.map(a=>wrow(a.w,stkMid(a.w)+rain(a))))
++sgroup('t2','Check before you go','High, under a warning, too warm for trout, or nothing current to compare',near(g2).map(w=>wrow(w,warm(w)+stkMid(w))))
++sgroup('t3','No gauge','No live flow for these',near(g3).map(w=>wrow(w,stkMid(w))));
+return h||'<p class="note">No waters match. Clear the search or filters to see more.</p>'}
+function savedView(){if(!FAV.size)return'<p class="note">No saved waters yet. Open a water and tap ☆ next to its name to keep it here. Saved waters stay on this device.</p>';
+const A=near(W.filter(hit));return A.length?sgroup('s1','Saved waters','Kept on this device',A.map(w=>wrow(w,stkMid(w)))):'<p class="note">No saved waters match. Clear the search or filters to see them all.</p>'}
 // Deselect: clears the highlight and the #w- link, then returns to the top of the page (map and filters).
 function unpick(){if(WOPEN)history.back()}
 // A map pin, a Best water link or a pick opens that water, through its address, so Back closes it again.
@@ -743,19 +774,20 @@ function renderPicker(){const el=document.getElementById('picker');if(el.hidden)
   else if(PLAST)res=`<p>${esc(PLAST.reason)}</p><div class="acts"><button data-pspin>Try again</button></div>`;
   el.innerHTML=`<div class="styles" role="group" aria-label="Fishing style">${st}</div><div class="res" aria-live="polite">${res}</div><p class="note">Picks use live gauge readings and local-estimate or typical-for-the-month ranges, never high, rising, too-warm, unread or road-closed water. Follows the filters above. Always check conditions and regulations before you go.</p>`}
 function doSpin(){PLAST=spin(pickItems(),PSTY.filter(k=>k!='near'||ME),PSEEN);renderPicker()}
-function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));document.getElementById('f-stk').setAttribute('aria-pressed',f=='stocked');render()}
+function setFilter(f){filter=f;['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).setAttribute('aria-pressed',k==f));render()}
 ['all','trout','warm'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',()=>setFilter(k)));
-document.getElementById('f-stk').addEventListener('click',()=>setFilter('stocked'));
 // "Near me": asks for the location only when tapped, keeps it in memory for this page view, sends and stores nothing.
 document.getElementById('pickbtn').addEventListener('click',e=>{const el=document.getElementById('picker'),b=e.currentTarget;el.hidden=!el.hidden;b.setAttribute('aria-expanded',!el.hidden);if(!el.hidden)doSpin()});
 document.getElementById('picker').addEventListener('click',e=>{const s=e.target.closest('button[data-sty]');if(s){const k=s.dataset.sty;PSTY=PSTY.includes(k)?PSTY.filter(x=>x!=k):[...PSTY,k];PSEEN=new Set();doSpin();return}
   if(e.target.closest('button[data-pspin]')){doSpin();return}const o=e.target.closest('button[data-popen]');if(o)pick(o.dataset.popen)});
 let ME=null;const dist=w=>{const R=3958.8,r=Math.PI/180,dl=(w.lat-ME[0])*r,dn=(w.lon-ME[1])*r,a=Math.sin(dl/2)**2+Math.cos(ME[0]*r)*Math.cos(w.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
-document.getElementById('near').addEventListener('click',e=>{const b=e.currentTarget;if(ME){ME=null;b.setAttribute('aria-pressed','false');b.textContent='📍 Near me';render();return}
-const msg=t=>{let n=document.getElementById('near-msg');if(!n){n=document.createElement('p');n.id='near-msg';n.className='note';n.setAttribute('role','status');b.closest('.filters').after(n)}n.textContent=t;b.textContent='📍 Near me'};
+document.getElementById('near').addEventListener('click',e=>{const b=e.currentTarget;if(ME){ME=null;b.setAttribute('aria-pressed','false');b.textContent='📍 Near me';YOU?.remove();YOU=null;render();return}
+const msg=t=>{let n=document.getElementById('near-msg');if(!n){n=document.createElement('p');n.id='near-msg';n.className='note';n.setAttribute('role','status');b.closest('.mapswitch').after(n)}n.textContent=t;b.textContent='📍 Near me'};
 if(!window.isSecureContext)return msg('Near me needs the secure address. Open https://'+location.host+location.pathname+' and tap again.');
 if(!navigator.geolocation)return msg('This browser does not offer location.');b.textContent='📍 Finding you…';
-navigator.geolocation.getCurrentPosition(p=>{ME=[p.coords.latitude,p.coords.longitude];b.setAttribute('aria-pressed','true');b.textContent='📍 Nearest first';const n=document.getElementById('near-msg');if(n)n.remove();render()},err=>msg(err.code==1?'Location is turned off for this site. Allow location in your browser\'s site settings (and, on a phone, for the browser in the phone\'s privacy settings), then tap Near me again.':err.code==3?'Finding your location took too long. Tap Near me to try again.':'Your device could not find a location. On a computer, turn on location services in the system settings, then tap again.'),{maximumAge:600000,timeout:20000})});
+navigator.geolocation.getCurrentPosition(p=>{ME=[p.coords.latitude,p.coords.longitude];b.setAttribute('aria-pressed','true');b.textContent='📍 Nearest first';const n=document.getElementById('near-msg');if(n)n.remove();render();
+YOU?.remove();YOU=L.circleMarker(ME,{pane:'pins',radius:8,weight:3,color:'#fff',fillColor:'#1b2523',fillOpacity:1,interactive:false}).addTo(LM).bindTooltip('You are here',{permanent:true,direction:'top',offset:[0,-8]});
+LM.fitBounds(L.latLngBounds([ME,...near(W.filter(hit)).slice(0,6).map(w=>[w.lat,w.lon])]),{padding:[40,40],maxZoom:10})},err=>msg(err.code==1?'Location is turned off for this site. Allow location in your browser\'s site settings (and, on a phone, for the browser in the phone\'s privacy settings), then tap Near me again.':err.code==3?'Finding your location took too long. Tap Near me to try again.':'Your device could not find a location. On a computer, turn on location services in the system settings, then tap again.'),{maximumAge:600000,timeout:20000})});
 document.querySelector('.states').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;state=b.dataset.s;document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x==b));render()});
 document.getElementById('q').addEventListener('input',e=>{qs=e.target.value.trim().toLowerCase();render()});
 function setMap(m){simple=m=='simple';try{localStorage.setItem('ff-map',m)}catch(e){}document.querySelector('.mapbox').classList.toggle('simple',simple);document.getElementById('m-topo').setAttribute('aria-pressed',!simple);document.getElementById('m-simple').setAttribute('aria-pressed',simple);applyMode();render()}
@@ -859,21 +891,32 @@ for(const id of ['list','wd'])document.getElementById(id).addEventListener('erro
 // Clicks in the list and in the water view: the stocking switch, tag chips, Share and Save.
 const cardClick=e=>{const sv=e.target.closest('button[data-stkv]');if(sv){STKV=sv.dataset.stkv;render();return}const ch=e.target.closest('button[data-chip]');if(ch){chipFilter(ch.dataset.chip);return}const sh=e.target.closest('button[data-share]');if(sh){shareWater(sh.dataset.share);return}if(e.target.closest('button[data-unsel]')){unpick();return}const f=e.target.closest('button[data-fav]');if(f){toggleFav(f.dataset.fav);return}};
 document.getElementById('list').addEventListener('click',cardClick);WD.addEventListener('click',cardClick);
-document.getElementById('best').addEventListener('click',e=>{const a=e.target.closest('a[data-best]');if(a){e.preventDefault();pick(a.dataset.best)}});
 document.getElementById('reset').addEventListener('click',resetFilters);
 const setFP=o=>{FP.hidden=!o;FB.setAttribute('aria-expanded',o)};
 FB.addEventListener('click',()=>setFP(FP.hidden));
 document.getElementById('fdone').addEventListener('click',()=>{setFP(false);FB.focus()});
 document.getElementById('fclear').addEventListener('click',()=>{state='';tag=null;reg='';rs.value='';document.querySelectorAll('.states button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s==''));tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));render();document.getElementById('fdone').focus()});
-document.getElementById('f-mine').addEventListener('click',e=>{mine=!mine;e.currentTarget.setAttribute('aria-pressed',mine);render()});
 // One water at a time (Dec 28, 2026): a row, pin or link opens the water's full card in a full-screen view, built only
 // then. Its address is #w-<id>, so shared links open it, and Back (the button, the phone's Back, Esc) closes it to the
 // same place in the list. A shared link opened cold gets the list behind it first, so Back stays on the site.
 // The password screen is up: wait for it (gate.js sends a hashchange once the password is in).
 const gated=()=>{try{return typeof PASSWORD_SHA256=='string'&&localStorage.getItem('ff-pass')!==PASSWORD_SHA256}catch(e){return!!document.getElementById('gate')}};
 function showWater(id){const w=W.find(x=>x.id==id);if(!w)return;const top=WOPEN==id?WD.scrollTop:0;WOPEN=id;sel=id;WDC.innerHTML=card(w);WD.setAttribute('aria-label',w.n);document.title=w.n+" · Fisherman's Friend";if(!WD.open)WD.showModal();WD.scrollTop=top;drawMap()}
-function hideWater(){if(!WOPEN)return;WOPEN=null;sel=null;document.title=T0;if(WD.open){WPOP=true;WD.close();WPOP=false}WDC.innerHTML='';drawMap()}
+function hideWater(){if(!WOPEN)return;WOPEN=null;sel=null;document.title=tabTitle();if(WD.open){WPOP=true;WD.close();WPOP=false}WDC.innerHTML='';drawMap()}
+const tabTitle=()=>(TNAME[tab]?TNAME[tab]+' · ':'')+T0;
+// Phones: the map fills the screen above the section bar; one finger moves it there (two fingers elsewhere, where the page scrolls past it).
+function sizeMap(){const m=document.getElementById('map'),one=TOUCH&&tab=='map'&&!WIDE.matches;if(TOUCH){one?LM.dragging.enable():LM.dragging.disable()}document.querySelector('.mapbox').classList.toggle('drag1',!TOUCH||one);
+if(tab=='map'&&!WIDE.matches)document.documentElement.style.setProperty('--mtop',Math.round(m.getBoundingClientRect().top+scrollY)+'px');requestAnimationFrame(()=>{LM.invalidateSize();if(!FIT)fitWaters();placeCities()})}
+function setTab(t){if(!TABS.includes(t))t='map';const ch=t!=tab;tab=t;document.querySelector('main').dataset.tab=t;
+document.querySelectorAll('.tabs a').forEach(a=>a.dataset.tab==t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+document.getElementById('lview').setAttribute('aria-label',TNAME[t]||'Waters');if(!WOPEN)document.title=tabTitle();render();sizeMap();if(ch)scrollTo({top:0,behavior:'instant'})}
+WIDE.addEventListener('change',()=>{render();sizeMap()});addEventListener('resize',()=>{if(tab=='map'&&!WIDE.matches)sizeMap()});
+// The map's top moves when the Filter panel opens or the header wraps: size it again.
+new ResizeObserver(()=>{if(tab=='map'&&!WIDE.matches)sizeMap()}).observe(document.querySelector('.tools'));
+// The section you are on: its button goes back to the top instead of adding a step to Back.
+document.querySelector('.tabs').addEventListener('click',e=>{const a=e.target.closest('a[data-tab]');if(a&&a.dataset.tab==tab&&!WOPEN){e.preventDefault();scrollTo({top:0,behavior:'smooth'})}});
 function fromHash(){const h=location.hash.slice(1),id=h.startsWith('w-')&&W.some(w=>w.id==h.slice(2))?h.slice(2):'';
+if(!h||TABS.includes(h))setTab(h||'map');
 if(!id){BASE=true;hideWater();return}if(gated())return;
 if(!BASE){BASE=true;history.replaceState(null,'',location.pathname+location.search);history.pushState(null,'','#w-'+id)}showWater(id)}
 document.getElementById('wd-x').addEventListener('click',()=>history.back());
