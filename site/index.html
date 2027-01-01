@@ -936,10 +936,13 @@ document.getElementById('fclear').addEventListener('click',()=>{state='';tag=nul
 // One water at a time (Dec 28, 2026): a row, pin or link opens the water's full card in a full-screen view, built only
 // then. Its address is #w-<id>, so shared links open it, and Back (the button, the phone's Back, Esc) closes it to the
 // same place in the list. A shared link opened cold gets the list behind it first, so Back stays on the site.
+// Coming back to the site (Jan 1, 2027): a card left open is kept in this browser only (localStorage 'ff-last') and opens
+// again on the next visit to the plain address. Closing the card forgets it; an address with its own # always wins.
+const keepLast=id=>{try{id?localStorage.setItem('ff-last',id):localStorage.removeItem('ff-last')}catch(e){}};
 // The password screen is up: wait for it (gate.js sends a hashchange once the password is in).
 const gated=()=>{try{return typeof PASSWORD_SHA256=='string'&&localStorage.getItem('ff-pass')!==PASSWORD_SHA256}catch(e){return!!document.getElementById('gate')}};
-function showWater(id){const w=W.find(x=>x.id==id);if(!w)return;const top=WOPEN==id?WD.scrollTop:0;WOPEN=id;sel=id;WDC.innerHTML=card(w);WD.setAttribute('aria-label',w.n);document.title=w.n+" · Fisherman's Friend";if(!WD.open)WD.showModal();WD.scrollTop=top;drawMap()}
-function hideWater(){if(!WOPEN)return;WOPEN=null;sel=null;document.title=tabTitle();if(WD.open){WPOP=true;WD.close();WPOP=false}WDC.innerHTML='';drawMap()}
+function showWater(id){const w=W.find(x=>x.id==id);if(!w)return;const top=WOPEN==id?WD.scrollTop:0;WOPEN=id;sel=id;keepLast(id);WDC.innerHTML=card(w);WD.setAttribute('aria-label',w.n);document.title=w.n+" · Fisherman's Friend";if(!WD.open)WD.showModal();WD.scrollTop=top;drawMap()}
+function hideWater(){if(!WOPEN)return;keepLast(null);WOPEN=null;sel=null;document.title=tabTitle();if(WD.open){WPOP=true;WD.close();WPOP=false}WDC.innerHTML='';drawMap()}
 const tabTitle=()=>(TNAME[tab]?TNAME[tab]+' · ':'')+T0;
 // Phones: the map fills the screen above the section bar; one finger moves it there (two fingers elsewhere, where the page scrolls past it).
 function sizeMap(){const m=document.getElementById('map'),one=TOUCH&&tab=='map'&&!WIDE.matches;if(TOUCH){one?LM.dragging.enable():LM.dragging.disable()}document.querySelector('.mapbox').classList.toggle('drag1',!TOUCH||one);
@@ -959,6 +962,7 @@ if(!BASE){BASE=true;history.replaceState(null,'',location.pathname+location.sear
 document.getElementById('wd-x').addEventListener('click',()=>history.back());
 WD.addEventListener('close',()=>{if(!WPOP&&WOPEN)history.back()});
 addEventListener('hashchange',fromHash);
+if(!location.hash){let id=null;try{id=localStorage.getItem('ff-last')}catch(e){}if(W.some(w=>w.id==id))history.replaceState(null,'','#w-'+id)}
 // The other layout's link keeps the open water (#w-<id>), so a shared link works in either.
 {const L=document.querySelectorAll('a.lay'),f=()=>L.forEach(a=>a.href=a.getAttribute('href').split('#')[0]+location.hash);f();addEventListener('hashchange',f)}
 render();fromHash();
