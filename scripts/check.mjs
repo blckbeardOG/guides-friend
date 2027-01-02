@@ -6,7 +6,7 @@ import { readFile, writeFile, appendFile } from 'node:fs/promises';
 
 const ROOT = new URL('../', import.meta.url);
 const D = JSON.parse(await readFile(new URL('site/data/waters.json', ROOT), 'utf8'));
-const HTML = await readFile(new URL('site/index.html', ROOT), 'utf8');
+const HTML = (await Promise.all(['index', 'admin'].map(p => readFile(new URL(`site/${p}.html`, ROOT), 'utf8')))).join('\n');
 const SITE = (process.env.SITE_URL || 'https://' + (await readFile(new URL('site/CNAME', ROOT), 'utf8')).trim()).replace(/\/$/, '');
 const UA = 'FishermansFriend weekly link check (personal fishing conditions site)';
 const DAY = 864e5;
@@ -75,7 +75,7 @@ for (const [cam, used] of camUse) {
 }
 
 // --- Links --------------------------------------------------------------------------------
-// Every URL in waters.json and every external link in index.html, each fetched once.
+// Every URL in waters.json and every external link in index.html and admin.html (which holds the source credits), each fetched once.
 const urls = new Set();
 JSON.stringify(D, (k, v) => { if (typeof v === 'string' && /^https?:\/\//.test(v) && !k.startsWith('$')) urls.add(v); return v; });
 for (const m of HTML.matchAll(/href="(https?:\/\/[^"]+)"/g)) if (!/fonts\.(googleapis|gstatic)/.test(m[1]) && !m[1].includes("${")) urls.add(m[1].replace(/&amp;/g, '&'));
