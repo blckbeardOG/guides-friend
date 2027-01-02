@@ -39,7 +39,7 @@ header h1{grid-column:1 / -1;font-size:24px;line-height:1.15}header h1 .ed{font-
 @media(min-width:700px){header .in{grid-template-columns:auto 1fr auto}header h1{grid-column:auto;font-size:28px}header h1 .ed{font-size:20px}.upd{text-align:right}}
 main{padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:'map tools' 'map list';gap:0 20px}
 .tools{grid-area:tools}.mapbox{grid-area:map}.lview{grid-area:list}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:'tools' 'map' 'list';padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:'tools' 'map' 'list'}
 main[data-tab=map] .lview,main:not([data-tab=map]) .mapbox{display:none}main[data-tab=map] .mapbox{margin-bottom:12px}}
 .mapbox{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:12px;align-self:start}
 @media(max-width:860px){.mapbox{position:static}}
@@ -150,6 +150,7 @@ form{display:grid;gap:8px;margin-top:10px}
 input,select,textarea{font:16px "Source Sans 3",sans-serif;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font-size:14px}
+@media(max-width:860px){footer{padding-bottom:calc(132px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .live{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0;padding:10px 12px;border-radius:6px;background:var(--bg)}
 .live div{display:grid}.live b{font:700 26px/1 "Barlow Condensed",sans-serif}.live span{font-size:13px;color:var(--mute)}
