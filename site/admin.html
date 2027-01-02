@@ -37,10 +37,11 @@ tr.det td{background:light-dark(#f7f9f8,#141c1a);cursor:default;font-size:13px}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 #rh td{cursor:default;white-space:nowrap}#rh tbody tr{cursor:default}#rh tbody tr:hover{background:none}
 #rh td.over{background:light-dark(#fbe7c6,#4a3510)}#rh td.under{background:light-dark(#d6e8f7,#16324a)}
+.about .card{padding:6px 16px 10px}.about h3{font-size:16px;margin:16px 0 4px}.about p{margin:4px 0 10px;max-width:75ch}.about a{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<header><h1>Data health</h1><span class="mute" id="upd">Loading…</span><a href="./">Back to the site</a></header>
+<header><h1>Data health</h1><span class="mute" id="upd">Loading…</span><a href="#credits">Sources and credits</a><a href="./">Back to the site</a></header>
 <main>
 <div class="tiles" id="tiles"></div>
 <h2>Needs attention</h2><div class="card" id="attn"></div>
@@ -66,6 +67,40 @@ tr.det td{background:light-dark(#f7f9f8,#141c1a);cursor:default;font-size:13px}
 <th data-k="n">Water</th><th data-k="st">State</th><th data-k="gauge">Gauge</th><th data-k="flow" class="num">Flow cfs</th><th data-k="height" class="num">Height ft</th><th data-k="temp" class="num">Temp °F</th><th data-k="age_min" class="num">Reading age</th><th data-k="status">Status</th><th data-k="range">Range</th><th data-k="stocked">Last stocked</th><th data-k="closures" class="num">Closures</th>
 </tr></thead><tbody></tbody></table></div>
 <p class="mute">From <code>data/status.json</code>, written by the data updater each run (scheduled every 30 minutes, but GitHub has been starting it only every 3 to 7 hours since December 2026). Shows data health only. The weekly check's open findings appear under Needs attention.</p>
+<section id="credits" class="about" aria-labelledby="credits-h">
+<h2 id="credits-h">Sources and credits</h2>
+<div class="card">
+<h3>Live readings</h3>
+<p>Early version, feedback welcome. Flow and water temperature come from <a href="https://waterdata.usgs.gov/">USGS</a> (plus <a href="https://www.deq.virginia.gov/">Virginia DEQ</a> gauges it serves) and are provisional; forecasts come from the <a href="https://www.weather.gov/">National Weather Service</a>. Live data updates every few hours; the top of the site says when it last updated. Where no gauge measures water temperature, an estimate (marked "est.") comes from <a href="https://www.weather.gov/">National Weather Service</a> air temperature observations, using a model fit to USGS water temperature history and <a href="https://open-meteo.com/">Open-Meteo</a> historical weather (ERA5; contains modified Copernicus Climate Change Service information). It is typically within 3°F (<a href="https://github.com/blckbeardog/guides-friend/blob/main/scripts/temp-calibration.md">how it was tested</a>), not for tailwaters or lakes. "Typical for this month" bars come from USGS daily flow history.</p>
+<h3>Regulations</h3>
+<p>Regulations marked "verify" still need checking against the <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">NC trout waters search</a> and <a href="https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/">VA special regulation waters</a>. Map pins are approximate. NC regulations: <a href="https://www.eregulations.com/northcarolina/fishing/warm-water-game-fish-regulations">warmwater</a> and mountain trout by county (<a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-a-m">A to M</a>, <a href="https://www.eregulations.com/northcarolina/fishing/mountain-trout-regulations-counties-n-z">N to Z</a>). NC trout resources: <a href="https://www.ncpaws.org/ncwrcmaps/fishingareas">trout fishing map</a>, <a href="https://www.ncpaws.org/PMTWS/TroutSearch.aspx">regulations search</a>, <a href="https://ncwildlife.gov/media/3080/download">trout handling advice</a>, <a href="https://www.blueridgetu.org/nc-trout-resources.html">Blue Ridge Trout Unlimited resources</a> and <a href="https://www.blueridgetu.org/fishing-reports.html">local fishing report sources</a>. Always check the current regulations digest before you fish.</p>
+<h3>Warnings, air pressure and wind</h3>
+<p>Storm and flood warnings are <a href="https://www.weather.gov/">National Weather Service</a> warnings in effect at each water's map pin (or, for warnings issued by zone, its forecast zone or county), checked at each data update, every few hours, so a new warning can take hours to show. This site is not a warning service: check weather.gov or a weather radio before you go. Air pressure is the latest reading at the nearest <a href="https://www.weather.gov/">National Weather Service</a> observation station, with its change over about 3 hours; readings older than 3 hours are not shown. Wind is the National Weather Service hourly forecast for the hour that covers now.</p>
+<h3>Land access</h3>
+<p>Land access along trout streams from <a href="https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview">USGS GAP PAD-US 4.1</a> (2025) with the state and Forest Service land layers below; it can be wrong or out of date and is not a survey or legal advice.</p>
+<h3>Rain and floating</h3>
+<p>Rain in the watershed comes from <a href="https://waterdata.usgs.gov/">USGS</a> rain gauges inside each river gauge's watershed as mapped by the <a href="https://waterdata.usgs.gov/blog/nldi-intro/">USGS NLDI</a>; travel times are estimates from past rises. Float ranges from <a href="https://www.howsyourriver.com/">HowsYourRiver</a> (New River), <a href="https://www.americanwhitewater.org/">American Whitewater</a> reviewers (Smith River) and <a href="https://www.greatoutdoorprovision.com/">Great Outdoor Provision Co.</a> (Dan River).</p>
+<h3>Flies and hatches</h3>
+<p>Cited fly notes, and this month's hatches on NC trout streams, from the <a href="https://www.ncwildlife.gov/media/3078/download">North Carolina Hatch Chart</a> (NCWRC and NC Trout Unlimited) and Virginia DWR smallmouth articles.</p>
+<h3>Trout waters, stocking and Parkway rules</h3>
+<p>Virginia trout waters and boat ramps from <a href="https://dwr.virginia.gov/">Virginia Department of Wildlife Resources</a> map layers. Virginia trout stockings from the <a href="https://dwr.virginia.gov/fishing/trout-stocking-schedule/">Virginia DWR daily trout stocking report</a>, and planned dates from its <a href="https://dwr.virginia.gov/fishing/trout/monthly-trout-stocking-schedule/">monthly trout stocking schedule</a>; planned dates can change, and a stocking shows as done only once the daily report lists it. Blue Ridge Parkway fishing rules from the Parkway's <a href="https://www.nps.gov/blri/learn/management/compendium-cfr-2-3.htm">Superintendent's Compendium</a> and <a href="https://www.nps.gov/blri/planyourvisit/fishing.htm">fishing page</a>, and the Virginia National Forest Permit rule from <a href="https://dwr.virginia.gov/fishing/regulations/licenses/">Virginia DWR</a>. NC trout stockings from the <a href="https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx">NC Wildlife Resources Commission</a> and its <a href="https://www.ncwildlife.gov/delayed-harvest-schedule">Delayed Harvest schedule</a>, kept as a stocking history; 2026 stocking context from NCWRC and NewsChannel 9; NC trout stream locations from the NCWRC Public Mountain Trout Waters layer. Virginia wild trout streams from the Virginia DWR trout layer.</p>
+<h3>Public land</h3>
+<p>National Forest land from the USDA Forest Service. NC game lands from the <a href="https://www.ncwildlife.gov/">NC Wildlife Resources Commission</a>; NC state parks, state forests and WRC land from the NC State Property Office state-owned land layer (via <a href="https://www.nconemap.gov/">NC OneMap</a>); Virginia Wildlife Management Areas from Virginia DWR.</p>
+<h3>Roads and crossings</h3>
+<p>NC road closures from <a href="https://www.drivenc.gov/">NCDOT DriveNC</a>. Road crossings are public road bridges and culverts on the mapped trout streams, from the <a href="https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_Bridges/MapServer">NCDOT Bridge Locations</a> and <a href="https://services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/VDOT_Structures/FeatureServer">VDOT Structures</a> inventories, leaving out roads closed to walkers (NCDOT access control layer and VDOT's roads prohibited to pedestrians); a crossing is not a parking area or permission to cross the land beside it.</p>
+<h3>Map</h3>
+<p>Land boundaries are approximate; private property is possible anywhere. Basemap from USGS The National Map. State lines on the Simple map from US Census TIGER 2015 boundaries, as published by the <a href="https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_State_01/MapServer">USDA Forest Service</a>; city markers are approximate. Parkway alerts and boundary from the National Park Service.</p>
+<h3>River cameras and gauge height</h3>
+<p>River camera photos from the <a href="https://api.waterdata.usgs.gov/docs/nims">U.S. Geological Survey National Imagery Management System</a> (public domain), copied at each data update with the time each was taken; the cameras post in daylight only, and a photo over 3 hours old is not shown. Where USGS has no current gauge, gauge height comes from the <a href="https://fiman.nc.gov/">NC Emergency Management FIMAN</a> network (provisional).</p>
+<h3>Stocked list and Pick a stream</h3>
+<p>For North Carolina Delayed Harvest waters, the stocking date is the scheduled day. <span id="since"></span></p>
+<p>Pick a stream uses live gauge readings and local-estimate or typical-for-the-month ranges, never high, rising, too-warm, unread or road-closed water. It follows the filters that are on. Always check conditions and regulations before you go.</p>
+<h3>Expected bite</h3>
+<p id="pnote">* Expected bite from air pressure: anglers widely report fish feeding more as pressure falls ahead of a front and less under the high pressure after it passes (<a href="https://dwr.virginia.gov/blog/fish-bite-in-the-rain/">Virginia DWR</a>, <a href="https://fw.ky.gov/Fish/Pages/Best-Weather-Trends-for-Spring-Fishing.aspx">Kentucky Fish and Wildlife</a>). This is angler experience, not a proven effect: a <a href="https://pines.bemidjistate.edu/j-earth-life-sci/50/">2014 Bemidji State lab study</a> found no effect of pressure on yellow perch feeding. It is never used to rank waters.</p>
+<h3>Copyright</h3>
+<p>&copy; 2026 Fisherman's Friend - Piedmont Edition. All rights reserved. Site design, text and compilation may not be copied or republished without permission. Government data shown here (USGS, NWS, NCWRC, Virginia DWR, NC Emergency Management, USDA Forest Service, National Park Service) remains public and belongs to its sources, credited above. Maps and images supplied by others belong to their creators.</p>
+</div>
+</section>
 </main>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -131,6 +166,12 @@ Promise.all(['waters','bands'].map(f=>fetch('data/'+f+'.json').then(r=>r.json())
   document.querySelector('#rhd summary').insertAdjacentHTML('beforeend',` (${R.length} ranges, ${nf} months flagged)`);
 }).catch(()=>{document.getElementById('rhd').hidden=true});
 fetch('data/status.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j;render()}).catch(()=>{document.getElementById('upd').textContent='No status file yet. It appears after the next data update.'});
+// The site links here (#credits, and #pnote for the * on air pressure). The tables above fill in after the page opens and push
+// the text down, so go to it again after each one until the reader scrolls or taps.
+let HELD=!!location.hash;['wheel','touchstart','pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{HELD=false},{once:true,passive:true}));
+const grow=new ResizeObserver(()=>{if(HELD)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'})});grow.observe(document.querySelector('main'));
+// When the stocking records start, per state, from the stocking history itself.
+fetch('data/stocking-history.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(h=>{const f=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),v=h.sources?.va?.since||h.since;if(h.since)document.getElementById('since').textContent=`Stocking records on this site start ${f(v)} for Virginia and ${f(h.since)} for North Carolina.`}).catch(()=>{});
 </script>
 </body>
 </html>
